@@ -1,0 +1,31 @@
+name: Essai d'un modèle wav2vec2
+
+# Lancé à la main : exporte un modèle wav2vec2 CTC (Transformers) en ONNX compressé et le garde comme artefact
+# d'essai (pas de publication).
+on:
+  workflow_dispatch:
+    inputs:
+      modele:
+        description: 'Modèle Hugging Face'
+        default: 'jonatasgrosman/wav2vec2-large-xlsr-53-portuguese'
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Outils
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers onnx onnxruntime
+      - name: Export
+        run: python tools/export_w2v.py "${{ inputs.modele }}" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w2v
+          path: out
+          retention-days: 3
