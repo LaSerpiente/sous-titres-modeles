@@ -1,13 +1,16 @@
-name: Essai d'un modèle wav2vec2
+name: Export du modèle de calage direct portugais
 
-# Lancé à la main : exporte un modèle wav2vec2 CTC (Transformers) en ONNX compressé et le publie dans la version
-# d'essai « essai-w2v » (préversion), pour des mesures avant de l'adopter.
+# Lancé à la main : exporte un modèle wav2vec2 CTC (Transformers, Apache-2.0) en ONNX compressé et le publie dans
+# la version « ctc-v1 » de ce dépôt public (fichiers ctc-pt-*), avec le texte de sa licence.
 on:
   workflow_dispatch:
     inputs:
       modele:
         description: 'Modèle Hugging Face'
         default: 'jonatasgrosman/wav2vec2-large-xlsr-53-portuguese'
+      langue:
+        description: 'Code de langue'
+        default: 'pt'
 
 permissions:
   contents: write
@@ -31,7 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view essai-w2v >/dev/null 2>&1 || gh release create essai-w2v --prerelease --title "Essai wav2vec2" \
-            --notes "Essai de calage direct (portugais) : jonatasgrosman/wav2vec2-large-xlsr-53-portuguese (Apache-2.0), exporté en ONNX et compressé. Pas encore utilisé par l'appli."
-          for f in out/*; do cp "$f" "w2v-pt-$(basename "$f")"; done
-          gh release upload essai-w2v w2v-pt-* --clobber
+          curl -sSL https://www.apache.org/licenses/LICENSE-2.0.txt -o out/LICENSE.txt
+          l="${{ inputs.langue }}"
+          for f in out/*; do cp "$f" "ctc-$l-$(basename "$f")"; done
+          gh release upload ctc-v1 ctc-$l-* --clobber
+          # Ancienne version d'essai
+          gh release delete essai-w2v --yes --cleanup-tag || true
