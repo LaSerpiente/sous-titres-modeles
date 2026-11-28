@@ -1,13 +1,16 @@
 name: Essai d'un modèle wav2vec2
 
-# Lancé à la main : exporte un modèle wav2vec2 CTC (Transformers) en ONNX compressé et le garde comme artefact
-# d'essai (pas de publication).
+# Lancé à la main : exporte un modèle wav2vec2 CTC (Transformers) en ONNX compressé et le publie dans la version
+# d'essai « essai-w2v » (préversion), pour des mesures avant de l'adopter.
 on:
   workflow_dispatch:
     inputs:
       modele:
         description: 'Modèle Hugging Face'
         default: 'jonatasgrosman/wav2vec2-large-xlsr-53-portuguese'
+
+permissions:
+  contents: write
 
 jobs:
   export:
@@ -24,8 +27,11 @@ jobs:
           pip install transformers onnx onnxruntime
       - name: Export
         run: python tools/export_w2v.py "${{ inputs.modele }}" out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: w2v
-          path: out
-          retention-days: 3
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view essai-w2v >/dev/null 2>&1 || gh release create essai-w2v --prerelease --title "Essai wav2vec2" \
+            --notes "Essai de calage direct (portugais) : jonatasgrosman/wav2vec2-large-xlsr-53-portuguese (Apache-2.0), exporté en ONNX et compressé. Pas encore utilisé par l'appli."
+          for f in out/*; do cp "$f" "w2v-pt-$(basename "$f")"; done
+          gh release upload essai-w2v w2v-pt-* --clobber
