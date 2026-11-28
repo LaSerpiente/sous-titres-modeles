@@ -1,0 +1,40 @@
+name: Export des modèles de calage direct
+
+# Lancé à la main : exporte la tête CTC des modèles NVIDIA FastConformer hybrides (CC-BY-4.0) et les publie dans la
+# version « ctc-v1 » de ce dépôt public, d'où l'appli les télécharge.
+on:
+  workflow_dispatch:
+    inputs:
+      langues:
+        description: 'Langues (codes séparés par des espaces)'
+        default: 'fr es de it'
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Outils
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "nemo_toolkit[asr]" onnx onnxruntime
+      - name: Export
+        run: python tools/export_ctc.py ${{ inputs.langues }}
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ctc-v1 >/dev/null 2>&1 || gh release create ctc-v1 --title "Calage direct v1 (es, it, de, fr)" \
+            --notes "Têtes CTC des modèles NVIDIA FastConformer hybrides (CC-BY-4.0, © NVIDIA), exportées en ONNX et compressées. Voir le README."
+          for d in out/*/; do
+            l=$(basename "$d")
+            for f in "$d"*; do cp "$f" "ctc-$l-$(basename "$f")"; done
+          done
+          gh release upload ctc-v1 ctc-* --clobber
