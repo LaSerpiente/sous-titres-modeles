@@ -56,19 +56,19 @@ FIELD_KEYS = [
     ('feelings', ['emotion', 'feeling']),
     ('family', ['family', 'kinship']),
     ('food', ['food', 'drink', 'beverage', 'fruit', 'vegetable', 'cooking', 'dish', 'meal', 'culinary', 'spice']),
-    ('animals', ['animal', 'mammal', 'bird', 'insect', 'reptile', 'zoology', 'fish', 'dog', 'cat', 'amphibian']),
-    ('nature', ['plant', 'tree', 'flower', 'landform', 'bodies of water', 'botany', 'nature', 'geography']),
+    ('animals', ['animal', 'mammal', 'bird', 'insect', 'reptile', 'fish', 'dog', 'cat', 'amphibian', 'livestock']),
+    ('nature', ['plant', 'tree', 'flower', 'landform', 'bodies of water', 'nature', 'mountain', 'river', 'sea', 'forest']),
     ('weather', ['weather', 'meteorology', 'climate']),
     ('time', ['time', 'days of the week', 'month', 'season', 'calendar']),
     ('colours', ['color', 'colour']),
     ('clothes', ['clothing', 'clothes', 'footwear', 'headwear', 'garment', 'fashion']),
-    ('home', ['furniture', 'room', 'household', 'home', 'house']),
-    ('transport', ['vehicle', 'transport', 'automobile', 'car', 'aircraft', 'watercraft', 'nautical', 'rail']),
+    ('home', ['furniture', 'room', 'household', 'home', 'house', 'kitchen']),
+    ('transport', ['vehicle', 'transport', 'automobile', 'car', 'aircraft', 'watercraft', 'rail transport', 'road transport']),
     ('music', ['music', 'musical instrument', 'singing', 'dance', 'song']),
-    ('places', ['place', 'building', 'city', 'cities', 'countries', 'country', 'architecture']),
-    ('jobs', ['occupation', 'profession', 'job', 'trade']),
+    ('places', ['building', 'city', 'cities', 'town', 'village', 'architecture', 'landmark']),
+    ('jobs', ['occupation', 'profession', 'job']),
     ('sport', ['sport', 'ball games', 'athletics', 'football', 'soccer']),
-    ('money', ['money', 'currenc', 'finance', 'banking', 'business']),
+    ('money', ['money', 'currency', 'currencies', 'finance', 'banking', 'coin']),
     ('love', ['love', 'romance', 'sexuality', 'marriage']),
 ]
 # Racines anglaises des champs (wordnet) : (lemme, nature, mot attendu dans la définition)
@@ -93,6 +93,9 @@ FIELD_ROOTS = [
     ('money', [('money', 'n', 'medium of exchange'), ('monetary unit', 'n', 'unit')]),
     ('love', [('love', 'n', 'affection')]),
 ]
+# Articles donnés dans les listes de formes (noms allemands, « der Kosovo ») : jamais une forme d'un autre mot
+NOT_FORMS = {'der', 'die', 'das', 'des', 'dem', 'den', 'ein', 'eine', 'einer', 'eines', 'einem', 'einen', 'the', 'a', 'an'}
+CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 SKIP_FORM_TAGS = {'table-tags', 'inflection-template', 'class', 'romanization', 'auxiliary', 'error-unknown-tag'}
 LANG_RE = re.compile(rb'"lang_code":\s*"([a-z]{2,3})"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
@@ -115,12 +118,15 @@ def load_freq(d, lang):
         return {w.strip(): i + 1 for i, w in enumerate(f) if w.strip()}
 
 
+_FIELD_RE = [(fid, re.compile(r'\b(?:' + '|'.join(re.escape(k) for k in keys) + r')(?:s|es)?\b')) for fid, keys in FIELD_KEYS]
+
+
 def fields_of(names):
     out = set()
     for name in names:
         n = name.lower()
-        for fid, keys in FIELD_KEYS:
-            if any(k in n for k in keys):
+        for fid, rx in _FIELD_RE:
+            if rx.search(n):
                 out.add(fid)
     return out
 
@@ -135,14 +141,23 @@ def ili_of(s):
 class Lang:
     def __init__(self, freq):
         self.freq = freq
-        self.lemma = defaultdict(set)
+        self.formof = defaultdict(set)   # forme -> mots du dictionnaire (sens « form of » de ses propres entrées)
+        self.forms = defaultdict(set)    # forme -> mots du dictionnaire (listes de formes des autres entrées)
+        self.is_lemma = set()            # mots qui ont une entrée à eux, qui n'est pas une forme d'un autre
         self.pos = defaultdict(Counter)
-        self.syn = defaultdict(set)
-        self.ant = defaultdict(set)
+        # Par (mot, nature) : synonymes, antonymes, champs
+        self.syn = defaultdict(list)
+        self.ant = defaultdict(list)
         self.field = defaultdict(set)
 
     def known(self, w):
         return w in self.freq
+
+
+def add_unique(lst, xs):
+    for x in xs:
+        if x not in lst:
+            lst.append(x)
 
 
 def read_wiktionary(stream, langs):
@@ -151,18 +166,16 @@ def read_wiktionary(stream, langs):
         n += 1
         if n % 1_000_000 == 0:
             print(f'  Wiktionnaire : {n} entrées lues, {kept} gardées', flush=True)
-        m = LANG_RE.search(line)
-        if not m:
-            continue
-        lc = m.group(1).decode()
-        L = langs.get(lc)
-        if L is None:
+        # Le code de langue peut aussi apparaître dans les traductions : on lit l'entrée et on prend le sien
+        if not CODES_RE.search(line):
             continue
         try:
             e = loads(line)
         except Exception:
             continue
-        if e.get('lang_code') != lc:
+        lc = e.get('lang_code')
+        L = langs.get(lc)
+        if L is None:
             continue
         word = e.get('word') or ''
         if not SINGLE.match(word):
@@ -170,49 +183,50 @@ def read_wiktionary(stream, langs):
         w = norm(word)
         p = POS.get(e.get('pos'))
         senses = e.get('senses') or []
+        # Nom propre, ou mot écrit avec une majuscule (sauf les noms allemands) : compte peu
+        proper = p == 'p' or (word[0] != word[0].lower() and not (lc == 'de' and p == 'n'))
         lemmas = set()
         topics = []
-        for s in senses:
+        for s_ in senses:
             for k in ('form_of', 'alt_of'):
-                for f in s.get(k) or []:
+                for f in s_.get(k) or []:
                     lw = f.get('word') if isinstance(f, dict) else None
                     if lw and SINGLE.match(lw):
                         lemmas.add(norm(lw))
-            for c in s.get('categories') or []:
+            for c in s_.get('categories') or []:
                 name = c.get('name') if isinstance(c, dict) else c
                 kind = c.get('kind') if isinstance(c, dict) else None
                 if name and (kind == 'topical' or name.startswith(f'{lc}:')):
                     topics.append(name.split(':', 1)[-1])
-            topics.extend(s.get('topics') or [])
-        if not lemmas:
-            for holder in [e] + senses:
-                for k, dest in (('synonyms', L.syn), ('antonyms', L.ant)):
-                    for x in holder.get(k) or []:
-                        xw = x.get('word') if isinstance(x, dict) else None
-                        if xw and SINGLE.match(xw):
-                            dest[w].add(norm(xw))
+            topics.extend(s_.get('topics') or [])
+        form_only = bool(lemmas) and all(s_.get('form_of') or s_.get('alt_of') for s_ in senses)
         if L.known(w):
             kept += 1
             if p:
-                # Un mot qui n'est qu'une forme d'un autre compte aussi pour sa nature
-                L.pos[w][p] += max(1, len(senses))
+                L.pos[w][p] += (0.2 if proper else 1.0) + 0.05 * len(senses)
             for lw in lemmas:
                 if lw != w:
-                    L.lemma[w].add(lw)
-            if not lemmas:
-                L.field[w] |= fields_of(topics)
+                    L.formof[w].add(lw)
+            if not form_only and not proper:
+                L.is_lemma.add(w)
+                if p:
+                    L.field[(w, p)] |= fields_of(topics)
+                    for holder in [e] + senses:
+                        for k, dest in (('synonyms', L.syn), ('antonyms', L.ant)):
+                            add_unique(dest[(w, p)], [norm(x['word']) for x in holder.get(k) or []
+                                                      if isinstance(x, dict) and x.get('word') and SINGLE.match(x['word'])])
         # Formes fléchies données par l'entrée du mot du dictionnaire
-        if not lemmas:
+        if not form_only and not proper:
             for f in e.get('forms') or []:
                 fw = f.get('form') or ''
                 tags = set(f.get('tags') or [])
                 if tags & SKIP_FORM_TAGS or not SINGLE.match(fw):
                     continue
                 fw = norm(fw)
-                if fw != w and L.known(fw):
-                    L.lemma[fw].add(w)
+                if fw != w and fw not in NOT_FORMS and L.known(fw):
+                    L.forms[fw].add(w)
                     if p:
-                        L.pos[fw][p] += 1
+                        L.pos[fw][p] += 0.5
     print(f'Wiktionnaire : {n} entrées, {kept} gardées')
 
 
@@ -273,25 +287,25 @@ def read_wordnets(langs):
             if not L.known(k):
                 continue
             p = WN_POS.get(word.pos)
-            if p and not L.pos[k]:
+            if not p:
+                continue
+            if not L.pos[k]:
                 L.pos[k][p] += 1
-            for rank, sense in enumerate(word.senses()[:2]):
+            L.is_lemma.add(k)
+            senses = word.senses()
+            if senses:
+                add_unique(L.syn[(k, p)], [norm(x) for x in senses[0].synset().lemmas() if SINGLE.match(x) and norm(x) != k])
+            for rank, sense in enumerate(senses[:2]):
                 ss = sense.synset()
-                for x in ss.lemmas():
-                    if SINGLE.match(x) and norm(x) != k:
-                        L.syn[k].add(norm(x))
-                for a in sense.get_related('antonym'):
-                    L.ant[k].add(norm(a.word().lemma()))
+                add_unique(L.ant[(k, p)], [norm(a.word().lemma()) for a in sense.get_related('antonym')])
                 ili = ili_of(ss)
                 if ili:
                     for ai in ili_ant.get(ili, ()):
                         for t in by_ili.get(ai, ()):
-                            for al in t.lemmas():
-                                if SINGLE.match(al) and norm(al) != k:
-                                    L.ant[k].add(norm(al))
+                            add_unique(L.ant[(k, p)], [norm(al) for al in t.lemmas() if SINGLE.match(al) and norm(al) != k])
                     f = ili_field.get(ili)
                     if f and rank == 0:
-                        L.field[k].add(f)
+                        L.field[(k, p)].add(f)
     return sources
 
 
@@ -304,12 +318,47 @@ def main():
     for lc, L in langs.items():
         f = L.freq
         rank = lambda x: f.get(x, 1 << 30)
+        def main_pos(w):
+            c = L.pos.get(w)
+            if not c:
+                return None
+            for p, _ in c.most_common():
+                if p in 'nvar':
+                    return p
+            return None
+
+        lemma = {}
+        for w in set(L.formof) | set(L.forms):
+            ls = set(L.formof.get(w, ()))
+            if w not in L.is_lemma:
+                ls |= L.forms.get(w, set())
+            ls.discard(w)
+            ls = [x for x in ls if x in f or x in L.is_lemma]
+            if not ls:
+                continue
+            ls = sorted(ls, key=rank)[:4]
+            # Un mot qui est aussi lui-même un mot du dictionnaire passe en premier (« azzurro »)
+            lemma[w] = ([w] if w in L.is_lemma else []) + ls
+        syn, ant, field = {}, {}, {}
+        for w in L.is_lemma:
+            p = main_pos(w)
+            if not p:
+                continue
+            sy = [x for x in L.syn.get((w, p), []) if x in f and x != w][:12]
+            an = [x for x in L.ant.get((w, p), []) if x in f and x != w][:6]
+            fi = sorted(L.field.get((w, p), set()))
+            if sy:
+                syn[w] = sy
+            if an:
+                ant[w] = an
+            if fi:
+                field[w] = fi
         data = {
-            'lemma': {w: sorted(ls, key=rank)[:4] for w, ls in L.lemma.items() if ls},
+            'lemma': lemma,
             'pos': {w: ''.join(p for p, _ in c.most_common()) for w, c in L.pos.items() if c},
-            'syn': {w: sorted((x for x in s if x in f and x != w), key=rank)[:12] for w, s in L.syn.items() if w in f},
-            'ant': {w: sorted((x for x in s if x in f and x != w), key=rank)[:6] for w, s in L.ant.items() if w in f},
-            'field': {w: sorted(s) for w, s in L.field.items() if s},
+            'syn': syn,
+            'ant': ant,
+            'field': field,
         }
         data['syn'] = {w: v for w, v in data['syn'].items() if v}
         data['ant'] = {w: v for w, v in data['ant'].items() if v}
