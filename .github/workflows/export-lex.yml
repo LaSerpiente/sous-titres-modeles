@@ -1,0 +1,35 @@
+name: Lexique des jeux (prototype)
+
+# Lancé à la main : construit le lexique (nature, synonymes, antonymes, champ lexical) tiré des wordnets ouverts et
+# le publie dans la version « lex-v0 » de ce dépôt public, avec la licence de chaque wordnet.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Outils
+        run: pip install wn
+      - name: Listes de fréquence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - name: Export
+        run: python tools/export_lex.py freq out
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release view lex-v0 >/dev/null 2>&1 || gh release create lex-v0 --prerelease --title "Lexique des jeux (prototype)" \
+            --notes "Prototype : nature, synonymes, antonymes et champ lexical tirés des wordnets ouverts."
+          gh release upload lex-v0 out/* --clobber
