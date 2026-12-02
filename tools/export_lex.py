@@ -57,7 +57,7 @@ FIELDS = [
     ('music', [('music', 'n', 'sound'), ('musical instrument', 'n', 'musical'), ('song', 'n', 'music')]),
     ('places', [('geographical area', 'n', 'demarcated'), ('building', 'n', 'structure'), ('location', 'n', 'point or extent')]),
     ('jobs', [('worker', 'n', 'works'), ('professional', 'n', 'profession')]),
-    ('sport', [('sport', 'n', 'activity')]),
+    ('sport', [('sport', 'n', 'exertion')]),
     ('money', [('money', 'n', 'medium of exchange'), ('monetary unit', 'n', 'unit')]),
 ]
 
@@ -109,7 +109,7 @@ def main():
             if x.id in roots:
                 ili_field[ili] = roots[x.id]
                 break
-            for h in x.hypernyms() + x.instance_hypernyms():
+            for h in x.get_related('hypernym', 'instance_hypernym'):
                 if h.id not in seen:
                     seen.add(h.id)
                     todo.append(h)
