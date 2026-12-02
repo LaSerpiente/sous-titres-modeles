@@ -54,12 +54,19 @@ FIELDS = [
     ('clothes', [('clothing', 'n', 'covering'), ('footwear', 'n', 'covering')]),
     ('home', [('furniture', 'n', 'furnishings'), ('room', 'n', 'area within a building'), ('housing', 'n', 'structures')]),
     ('transport', [('vehicle', 'n', 'conveyance'), ('conveyance', 'n', 'transport')]),
-    ('music', [('music', 'n', 'sound'), ('musical instrument', 'n', 'musical'), ('singing', 'n', 'singer')]),
-    ('places', [('geographical area', 'n', 'region'), ('building', 'n', 'structure'), ('location', 'n', 'point or extent')]),
+    ('music', [('music', 'n', 'sound'), ('musical instrument', 'n', 'musical'), ('song', 'n', 'music')]),
+    ('places', [('geographical area', 'n', 'demarcated'), ('building', 'n', 'structure'), ('location', 'n', 'point or extent')]),
     ('jobs', [('worker', 'n', 'works'), ('professional', 'n', 'profession')]),
-    ('sport', [('sport', 'n', 'athletic')]),
+    ('sport', [('sport', 'n', 'activity')]),
     ('money', [('money', 'n', 'medium of exchange'), ('monetary unit', 'n', 'unit')]),
 ]
+
+
+def ili_of(s):
+    i = s.ili
+    if not i:
+        return None
+    return i if isinstance(i, str) else i.id
 
 
 def load_freq(d, lang):
@@ -92,7 +99,7 @@ def main():
     # Champ et antonymes de chaque synset anglais, indexés par ILI
     ili_field, ili_ant = {}, defaultdict(set)
     for s in en.synsets():
-        ili = s.ili.id if s.ili else None
+        ili = ili_of(s)
         if not ili:
             continue
         seen = {s.id}
@@ -108,9 +115,9 @@ def main():
                     todo.append(h)
         for sense in s.senses():
             for a in sense.get_related('antonym'):
-                ai = a.synset().ili
+                ai = ili_of(a.synset())
                 if ai:
-                    ili_ant[ili].add(ai.id)
+                    ili_ant[ili].add(ai)
     sources = []
     for lang, specs in PROJECTS.items():
         lex_info = [l for l in wn.lexicons() if f'{l.id}:{l.version}' in specs]
@@ -122,8 +129,8 @@ def main():
         ok = lambda x: ' ' not in x and '_' not in x and x.lower() in freq
         by_ili = defaultdict(list)
         for s in w.synsets():
-            if s.ili:
-                by_ili[s.ili.id].append(s)
+            if ili_of(s):
+                by_ili[ili_of(s)].append(s)
         pos, syn, ant, field = {}, {}, {}, {}
         for word in w.words():
             lemma = word.lemma()
@@ -141,7 +148,7 @@ def main():
                     al = a.word().lemma()
                     if ok(al) and al.lower() not in ants:
                         ants.append(al.lower())
-                ili = ss.ili.id if ss.ili else None
+                ili = ili_of(ss)
                 if ili:
                     for ai in ili_ant.get(ili, ()):
                         for t in by_ili.get(ai, ()):
