@@ -1,0 +1,36 @@
+name: Listes de fréquence des mots
+
+# Lancé à la main : construit les listes de fréquence (en, es, it, de, pt, fr) tirées de la Leipzig Corpora
+# Collection (CC BY 4.0) et les publie dans la version « freq-v1 » de ce dépôt public, avec leurs sources.
+on:
+  workflow_dispatch:
+    inputs:
+      mots:
+        description: 'Nombre de mots par langue'
+        default: '60000'
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Outils
+        run: pip install huggingface_hub pyarrow
+      - name: Export
+        run: python tools/export_freq.py out "${{ inputs.mots }}"
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSL https://creativecommons.org/licenses/by/4.0/legalcode.txt -o out/LICENSE.txt || true
+          ls -la out
+          gh release view freq-v1 >/dev/null 2>&1 || gh release create freq-v1 --title "Listes de fréquence v1" \
+            --notes "Listes de fréquence des mots (Leipzig Corpora Collection, CC BY 4.0) pour les jeux de Sous-titres interactifs."
+          gh release upload freq-v1 out/* --clobber
