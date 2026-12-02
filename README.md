@@ -41,3 +41,29 @@ quantifiés en entiers 8 bits, vocabulaire extrait en JSON. Redistribué sous la
 
 Le modèle portugais de NVIDIA (stt_pt_fastconformer_hybrid_large_pc) n'est pas utilisé : sa licence
 (CC-BY-NC-4.0) interdit l'usage commercial.
+
+# Données des jeux
+
+## Listes de fréquence (version `freq-v1`)
+
+`freq-<langue>.txt.gz` (en, es, it, de, pt, fr) : les 60 000 mots les plus fréquents de chaque langue, un par ligne,
+du plus fréquent au moins fréquent. Tirées de la [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/)
+(Université de Leipzig ; D. Goldhahn, T. Eckart, U. Quasthoff, LREC 2012), licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via le jeu de données Hugging Face
+`cluesurf/leipzig-frequency`. Modifications : mots en minuscules, seuls les mots faits de lettres, moyenne des
+fréquences de corpus de presse et du web récents (détail dans `SOURCES.txt`). Script : `tools/export_freq.py`.
+
+## Lexique (version `lex-v1`)
+
+`lex-<langue>.json.gz` : pour chaque mot des listes de fréquence, son mot du dictionnaire, ses natures, ses
+synonymes, ses contraires et ses champs lexicaux. Licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+(texte dans `LICENCE-CC-BY-SA-4.0.txt`). Sources :
+- le Wiktionnaire anglais ([Wiktionary](https://en.wiktionary.org/), contributeurs du Wiktionary, CC BY-SA 4.0),
+  extrait par [wiktextract](https://github.com/tatuylonen/wiktextract) (T. Ylonen, LREC 2022) et publié par
+  [kaikki.org](https://kaikki.org/) ;
+- Open English WordNet (CC BY 4.0), Multilingual Central Repository pour l'espagnol (CC BY 3.0), MultiWordNet pour
+  l'italien (CC BY 3.0), OpenWN-PT (CC BY-SA), Offenes Deutsches WordNet (CC BY-SA 4.0), par le paquet Python `wn`.
+
+Modifications : mots en minuscules, restreints aux listes de fréquence, formes reliées à leur mot du dictionnaire,
+natures, synonymes, contraires et champs lexicaux regroupés (détail dans `SOURCES-LEX.txt`). Script :
+`tools/export_lex.py`.
