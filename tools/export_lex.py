@@ -38,7 +38,7 @@ WORDNETS = {
     'it': 'omw-it:1.4',
     'pt': 'omw-pt:1.4',
     'de': 'odenet:1.4',
-    'fr': 'omw-fr:1.4',
+    # Pas de wordnet pour le français : WOLF est sous CeCILL-C, qu'on ne mélange pas au fichier CC BY-SA
 }
 ENGLISH = 'oewn:2024'
 
@@ -256,7 +256,7 @@ def read_wordnets(langs):
     sources = []
     for lc, spec in WORDNETS.items():
         L = langs[lc]
-        for l in wn.lexicons():
+        for l in wn.lexicons():  # noqa: E741
             if f'{l.id}:{l.version}' == spec:
                 sources.append(f'{lc}: {l.label} ({spec}), licence {l.license}, {l.url or ""}')
                 print(sources[-1])
