@@ -230,6 +230,32 @@ def read_wiktionary(stream, langs):
     print(f'Wiktionnaire : {n} entrées, {kept} gardées')
 
 
+def read_native(stream, lc, L):
+    """Synonymes et contraires du Wiktionnaire de la langue elle-même (fr.wiktionary pour le français…)."""
+    n = kept = 0
+    for line in stream:
+        n += 1
+        try:
+            e = loads(line)
+        except Exception:
+            continue
+        if e.get('lang_code') != lc:
+            continue
+        word = e.get('word') or ''
+        p = POS.get(e.get('pos'))
+        if not SINGLE.match(word) or p not in ('n', 'v', 'a', 'r') or word[0] != word[0].lower() and not (lc == 'de' and p == 'n'):
+            continue
+        w = norm(word)
+        if not L.known(w):
+            continue
+        kept += 1
+        for holder in [e] + (e.get('senses') or []):
+            for k, dest in (('synonyms', L.syn), ('antonyms', L.ant)):
+                add_unique(dest[(w, p)], [norm(x['word']) for x in holder.get(k) or []
+                                          if isinstance(x, dict) and x.get('word') and SINGLE.match(x['word'])])
+    print(f'Wiktionnaire {lc} : {n} entrées, {kept} gardées')
+
+
 def field_roots(en):
     roots = {}
     for fid, specs in FIELD_ROOTS:
@@ -267,6 +293,14 @@ def read_wordnets(langs):
                 ai = ili_of(a.synset())
                 if ai:
                     ili_ant[ili].add(ai)
+        # Adjectif satellite (« glad ») : contraires de l'adjectif central de son groupe (« happy » -> « unhappy »)
+        if s.pos == 's':
+            for h in s.get_related('similar'):
+                for sense in h.senses():
+                    for a in sense.get_related('antonym'):
+                        ai = ili_of(a.synset())
+                        if ai:
+                            ili_ant[ili].add(ai)
     sources = []
     for lc, spec in WORDNETS.items():
         L = langs[lc]
@@ -314,6 +348,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     langs = {lc: Lang(load_freq(freq_dir, lc)) for lc in LANGS}
     read_wiktionary(sys.stdin.buffer, langs)
+    # Wiktionnaires des langues elles-mêmes (fichiers donnés en arguments : code=chemin.jsonl.gz)
+    natives = []
+    for arg in sys.argv[3:]:
+        lc, path = arg.split('=', 1)
+        with gzip.open(path, 'rb') as fh:
+            read_native(fh, lc, langs[lc])
+        natives.append(lc)
     sources = read_wordnets(langs)
     for lc, L in langs.items():
         f = L.freq
@@ -344,8 +385,15 @@ def main():
             p = main_pos(w)
             if not p:
                 continue
-            sy = [x for x in L.syn.get((w, p), []) if x in f and x != w][:12]
-            an = [x for x in L.ant.get((w, p), []) if x in f and x != w][:6]
+            def ok(x):
+                return x in f and x != w and x in L.is_lemma and len(x) >= 3
+            sy = [x for x in L.syn.get((w, p), []) if ok(x)][:12]
+            an = [x for x in L.ant.get((w, p), []) if ok(x)][:6]
+            if not an:
+                # Le contraire d'un synonyme est un contraire (« big » : « large » -> « small »)
+                for x in sy[:4]:
+                    an += [y for y in L.ant.get((x, p), []) if ok(y) and y not in sy and y not in an]
+                an = an[:6]
             fi = sorted(L.field.get((w, p), set()))
             if sy:
                 syn[w] = sy
@@ -385,6 +433,8 @@ def main():
                  'Sources :\n'
                  '- Wiktionnaire anglais (Wiktionary), contributeurs du Wiktionary, CC BY-SA 4.0, extrait par wiktextract '
                  '(T. Ylonen, LREC 2022) et kaikki.org.\n'
+                 '- Wiktionnaires ' + ', '.join(natives) + ' (synonymes et contraires), mêmes contributeurs, licence et '
+                 'extraction.\n'
                  '- Wordnets :\n' + '\n'.join(sources) + '\n'
                  'Modifications : mots en minuscules, restreints aux listes de fréquence (Leipzig Corpora Collection, '
                  'CC BY 4.0), formes reliées à leur mot du dictionnaire, natures, synonymes, antonymes et champs '

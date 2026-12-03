@@ -23,10 +23,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - name: Wiktionnaires des langues
+        run: |
+          mkdir -p natives
+          for c in es it de pt fr; do
+            curl -sSfL --retry 3 "https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz" -o "natives/$c.jsonl.gz" || echo "pas de Wiktionnaire $c"
+            ls -la natives
+          done
       - name: Export
         run: |
           set -o pipefail
-          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_lex.py freq out
+          args=""
+          for f in natives/*.jsonl.gz; do c=$(basename "$f" .jsonl.gz); args="$args $c=$f"; done
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_lex.py freq out $args
       - name: Publication
         env:
           GH_TOKEN: ${{ github.token }}
