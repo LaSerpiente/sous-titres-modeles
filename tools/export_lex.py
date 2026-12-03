@@ -217,13 +217,15 @@ def read_wiktionary(stream, langs):
                                                       if isinstance(x, dict) and x.get('word') and SINGLE.match(x['word'])])
         # Formes fléchies données par l'entrée du mot du dictionnaire
         if not form_only and not proper:
+            seen_forms = set()  # une forme répétée dans le tableau (plusieurs personnes) ne compte qu'une fois
             for f in e.get('forms') or []:
                 fw = f.get('form') or ''
                 tags = set(f.get('tags') or [])
                 if tags & SKIP_FORM_TAGS or not SINGLE.match(fw):
                     continue
                 fw = norm(fw)
-                if fw != w and fw not in NOT_FORMS and L.known(fw):
+                if fw != w and fw not in NOT_FORMS and fw not in seen_forms and L.known(fw):
+                    seen_forms.add(fw)
                     L.forms[fw].add(w)
                     if p:
                         L.pos[fw][p] += 0.5
