@@ -103,7 +103,7 @@ EXAMPLES = {
     'en': ['happy', 'loved', 'running', 'heart', 'beautiful', 'the', 'could', 'blue'],
     'es': ['feliz', 'cantaba', 'corazón', 'bonita', 'el', 'puedo', 'azul', 'noches'],
     'it': ['felice', 'cantava', 'cuore', 'bella', 'il', 'posso', 'azzurro', 'notti'],
-    'de': ['glücklich', 'sang', 'herz', 'schöne', 'der', 'kann', 'blau', 'nächte'],
+    'de': ['glücklich', 'sang', 'herz', 'liebe', 'leben', 'schöne', 'der', 'kann', 'blau', 'nächte'],
     'pt': ['feliz', 'cantava', 'coração', 'bonita', 'o', 'posso', 'azul', 'noites'],
     'fr': ['heureux', 'chantait', 'cœur', 'belle', 'le', 'peux', 'bleu', 'nuits'],
 }
@@ -203,7 +203,9 @@ def read_wiktionary(stream, langs):
         if L.known(w):
             kept += 1
             if p:
-                L.pos[w][p] += (0.2 if proper else 1.0) + 0.05 * len(senses)
+                # Un nom allemand (écrit avec sa majuscule) l'emporte sur les formes de verbe homonymes (Liebe, liebe)
+                de_noun = lc == 'de' and p == 'n' and word[0] != word[0].lower()
+                L.pos[w][p] += (0.2 if proper else (4.0 if de_noun else 1.0)) + 0.05 * len(senses)
             for lw in lemmas:
                 if lw != w:
                     L.formof[w].add(lw)
