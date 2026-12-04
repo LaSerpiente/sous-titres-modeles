@@ -63,8 +63,21 @@ def load_freq(d, lang):
     return {w: i + 1 for i, w in enumerate(words[:TOP])}
 
 
+# Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
+SKIP_GLOSS = re.compile(r'\b(approfondimento|citazioni|etimologia|vedi anche|see also|voir aussi)\b', re.I)
+
+
 def clean(g):
     g = re.sub(r'\s+', ' ', g or '').strip()
+    if SKIP_GLOSS.search(g):
+        return ''
+    # Numéros d'homonymes (« Corazón₂ ») et renvois aux autres sens (« für [2] »)
+    g = re.sub(r'[₀-₉]+', '', g)
+    g = re.sub(r'\s*\[\d+(?:[.,–-]\s*\d+)*\]', '', g)
+    g = re.sub(r'\(\s+', '(', g)
+    g = re.sub(r'\s+\)', ')', g)
+    g = re.sub(r'\s*\(\s*\)', '', g)
+    g = re.sub(r'\s+([,;:.])', r'\1', g)
     # Précisions d'usage en tête : « (transitive) », « (figuratively) »
     while True:
         m = re.match(r'^\([^()]{1,40}\)\s*', g)
