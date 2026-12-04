@@ -1,0 +1,220 @@
+"""Dictionnaire de la fiche vocabulaire de Sous-titres interactifs : définitions, traductions et prononciations.
+
+Pour chaque langue de chanson (en, es, it, de, pt, fr), seuls les mots du dictionnaire (pas les formes fléchies)
+parmi les TOP mots les plus fréquents de la liste de fréquence sont gardés :
+  - def : définitions dans la langue elle-même, jusqu'à 3 sens [[nature, définition], …] (« house » : a structure
+          serving as an abode…) ;
+  - tr  : traductions vers les autres langues, par langue d'arrivée, même forme (tr.fr.house = [["n", "Maison…"]]) ;
+  - ipa : prononciations en alphabet phonétique international (anglais : britannique puis américain).
+
+Sources (CC BY-SA 4.0, contributeurs du Wiktionnaire, extraits par wiktextract, kaikki.org) :
+  - Wiktionnaire anglais (fichier brut, sur l'entrée standard) : définitions anglaises des mots anglais, définitions
+    anglaises des mots des autres langues (= traductions vers l'anglais), prononciations ;
+  - Wiktionnaire de chaque autre langue (fichiers code=chemin.jsonl.gz en arguments) : définitions des mots de cette
+    langue (fr.wiktionary pour le français), et définitions dans cette langue des mots des autres langues
+    (= traductions vers cette langue : « house » sur fr.wiktionary donne « Maison »).
+
+Usage : gzip -dc raw-wiktextract-data.jsonl.gz | python export_dico.py dossier_listes_de_frequence sortie fr=fr.jsonl.gz …
+"""
+import gzip
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+
+try:
+    import orjson
+    loads = orjson.loads
+except ImportError:  # pragma: no cover
+    loads = json.loads
+
+LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
+TOP = int(os.environ.get('DICO_TOP', '30000'))
+MAX_SENSES = 3
+MAX_TR = 2
+MAX_LEN = 90
+POS = {
+    'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't',
+    'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x',
+}
+# Sens à garder en dernier : vieillis, rares, régionaux, familiers
+LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
+             'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
+CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
+SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
+EXAMPLES = {
+    'en': ['house', 'happy', 'run', 'heart', 'lonely'],
+    'es': ['casa', 'feliz', 'corazón', 'cantar'],
+    'it': ['casa', 'felice', 'cuore', 'cantare'],
+    'de': ['haus', 'glücklich', 'herz', 'singen'],
+    'pt': ['casa', 'feliz', 'coração', 'cantar'],
+    'fr': ['maison', 'heureux', 'cœur', 'chanter'],
+}
+
+
+def norm(w):
+    return w.replace('’', "'").lower()
+
+
+def load_freq(d, lang):
+    with gzip.open(os.path.join(d, f'freq-{lang}.txt.gz'), 'rt', encoding='utf-8') as f:
+        words = [w.strip() for w in f if w.strip()]
+    return {w: i + 1 for i, w in enumerate(words[:TOP])}
+
+
+def clean(g):
+    g = re.sub(r'\s+', ' ', g or '').strip()
+    # Précisions d'usage en tête : « (transitive) », « (figuratively) »
+    while True:
+        m = re.match(r'^\([^()]{1,40}\)\s*', g)
+        if not m:
+            break
+        g = g[m.end():]
+    g = g.strip().rstrip('.;:').strip()
+    if len(g) > MAX_LEN:
+        cut = g[:MAX_LEN].rsplit(' ', 1)[0].rstrip(',;:')
+        g = cut + '…'
+    return g
+
+
+class Store:
+    """Définitions par (langue du mot, langue de la définition) : mot -> nature -> [(rang, définition)]."""
+
+    def __init__(self):
+        self.gl = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        self.ipa = defaultdict(dict)  # langue -> mot -> [prononciations]
+
+    def entry(self, e, wl, freqs, defl, with_ipa):
+        """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
+        f = freqs.get(wl)
+        if f is None:
+            return False
+        word = e.get('word') or ''
+        if not SINGLE.match(word):
+            return False
+        w = norm(word)
+        if w not in f:
+            return False
+        p = POS.get(e.get('pos'))
+        if not p:
+            return False
+        # Nom propre ou mot écrit avec une majuscule (sauf les noms allemands) : on laisse
+        if word[0] != word[0].lower() and not (wl == 'de' and p == 'n'):
+            return False
+        senses = e.get('senses') or []
+        kept = []
+        for s in senses:
+            if s.get('form_of') or s.get('alt_of'):
+                continue
+            tags = set(s.get('tags') or [])
+            if 'form-of' in tags or 'alt-of' in tags:
+                continue
+            gs = s.get('glosses') or []
+            if not gs:
+                continue
+            g = clean(gs[-1] if len(gs) > 1 and len(gs[-1]) < len(gs[0]) * 3 else gs[0])
+            if len(g) < 2:
+                continue
+            late = 1 if tags & LATE_TAGS else 0
+            kept.append((late, len(kept), g))
+        if not kept:
+            return False
+        dest = self.gl[(wl, defl)][w][p]
+        for late, i, g in sorted(kept):
+            if g not in [x[1] for x in dest]:
+                dest.append((late, g))
+        if with_ipa and w not in self.ipa[wl]:
+            ipas = []
+            sounds = e.get('sounds') or []
+            if wl == 'en':
+                order = [('UK', 'Received-Pronunciation'), ('US', 'General-American')]
+                for want in order:
+                    for s in sounds:
+                        if s.get('ipa') and set(s.get('tags') or []) & set(want):
+                            ipas.append(s['ipa'])
+                            break
+            if not ipas:
+                ipas = [s['ipa'] for s in sounds if s.get('ipa')][:1]
+            ipas = list(dict.fromkeys(ipas))[:2]
+            if ipas:
+                self.ipa[wl][w] = ipas
+        return True
+
+
+def read(stream, store, freqs, defl, with_ipa, any_lang):
+    n = kept = 0
+    for line in stream:
+        n += 1
+        if n % 1_000_000 == 0:
+            print(f'  {defl} : {n} entrées lues, {kept} gardées', flush=True)
+        if any_lang and not CODES_RE.search(line):
+            continue
+        try:
+            e = loads(line)
+        except Exception:
+            continue
+        wl = e.get('lang_code')
+        if wl not in freqs:
+            continue
+        if store.entry(e, wl, freqs, defl, with_ipa and (wl == defl or defl == 'en')):
+            kept += 1
+    print(f'Wiktionnaire {defl} : {n} entrées, {kept} gardées', flush=True)
+
+
+def best(by_pos, limit):
+    """Sens de la nature la plus fournie d'abord, puis un sens des autres natures, sans dépasser [limit]."""
+    order = sorted(by_pos.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    out = []
+    first_p, first = order[0]
+    out += [[first_p, g] for late, g in first[:limit] if late == 0] or [[first_p, first[0][1]]]
+    for p, gs in order[1:]:
+        if len(out) >= limit:
+            break
+        out.append([p, gs[0][1]])
+    return out[:limit]
+
+
+def main():
+    freq_dir, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    freqs = {lc: load_freq(freq_dir, lc) for lc in LANGS}
+    store = Store()
+    read(sys.stdin.buffer, store, freqs, 'en', True, True)
+    natives = []
+    for arg in sys.argv[3:]:
+        lc, path = arg.split('=', 1)
+        with gzip.open(path, 'rb') as fh:
+            read(fh, store, freqs, lc, True, False)
+        natives.append(lc)
+    for lc in LANGS:
+        data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {})}
+        for w, by_pos in store.gl[(lc, lc)].items():
+            data['def'][w] = best(by_pos, MAX_SENSES)
+        for t in LANGS:
+            if t == lc or (lc, t) not in store.gl:
+                continue
+            data['tr'][t] = {w: best(by_pos, MAX_TR) for w, by_pos in store.gl[(lc, t)].items()}
+        path = os.path.join(out, f'dico-{lc}.json.gz')
+        with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
+            json.dump(data, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        f = freqs[lc]
+        top = sorted(f, key=f.get)[:3000]
+        print(f'{lc} : {os.path.getsize(path) / 1e6:.1f} Mo, définitions {len(data["def"])}, prononciations '
+              f'{len(data["ipa"])}, traductions ' + ', '.join(f'{t} {len(v)}' for t, v in data['tr'].items())
+              + f' ; 3000 plus fréquents : définition {sum(1 for x in top if x in data["def"]) / len(top):.0%}')
+        for x in EXAMPLES.get(lc, []):
+            print(f'  {x} : def {data["def"].get(x)} ; ipa {data["ipa"].get(x)} ; '
+                  + ' ; '.join(f'{t} {v.get(x)}' for t, v in data['tr'].items()))
+    with open(os.path.join(out, 'SOURCES-DICO.txt'), 'w', encoding='utf-8') as fh:
+        fh.write('Dictionnaire de la fiche vocabulaire de Sous-titres interactifs (CC BY-SA 4.0).\n'
+                 'Sources : Wiktionnaire anglais et Wiktionnaires ' + ', '.join(natives) + ' (Wiktionary), '
+                 'contributeurs du Wiktionnaire, CC BY-SA 4.0, extraits par wiktextract (T. Ylonen, LREC 2022) et '
+                 'kaikki.org.\n'
+                 'Modifications : mots du dictionnaire parmi les plus fréquents (Leipzig Corpora Collection, CC BY 4.0), '
+                 'définitions abrégées (trois sens au plus, précisions d\'usage retirées), traductions tirées des '
+                 'définitions de chaque Wiktionnaire, une ou deux prononciations par mot.\n')
+
+
+if __name__ == '__main__':
+    main()
