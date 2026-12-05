@@ -36,20 +36,23 @@ MAX_TR = 2
 MAX_LEN = 90
 POS = {
     'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't',
-    'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x',
+    'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x', 'prep_phrase': 'x',
 }
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
 LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
              'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
 CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
+# Expressions de 2 à 4 mots (« look like », « au fond », « give up ») : chaque mot parmi les plus fréquents
+TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
+PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
-    'en': ['house', 'happy', 'run', 'heart', 'lonely'],
+    'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
     'pt': ['casa', 'feliz', 'coração', 'cantar'],
-    'fr': ['maison', 'heureux', 'cœur', 'chanter'],
+    'fr': ['maison', 'heureux', 'cœur', 'chanter', 'fond', 'au fond', "qu'on se le dise"],
 }
 
 
@@ -57,10 +60,24 @@ def norm(w):
     return w.replace('’', "'").lower()
 
 
+ALL = {}
+
+
 def load_freq(d, lang):
     with gzip.open(os.path.join(d, f'freq-{lang}.txt.gz'), 'rt', encoding='utf-8') as f:
         words = [w.strip() for w in f if w.strip()]
+    ALL[lang] = set(words[:TOP * 2])
     return {w: i + 1 for i, w in enumerate(words[:TOP])}
+
+
+def known_phrase(w, lang):
+    """Expression dont chaque mot est courant (« au fond » ; « qu'on » compte pour « qu' » + « on »)."""
+    if ' ' not in w or not PHRASE.match(w):
+        return False
+    if not 2 <= len(w.split(' ')) <= 4:
+        return False
+    toks = [t for t in re.split(r"[ ]|(?<=['’])", w) if t]
+    return all(t in ALL[lang] or t.rstrip("'’") in ALL[lang] for t in toks)
 
 
 # Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
@@ -103,11 +120,12 @@ class Store:
         f = freqs.get(wl)
         if f is None:
             return False
-        word = e.get('word') or ''
-        if not SINGLE.match(word):
-            return False
+        word = (e.get('word') or '').strip()
         w = norm(word)
-        if w not in f:
+        if SINGLE.match(word):
+            if w not in f:
+                return False
+        elif not known_phrase(w, wl):
             return False
         p = POS.get(e.get('pos'))
         if not p:
@@ -137,7 +155,7 @@ class Store:
         for late, i, g in sorted(kept):
             if g not in [x[1] for x in dest]:
                 dest.append((late, g))
-        if with_ipa and w not in self.ipa[wl]:
+        if with_ipa and ' ' not in w and w not in self.ipa[wl]:
             ipas = []
             sounds = e.get('sounds') or []
             if wl == 'en':
@@ -175,17 +193,17 @@ def read(stream, store, freqs, defl, with_ipa, any_lang):
     print(f'Wiktionnaire {defl} : {n} entrées, {kept} gardées', flush=True)
 
 
-def best(by_pos, limit):
-    """Sens de la nature la plus fournie d'abord, puis un sens des autres natures, sans dépasser [limit]."""
+def best(by_pos, limit, other):
+    """Sens de la nature la plus fournie d'abord ([limit] au plus), puis [other] sens de chacune des autres natures :
+    « rule » garde ses sens de verbe (« to regulate ») même avec beaucoup de sens de nom."""
     order = sorted(by_pos.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     out = []
     first_p, first = order[0]
-    out += [[first_p, g] for late, g in first[:limit] if late == 0] or [[first_p, first[0][1]]]
+    out += [[first_p, g] for late, g in first if late == 0][:limit] or [[first_p, first[0][1]]]
     for p, gs in order[1:]:
-        if len(out) >= limit:
-            break
-        out.append([p, gs[0][1]])
-    return out[:limit]
+        fresh = [g for late, g in gs if late == 0] or [gs[0][1]]
+        out += [[p, g] for g in fresh[:other]]
+    return out
 
 
 def main():
@@ -203,17 +221,18 @@ def main():
     for lc in LANGS:
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {})}
         for w, by_pos in store.gl[(lc, lc)].items():
-            data['def'][w] = best(by_pos, MAX_SENSES)
+            data['def'][w] = best(by_pos, MAX_SENSES, 2)
         for t in LANGS:
             if t == lc or (lc, t) not in store.gl:
                 continue
-            data['tr'][t] = {w: best(by_pos, MAX_TR) for w, by_pos in store.gl[(lc, t)].items()}
+            data['tr'][t] = {w: best(by_pos, MAX_TR, 1) for w, by_pos in store.gl[(lc, t)].items()}
         path = os.path.join(out, f'dico-{lc}.json.gz')
         with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         f = freqs[lc]
         top = sorted(f, key=f.get)[:3000]
-        print(f'{lc} : {os.path.getsize(path) / 1e6:.1f} Mo, définitions {len(data["def"])}, prononciations '
+        print(f'{lc} : {os.path.getsize(path) / 1e6:.1f} Mo, définitions {len(data["def"])} dont expressions '
+              f'{sum(1 for x in data["def"] if " " in x)}, prononciations '
               f'{len(data["ipa"])}, traductions ' + ', '.join(f'{t} {len(v)}' for t, v in data['tr'].items())
               + f' ; 3000 plus fréquents : définition {sum(1 for x in top if x in data["def"]) / len(top):.0%}')
         for x in EXAMPLES.get(lc, []):
