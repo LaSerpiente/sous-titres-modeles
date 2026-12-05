@@ -33,15 +33,15 @@ CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 VERB_RE = re.compile(rb'"pos":\s*"verb"')
 WORD = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 SKIP_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'nonstandard', 'dialectal', 'table-tags', 'inflection-template',
-             'class', 'romanization', 'multiword-construction', 'perfect', 'pluperfect-perfect', 'auxiliary',
+             'class', 'romanization', 'multiword-construction', 'perfect', 'pluperfect-perfect',
              'error-unknown-tag', 'misspelling', 'abbreviation', 'contraction'}
 EXAMPLES = {
-    'en': ['runs', 'ran', 'run', 'running', 'went', 'gone', 'been', 'said', 'loved'],
-    'fr': ['chante', 'chantait', 'chanta', 'chantera', 'chanterait', 'chanté', 'chantant', 'fut', 'ai', 'avait', 'sois'],
-    'es': ['canto', 'cantaba', 'cantó', 'cantaré', 'cantaría', 'cante', 'cantara', 'cantado', 'cantando', 'he', 'fui'],
-    'it': ['canto', 'cantavo', 'cantò', 'canterò', 'canterei', 'canti', 'cantato', 'cantando', 'ho', 'fu'],
-    'de': ['singe', 'sang', 'gesungen', 'singend', 'sänge', 'habe', 'hatte', 'würde', 'wird', 'ist'],
-    'pt': ['canto', 'cantava', 'cantei', 'cantara', 'cantarei', 'cantaria', 'cante', 'cantasse', 'cantado', 'cantando'],
+    'en': ['runs', 'ran', 'run', 'running', 'went', 'gone', 'been', 'said', 'loved', 'was', 'had', 'is'],
+    'fr': ['chante', 'chantait', 'chanta', 'chantera', 'chanterait', 'chanté', 'chantant', 'fut', 'ai', 'avait', 'sois', 'serait', 'sera', 'fût', 'eu', 'allé'],
+    'es': ['canto', 'cantaba', 'cantó', 'cantaré', 'cantaría', 'cante', 'cantara', 'cantado', 'cantando', 'he', 'fui', 'será', 'sería', 'tendría', 'hubiera', 'estoy'],
+    'it': ['canto', 'cantavo', 'cantò', 'canterò', 'canterei', 'canti', 'cantato', 'cantando', 'ho', 'hai', 'è', 'fu', 'sarà', 'sarei', 'fosse', 'sto'],
+    'de': ['singe', 'sang', 'gesungen', 'singend', 'sänge', 'habe', 'hatte', 'würde', 'wird', 'ist', 'wäre', 'hätte', 'geworden'],
+    'pt': ['canto', 'cantava', 'cantei', 'cantara', 'cantarei', 'cantaria', 'cante', 'cantasse', 'cantado', 'cantando', 'será', 'seria', 'fosse', 'tinha', 'tenho', 'estou'],
 }
 
 
