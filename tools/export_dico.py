@@ -89,8 +89,15 @@ PRON = {
 INTERJ = {'oh', 'ah', 'yeah', 'hey', 'ooh', 'yo', 'uh', 'eh', 'ay', 'oi', 'ouais', 'hé', 'olé', 'baby', 'bébé'}
 
 
+# Article suivi d'un seul mot (« le grand », « le dise ») : pas une expression à apprendre
+ARTICLES = {'le', 'la', 'les', "l'", 'un', 'une', 'des', 'the', 'a', 'an', 'el', 'los', 'las', 'il', 'lo', 'gli', 'i',
+            'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'o', 'os', 'as', 'um', 'uma'}
+
+
 def bad_phrase(w, lang):
     toks = w.split(' ')
+    if len(toks) == 2 and toks[0] in ARTICLES:
+        return True
     pron = PRON.get(lang, set())
 
     def is_pron(t):
