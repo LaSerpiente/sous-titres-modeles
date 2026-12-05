@@ -166,7 +166,9 @@ class Store:
     def __init__(self):
         self.gl = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
         self.ipa = defaultdict(dict)  # langue -> mot -> [prononciations]
-        self.vul = defaultdict(set)  # langue -> mots ou expressions qui ont un sens vulgaire ou injurieux
+        # langue -> mot -> [sens, sens vulgaires ou injurieux, premier sens vulgaire] : signalé quand le premier
+        # sens l'est ou au moins la moitié des sens (« dog » a un sens injurieux parmi beaucoup : pas signalé)
+        self.vul = defaultdict(lambda: defaultdict(lambda: [0, 0, None]))
 
     def entry(self, e, wl, freqs, defl, with_ipa):
         """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
@@ -194,9 +196,13 @@ class Store:
             tags = set(s.get('tags') or [])
             if 'form-of' in tags or 'alt-of' in tags:
                 continue
-            # Sens vulgaire ou injurieux : gardé (en dernier), le mot est signalé
-            if is_vulgar(s):
-                self.vul[wl].add(w)
+            # Sens vulgaire ou injurieux : gardé (en dernier), compté pour signaler le mot
+            v = is_vulgar(s)
+            cnt = self.vul[wl][w]
+            cnt[0] += 1
+            cnt[1] += 1 if v else 0
+            if cnt[2] is None:
+                cnt[2] = v
             gs = s.get('glosses') or []
             if not gs:
                 continue
@@ -279,7 +285,8 @@ def main():
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
     for lc in LANGS:
-        data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(store.vul.get(lc, set()))}
+        data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
+                                                                          if v and (first or v * 2 >= n))}
         for w, by_pos in store.gl[(lc, lc)].items():
             data['def'][w] = best(by_pos, MAX_SENSES, 2)
         for t in LANGS:
