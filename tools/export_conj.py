@@ -143,7 +143,10 @@ def main():
                 forms[lc][w][lemma].add(c)
     print(f'{n} entrées, {verbs} verbes', flush=True)
     for lc in LANGS:
-        data = {'forms': {w: [[l, sorted(cs)] for l, cs in sorted(by.items())] for w, by in forms[lc].items()}}
+        # Le verbe le plus fréquent d'abord (« suis » : être avant suivre)
+        rank = freqs[lc]
+        data = {'forms': {w: [[l, sorted(cs)] for l, cs in sorted(by.items(), key=lambda kv: (rank.get(kv[0], 10**9), kv[0]))]
+                          for w, by in forms[lc].items()}}
         path = os.path.join(out, f'conj-{lc}.json.gz')
         with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
