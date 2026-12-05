@@ -117,23 +117,26 @@ def known_phrase(w, lang):
     return all(t in ALL[lang] or t.rstrip("'’") in ALL[lang] for t in toks)
 
 
-# Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
-# Sens vulgaires ou injurieux : le mot est gardé, mais signalé au professeur (liste « vul » du dictionnaire)
-VUL_DEBUG = {('fr', 'selon'), ('fr', 'samedi'), ('es', 'comenzar'), ('it', 'gennaio'), ('en', 'brochure'), ('de', 'liste')}
+# Sens vulgaires ou injurieux : le mot est gardé, mais signalé au professeur (liste « vul » du dictionnaire). Étiquettes
+# des sens, étiquettes libres, et catégories précises du Wiktionnaire (« English vulgarities », « … offensive terms » ;
+# pas « … derived from Vulgar Latin »)
 VUL_TAGS = {'vulgar', 'offensive', 'derogatory', 'slur', 'pejorative', 'ethnic-slur'}
-VUL_RAW = re.compile(r'vulgar|vulgaire|injurieu|insult|offensive|p[ée]jorati|despectiv|volgar|ofensiv|malsonante|derogator|'
-                     r'grossier|ordurier|beleidigend|abwertend', re.I)
+VUL_RAW = re.compile(r'vulgar|vulgaire|injurieu|insult|offensive|p[ée]jorati|derogator', re.I)
+VUL_CAT = re.compile(r'vulgarities|offensive terms|derogatory terms|slurs|swear ?words|terms of abuse|insults|pejoratives?\b',
+                     re.I)
 
 
 def is_vulgar(s):
     tags = set(s.get('tags') or [])
     if tags & VUL_TAGS:
         return True
-    names = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else ''
-             for t in (s.get('raw_tags') or []) + (s.get('categories') or [])]
-    return any(VUL_RAW.search(x) for x in names)
+    if any(isinstance(t, str) and VUL_RAW.search(t) and 'latin' not in t.lower() for t in s.get('raw_tags') or []):
+        return True
+    cats = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else '' for t in s.get('categories') or []]
+    return any(VUL_CAT.search(c) for c in cats)
 
 
+# Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
 SKIP_GLOSS = re.compile(r'\b(approfondimento|citazioni|etimologia|vedi anche|see also|voir aussi)\b', re.I)
 
 
@@ -201,8 +204,6 @@ class Store:
             # anglais seulement, dont les étiquettes sont fiables pour toutes les langues
             if defl == 'en':
                 v = is_vulgar(s)
-                if v and (wl, w) in VUL_DEBUG:
-                    print('VUL', wl, w, s.get('tags'), s.get('raw_tags'), s.get('categories'), flush=True)
                 cnt = self.vul[wl][w]
                 cnt[0] += 1
                 cnt[1] += 1 if v else 0
