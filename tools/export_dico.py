@@ -90,8 +90,9 @@ INTERJ = {'oh', 'ah', 'yeah', 'hey', 'ooh', 'yo', 'uh', 'eh', 'ay', 'oi', 'ouais
 
 
 # Article suivi d'un seul mot (« le grand », « le dise ») : pas une expression à apprendre
-ARTICLES = {'le', 'la', 'les', "l'", 'un', 'une', 'des', 'the', 'a', 'an', 'el', 'los', 'las', 'il', 'lo', 'gli', 'i',
-            'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'o', 'os', 'as', 'um', 'uma'}
+# (articles définis seulement : « a little », « un peu » restent)
+ARTICLES = {'le', 'la', 'les', "l'", 'the', 'el', 'los', 'las', 'il', 'lo', 'gli', 'i', 'der', 'die', 'das', 'den', 'dem',
+            'o', 'os', 'as'}
 
 
 def bad_phrase(w, lang):
