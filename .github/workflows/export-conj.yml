@@ -1,0 +1,38 @@
+name: Conjugaisons de Tense Detective
+
+# Lancé à la main : formes des verbes les plus fréquents (en, es, it, de, pt, fr) avec leur temps, tirées du
+# Wiktionnaire anglais (kaikki.org, CC BY-SA 4.0), publiées dans la version « conj-v1 ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Outils
+        run: pip install orjson
+      - name: Listes de fréquence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - name: Export
+        run: |
+          set -o pipefail
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_conj.py freq out
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSL https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt -o out/LICENCE-CC-BY-SA-4.0.txt || true
+          ls -la out
+          gh release view conj-v1 >/dev/null 2>&1 || gh release create conj-v1 --title "Conjugaisons de Tense Detective v1" \
+            --notes "Formes des verbes et leur temps (CC BY-SA 4.0) : Wiktionnaire anglais (kaikki.org)."
+          gh release upload conj-v1 out/* --clobber
