@@ -41,6 +41,9 @@ POS = {
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
 LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
              'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
+# Notes d'usage plutôt que définitions
+USAGE = re.compile(r'^(As an? (intransitive|transitive|ergative|reflexive|auxiliary)\b|Used (other than|to form|in the)\b|'
+                   r'Often (followed|with|used)\b|Followed by\b|With\b)', re.I)
 CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 # Expressions de 2 à 4 mots (« look like », « au fond », « give up ») : chaque mot parmi les plus fréquents
@@ -68,6 +71,32 @@ def load_freq(d, lang):
         words = [w.strip() for w in f if w.strip()]
     ALL[lang] = set(words[:TOP * 2])
     return {w: i + 1 for i, w in enumerate(words[:TOP])}
+
+
+# Expressions sans intérêt pour une fiche : qui commencent ou finissent par un pronom personnel ou un possessif
+# (« you know », « give me », « je suis », « c'est moi ») ou contiennent une interjection (« oh yeah ») ; les verbes
+# pronominaux (« se lever ») restent.
+PRON = {
+    'en': {'i', 'me', 'you', 'he', 'him', 'she', 'her', 'it', 'we', 'us', 'they', 'them', 'my', 'your', 'his', 'its', 'our',
+           'their', "i'm", "you're", "it's", "that's", "he's", "she's", "we're", "they're", "i've", "i'll", "don't"},
+    'fr': {'je', "j'", 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'moi', 'toi', 'lui', 'me', "m'", 'te',
+           "t'", "c'est", 'mon', 'ma', 'mes', 'ton', 'ta', 'tes'},
+    'es': {'yo', 'tú', 'tu', 'él', 'ella', 'nosotros', 'vosotros', 'ellos', 'ellas', 'me', 'te', 'mi', 'mis', 'tus'},
+    'it': {'io', 'tu', 'lui', 'lei', 'noi', 'voi', 'loro', 'mi', 'ti', 'me', 'te', 'mio', 'mia', 'tuo', 'tua'},
+    'de': {'ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'mich', 'dich', 'mir', 'dir', 'mein', 'dein', 'meine', 'deine'},
+    'pt': {'eu', 'tu', 'ele', 'ela', 'nós', 'eles', 'elas', 'me', 'te', 'meu', 'minha', 'teu', 'tua'},
+}
+INTERJ = {'oh', 'ah', 'yeah', 'hey', 'ooh', 'yo', 'uh', 'eh', 'ay', 'oi', 'ouais', 'hé', 'olé', 'baby', 'bébé'}
+
+
+def bad_phrase(w, lang):
+    toks = w.split(' ')
+    pron = PRON.get(lang, set())
+
+    def is_pron(t):
+        return t in pron or (("'" in t) and t.split("'")[0] + "'" in pron)
+
+    return is_pron(toks[0]) or is_pron(toks[-1]) or any(t in INTERJ for t in toks)
 
 
 def known_phrase(w, lang):
@@ -125,7 +154,7 @@ class Store:
         if SINGLE.match(word):
             if w not in f:
                 return False
-        elif not known_phrase(w, wl):
+        elif not known_phrase(w, wl) or bad_phrase(w, wl):
             return False
         p = POS.get(e.get('pos'))
         if not p:
@@ -141,10 +170,17 @@ class Store:
             tags = set(s.get('tags') or [])
             if 'form-of' in tags or 'alt-of' in tags:
                 continue
+            # Expressions : pas de sens vulgaire ou injurieux (les mots seuls les gardent, en dernier)
+            if ' ' in w and tags & {'vulgar', 'offensive', 'derogatory', 'slur'}:
+                continue
             gs = s.get('glosses') or []
             if not gs:
                 continue
-            g = clean(gs[-1] if len(gs) > 1 and len(gs[-1]) < len(gs[0]) * 3 else gs[0])
+            # Le sens lui-même (le premier) ; la précision qui suit (« As an intransitive verb, often with at ») sert
+            # seulement quand le premier n'est qu'un titre (« Senses relating to… : »)
+            g = clean(gs[-1] if len(gs) > 1 and (gs[0].rstrip().endswith(':') or USAGE.match(gs[0])) else gs[0])
+            if USAGE.match(g):
+                continue
             if len(g) < 2:
                 continue
             late = 1 if tags & LATE_TAGS else 0
