@@ -31,6 +31,7 @@ LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
 TOP = int(os.environ.get('CONJ_TOP', '30000'))
 CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 VERB_RE = re.compile(rb'"pos":\s*"verb"')
+DEBUG = {('it', 'ho'), ('it', 'hai'), ('fr', 'chanterait'), ('en', 'was'), ('en', 'is')}
 WORD = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 SKIP_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'nonstandard', 'dialectal', 'table-tags', 'inflection-template',
              'class', 'romanization', 'multiword-construction', 'perfect', 'pluperfect-perfect',
@@ -119,6 +120,10 @@ def main():
         except Exception:
             continue
         lc = e.get('lang_code')
+        if (lc, e.get('word')) in DEBUG:
+            print('DEBUG', lc, e.get('word'), e.get('pos'),
+                  [(s.get('tags'), s.get('form_of'), (s.get('glosses') or [''])[0][:60]) for s in (e.get('senses') or [])][:4],
+                  flush=True)
         if lc not in freqs or e.get('pos') != 'verb':
             continue
         lemma = norm((e.get('word') or '').strip())
@@ -156,6 +161,10 @@ def main():
                 forms[lc][w][lemma].add(c)
     print(f'{n} entrées, {verbs} verbes', flush=True)
     for lc in LANGS:
+        # Une forme d'un autre verbe n'est pas aussi un infinitif (« was », « is » : formes de « be »)
+        for w, by in forms[lc].items():
+            if w in by and by[w] == {'inf'} and any(l != w for l in by):
+                del by[w]
         # Le verbe le plus fréquent d'abord (« suis » : être avant suivre)
         rank = freqs[lc]
         data = {'forms': {w: [[l, sorted(cs)] for l, cs in sorted(by.items(), key=lambda kv: (rank.get(kv[0], 10**9), kv[0]))]
