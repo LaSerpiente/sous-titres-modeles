@@ -118,6 +118,21 @@ def known_phrase(w, lang):
 
 
 # Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
+# Sens vulgaires ou injurieux : le mot est gardé, mais signalé au professeur (liste « vul » du dictionnaire)
+VUL_TAGS = {'vulgar', 'offensive', 'derogatory', 'slur', 'pejorative', 'ethnic-slur'}
+VUL_RAW = re.compile(r'vulgar|vulgaire|injurieu|insult|offensive|p[ée]jorati|despectiv|volgar|ofensiv|malsonante|derogator|'
+                     r'grossier|ordurier|beleidigend|abwertend', re.I)
+
+
+def is_vulgar(s):
+    tags = set(s.get('tags') or [])
+    if tags & VUL_TAGS:
+        return True
+    names = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else ''
+             for t in (s.get('raw_tags') or []) + (s.get('categories') or [])]
+    return any(VUL_RAW.search(x) for x in names)
+
+
 SKIP_GLOSS = re.compile(r'\b(approfondimento|citazioni|etimologia|vedi anche|see also|voir aussi)\b', re.I)
 
 
@@ -151,6 +166,7 @@ class Store:
     def __init__(self):
         self.gl = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
         self.ipa = defaultdict(dict)  # langue -> mot -> [prononciations]
+        self.vul = defaultdict(set)  # langue -> mots ou expressions qui ont un sens vulgaire ou injurieux
 
     def entry(self, e, wl, freqs, defl, with_ipa):
         """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
@@ -178,9 +194,9 @@ class Store:
             tags = set(s.get('tags') or [])
             if 'form-of' in tags or 'alt-of' in tags:
                 continue
-            # Expressions : pas de sens vulgaire ou injurieux (les mots seuls les gardent, en dernier)
-            if ' ' in w and tags & {'vulgar', 'offensive', 'derogatory', 'slur'}:
-                continue
+            # Sens vulgaire ou injurieux : gardé (en dernier), le mot est signalé
+            if is_vulgar(s):
+                self.vul[wl].add(w)
             gs = s.get('glosses') or []
             if not gs:
                 continue
@@ -263,7 +279,7 @@ def main():
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
     for lc in LANGS:
-        data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {})}
+        data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(store.vul.get(lc, set()))}
         for w, by_pos in store.gl[(lc, lc)].items():
             data['def'][w] = best(by_pos, MAX_SENSES, 2)
         for t in LANGS:
@@ -277,7 +293,7 @@ def main():
         top = sorted(f, key=f.get)[:3000]
         print(f'{lc} : {os.path.getsize(path) / 1e6:.1f} Mo, définitions {len(data["def"])} dont expressions '
               f'{sum(1 for x in data["def"] if " " in x)}, prononciations '
-              f'{len(data["ipa"])}, traductions ' + ', '.join(f'{t} {len(v)}' for t, v in data['tr'].items())
+              f'{len(data["ipa"])}, signalés vulgaires {len(data["vul"])}, traductions ' + ', '.join(f'{t} {len(v)}' for t, v in data['tr'].items())
               + f' ; 3000 plus fréquents : définition {sum(1 for x in top if x in data["def"]) / len(top):.0%}')
         for x in EXAMPLES.get(lc, []):
             print(f'  {x} : def {data["def"].get(x)} ; ipa {data["ipa"].get(x)} ; '
