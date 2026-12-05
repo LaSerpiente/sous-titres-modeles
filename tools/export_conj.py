@@ -31,8 +31,6 @@ LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
 TOP = int(os.environ.get('CONJ_TOP', '30000'))
 CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 VERB_RE = re.compile(rb'"pos":\s*"verb"')
-DEBUG_RE = re.compile(rb'"word":\s*"(ho|hai|chanterait|was|is)"')
-DEBUG = {('it', 'ho'), ('it', 'hai'), ('fr', 'chanterait'), ('en', 'was'), ('en', 'is')}
 WORD = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 SKIP_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'nonstandard', 'dialectal', 'table-tags', 'inflection-template',
              'class', 'romanization', 'multiword-construction', 'perfect', 'pluperfect-perfect',
@@ -114,12 +112,6 @@ def main():
         n += 1
         if n % 1_000_000 == 0:
             print(f'  {n} entrées lues, {verbs} verbes', flush=True)
-        if DEBUG_RE.search(line):
-            d = loads(line)
-            if (d.get('lang_code'), d.get('word')) in DEBUG:
-                print('DEBUG', d.get('lang_code'), d.get('word'), d.get('pos'),
-                      [(x.get('tags'), x.get('form_of'), (x.get('glosses') or [''])[0][:60]) for x in (d.get('senses') or [])][:4],
-                      flush=True)
         if not VERB_RE.search(line) or not CODES_RE.search(line):
             continue
         try:
@@ -139,6 +131,9 @@ def main():
             for s in senses:
                 for fo in s.get('form_of') or []:
                     base = norm((fo.get('word') or '').strip())
+                    # « avere and (obsolete) havere » : le premier verbe
+                    if ' ' in base and base.split(' ')[0] in freqs[lc]:
+                        base = base.split(' ')[0]
                     r = freqs[lc].get(base)
                     if r is None or r > TOP or not WORD.match(base):
                         continue
