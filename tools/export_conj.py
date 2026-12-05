@@ -122,12 +122,25 @@ def main():
         if lc not in freqs or e.get('pos') != 'verb':
             continue
         lemma = norm((e.get('word') or '').strip())
-        rank = freqs[lc].get(lemma)
-        if rank is None or rank > TOP or not WORD.match(lemma):
+        if not WORD.match(lemma):
             continue
-        # Pas les entrées qui ne sont qu'une forme d'un autre verbe (« ran » : past of run)
+        # Entrée d'une forme (« cantavo » : first-person singular imperfect indicative of cantare) : précieuse pour
+        # les langues dont les tableaux de conjugaison ne sont pas développés (italien)
         senses = e.get('senses') or []
+        if lemma in freqs[lc]:
+            for s in senses:
+                for fo in s.get('form_of') or []:
+                    base = norm((fo.get('word') or '').strip())
+                    r = freqs[lc].get(base)
+                    if r is None or r > TOP or not WORD.match(base):
+                        continue
+                    c = code(s.get('tags') or [], lc)
+                    if c:
+                        forms[lc][lemma][base].add(c)
         if senses and all(s.get('form_of') or 'form-of' in (s.get('tags') or []) for s in senses):
+            continue
+        rank = freqs[lc].get(lemma)
+        if rank is None or rank > TOP:
             continue
         verbs += 1
         forms[lc][lemma][lemma].add('inf')
