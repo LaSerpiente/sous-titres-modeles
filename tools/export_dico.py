@@ -119,6 +119,7 @@ def known_phrase(w, lang):
 
 # Définitions qui renvoient ailleurs au lieu de définir (Wiktionnaire italien : « casa ( approfondimento) »)
 # Sens vulgaires ou injurieux : le mot est gardé, mais signalé au professeur (liste « vul » du dictionnaire)
+VUL_DEBUG = {('fr', 'selon'), ('fr', 'samedi'), ('es', 'comenzar'), ('it', 'gennaio'), ('en', 'brochure'), ('de', 'liste')}
 VUL_TAGS = {'vulgar', 'offensive', 'derogatory', 'slur', 'pejorative', 'ethnic-slur'}
 VUL_RAW = re.compile(r'vulgar|vulgaire|injurieu|insult|offensive|p[ée]jorati|despectiv|volgar|ofensiv|malsonante|derogator|'
                      r'grossier|ordurier|beleidigend|abwertend', re.I)
@@ -200,6 +201,8 @@ class Store:
             # anglais seulement, dont les étiquettes sont fiables pour toutes les langues
             if defl == 'en':
                 v = is_vulgar(s)
+                if v and (wl, w) in VUL_DEBUG:
+                    print('VUL', wl, w, s.get('tags'), s.get('raw_tags'), s.get('categories'), flush=True)
                 cnt = self.vul[wl][w]
                 cnt[0] += 1
                 cnt[1] += 1 if v else 0
