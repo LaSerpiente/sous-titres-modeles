@@ -196,13 +196,15 @@ class Store:
             tags = set(s.get('tags') or [])
             if 'form-of' in tags or 'alt-of' in tags:
                 continue
-            # Sens vulgaire ou injurieux : gardé (en dernier), compté pour signaler le mot
-            v = is_vulgar(s)
-            cnt = self.vul[wl][w]
-            cnt[0] += 1
-            cnt[1] += 1 if v else 0
-            if cnt[2] is None:
-                cnt[2] = v
+            # Sens vulgaire ou injurieux : gardé (en dernier), compté pour signaler le mot ; d'après le Wiktionnaire
+            # anglais seulement, dont les étiquettes sont fiables pour toutes les langues
+            if defl == 'en':
+                v = is_vulgar(s)
+                cnt = self.vul[wl][w]
+                cnt[0] += 1
+                cnt[1] += 1 if v else 0
+                if cnt[2] is None:
+                    cnt[2] = v
             gs = s.get('glosses') or []
             if not gs:
                 continue
