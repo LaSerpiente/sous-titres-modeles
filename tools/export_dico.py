@@ -165,6 +165,9 @@ def clean(g):
     g = re.sub(r'\s+', ' ', g or '').strip()
     if SKIP_GLOSS.search(g):
         return ''
+    # Exemples et notes collés à la définition (« Influencer: “We are not held up…” », « Note d’usage: … »)
+    g = re.sub(r'\s*:\s*[“"«].*$', '', g)
+    g = re.sub(r'\s*[.;]?\s*(?:Note d[’\']usage\b|Exemple\s*:|Example\s*:|Usage note\b).*$', '', g)
     # Numéros d'homonymes (« Corazón₂ ») et renvois aux autres sens (« für [2] »)
     g = re.sub(r'[₀-₉]+', '', g)
     g = re.sub(r'\s*\[\d+(?:[.,–-]\s*\d+)*\]', '', g)
@@ -260,18 +263,27 @@ class Store:
                 continue
             if len(gs) == 1 and gs[0] in parents:
                 continue
-            # Le sens le plus précis (le dernier) ; quand il n'est qu'une note d'usage (« As an intransitive verb »),
-            # celui qui précède
-            g = clean(gs[-1])
-            if (USAGE.match(g) or len(g) < 2) and len(gs) > 1:
-                g = clean(gs[-2])
-            if USAGE.match(g) or len(g) < 2:
-                continue
-            # Domaine précis (marine, religion…) ; « heading » n'est que le titre d'un groupe de sens
+            # Le sens (le premier) ; pour un sous-sens, le sens qui le chapeaute puis le sous-sens lui-même (après les
+            # sens principaux) ; un titre de groupe (« To do with a place or places ») ne compte pas
             topics = set(s.get('topics') or []) - {'heading'}
-            far = bool(FAR_START.match(g)) or bool(topics) or 'capitalized' in tags
-            late = 2 if far else (1 if tags & LATE_TAGS else 0)
-            kept.append((late, len(kept), g))
+            far = bool(topics) or 'capitalized' in tags
+            base = 2 if far else (1 if tags & LATE_TAGS else 0)
+            cands = []
+            if not HEADING.match(gs[0]):
+                cands.append((base, clean(gs[0])))
+            if len(gs) > 1:
+                child = clean(gs[-1])
+                cands.append((max(base, 0 if HEADING.match(gs[0]) else 1), child))
+            g = ''
+            for late, x in cands:
+                if USAGE.match(x) or len(x) < 2:
+                    continue
+                if FAR_START.match(x):
+                    late = 2
+                kept.append((late, len(kept), x))
+                g = x
+            if not g:
+                continue
             # Synonymes et antonymes du sens (Wiktionnaire anglais, ou celui de la langue du mot)
             if defl in ('en', wl):
                 sy = self.nyms(s.get('synonyms'), wl, w)
