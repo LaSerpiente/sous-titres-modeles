@@ -191,8 +191,12 @@ class Store:
         p = POS.get(e.get('pos'))
         if not p:
             return False
-        # Mot écrit avec une majuscule (sauf les noms allemands et les noms propres) : on laisse
-        if word[0] != word[0].lower() and not (wl == 'de' and p == 'n') and p != 'p':
+        # Mot écrit avec une majuscule : on laisse, sauf les noms allemands, les noms propres, et les noms et adjectifs
+        # qui s'écrivent avec une majuscule en anglais (« Sunday », « English ») ; jamais les sigles (« US », « IT »)
+        if word[0] != word[0].lower() and not (wl == 'de' and p == 'n') and p != 'p' and not (
+                p in ('n', 'a') and word[1:] == word[1:].lower()):
+            return False
+        if p != 'p' and len(word) > 1 and word[1:] != word[1:].lower() and word.upper() == word:
             return False
         senses = e.get('senses') or []
         kept = []
@@ -203,7 +207,7 @@ class Store:
             if 'form-of' in tags or 'alt-of' in tags:
                 continue
             # Nom propre : pas les prénoms ni les noms de famille (« Will », « Mark »)
-            if p == 'p' and any(PERSON.search(g) for g in s.get('glosses') or []):
+            if (p == 'p' or word[0] != word[0].lower()) and any(PERSON.search(g) for g in s.get('glosses') or []):
                 continue
             # Sens vulgaire ou injurieux : gardé (en dernier), compté pour signaler le mot ; d'après le Wiktionnaire
             # anglais seulement, dont les étiquettes sont fiables pour toutes les langues
