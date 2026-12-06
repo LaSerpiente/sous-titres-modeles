@@ -56,6 +56,10 @@ PLACE = re.compile(r'unincorporated community|census-designated|\bcounty\b|towns
 HEADING = re.compile(r'^(to do with|relating to|senses? relat|in the sense|of or relating to|pertaining to)\b|:\s*$', re.I)
 # Mois et jours : le nom propre est gardé à côté des autres sens (« May », « March »)
 CALENDAR = re.compile(r'\bmonth\b|day of the week|\bmois\b|jour de la semaine', re.I)
+# Domaines trop éloignés du sens courant d'un mot de tous les jours (« Way » : le christianisme) ; les autres domaines
+# (anatomie : « heart », le muscle) restent à leur place
+FAR_TOPICS = {'christianity', 'religion', 'theology', 'taoism', 'buddhism', 'hinduism', 'judaism', 'islam', 'mythology',
+              'heraldry', 'liturgy', 'ecclesiastical', 'biblical', 'philosophy'}
 # Sens trop éloignés du sens courant (domaines : religion, marine… ; « Synonym of Tao ») : seulement s'il en manque
 FAR_START = re.compile(r'^(synonym of|alternative (form|spelling) of|abbreviation of|initialism of|eye dialect)', re.I)
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
@@ -265,8 +269,8 @@ class Store:
                 continue
             # Le sens (le premier) ; pour un sous-sens, le sens qui le chapeaute puis le sous-sens lui-même (après les
             # sens principaux) ; un titre de groupe (« To do with a place or places ») ne compte pas
-            topics = set(s.get('topics') or []) - {'heading'}
-            far = bool(topics) or 'capitalized' in tags
+            topics = {t.lower() for t in s.get('topics') or []}
+            far = bool(topics & FAR_TOPICS)
             base = 2 if far else (1 if tags & LATE_TAGS else 0)
             cands = []
             if not HEADING.match(gs[0]):
