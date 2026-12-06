@@ -52,6 +52,10 @@ PLACE = re.compile(r'unincorporated community|census-designated|\bcounty\b|towns
                    r'\bparish\b|\bhamlet\b|\bsuburb\b|locality|\briver in\b|\bcommune\b|paroisse|\bcomté\b|ville d|'
                    r'village d|localité|municipio|\bcomune\b|gemeinde|ortsteil|freguesia|município|cidade|surname|place name',
                    re.I)
+# Titres de groupes de sens plutôt que définitions
+HEADING = re.compile(r'^(to do with|relating to|senses? relat|in the sense|of or relating to|pertaining to)\b|:\s*$', re.I)
+# Mois et jours : le nom propre est gardé à côté des autres sens (« May », « March »)
+CALENDAR = re.compile(r'\bmonth\b|day of the week|\bmois\b|jour de la semaine', re.I)
 # Sens trop éloignés du sens courant (domaines : religion, marine… ; « Synonym of Tao ») : seulement s'il en manque
 FAR_START = re.compile(r'^(synonym of|alternative (form|spelling) of|abbreviation of|initialism of|eye dialect)', re.I)
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
@@ -67,7 +71,7 @@ TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
-           'hold up', 'free', 'kid', 'further', 'sunday', 'road'],
+           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
@@ -222,10 +226,17 @@ class Store:
             return False
         senses = e.get('senses') or []
         kept = []
-        # Sens qui ne sont qu'un titre de leurs sous-sens (« To do with a place or places ») : les sous-sens seuls
-        parents = {gs[0] for s in senses for gs in [s.get('glosses') or []] if len(gs) > 1}
-        if debug_word(wl, w):
-            self.debug.append(e)
+        # Sens qui ne sont qu'un titre de leurs sous-sens (« To do with a place or places ») : les sous-sens seuls ;
+        # un vrai sens qui a des sous-sens (« A structure serving as an abode ») reste, avant eux
+        parents = {gs[0] for s in senses for gs in [s.get('glosses') or []] if len(gs) > 1 and HEADING.match(gs[0])}
+        if debug_word(wl, w) and defl == 'en':
+            print(f'[brut] {word} {e.get("pos")} : ' + ' ; '.join(
+                f'{k}={[(x.get("word"), (x.get("sense") or "")[:25]) for x in e.get(k) or []][:12]}'
+                for k in ('synonyms', 'antonyms', 'related', 'coordinate_terms', 'hypernyms') if e.get(k)), flush=True)
+            for sn in senses[:10]:
+                print(f'   [sens] {(sn.get("glosses") or [""])[-1][:60]} | tags {sn.get("tags")} topics {sn.get("topics")} | '
+                      + ' ; '.join(f'{k}={[x.get("word") for x in sn.get(k) or []][:8]}'
+                                   for k in ('synonyms', 'antonyms', 'related', 'coordinate_terms') if sn.get(k)), flush=True)
         for s in senses:
             if s.get('form_of') or s.get('alt_of'):
                 continue
@@ -375,23 +386,27 @@ def read(stream, store, freqs, defl, with_ipa, any_lang):
 def best(by_pos, limit, other):
     """Sens de la nature la plus fournie d'abord ([limit] au plus), puis [other] sens de chacune des autres natures :
     « rule » garde ses sens de verbe (« to regulate ») même avec beaucoup de sens de nom. Les sens trop éloignés
-    (domaines, renvois) et les lieux homonymes ne servent que s'il n'y a rien d'autre."""
-    def pick(gs, n):
+    (domaines, renvois) et les lieux homonymes ne servent que s'il n'y a rien d'autre ; le nom propre d'un mot courant
+    (« Way », « Day ») seulement pour un mois ou un jour (« May »)."""
+    def pick(gs, n, far_ok):
         fresh = [g for late, g in gs if late == 0]
         later = [g for late, g in gs if late == 1]
         far = [g for late, g in gs if late == 2]
         out = (fresh + later)[:n]
-        if len(out) < 2:
-            out += far[:n - len(out)]
+        if not out and far_ok:
+            out = far[:n]
         return out
 
     usable = {p: gs for p, gs in by_pos.items() if any(late < 3 for late, _ in gs)} or by_pos
+    common = [p for p in usable if p != 'p']
+    if common and 'p' in usable and not any(CALENDAR.search(g) for _, g in usable['p']):
+        usable = {p: gs for p, gs in usable.items() if p != 'p'}
     order = sorted(usable.items(), key=lambda kv: (-sum(1 for late, _ in kv[1] if late == 0), -len(kv[1]), kv[0]))
     out = []
     first_p, first = order[0]
-    out += [[first_p, g] for g in (pick(first, limit) or [first[0][1]])]
+    out += [[first_p, g] for g in (pick(first, limit, True) or [first[0][1]])]
     for p, gs in order[1:]:
-        out += [[p, g] for g in (pick(gs, other) or [gs[0][1]])]
+        out += [[p, g] for g in pick(gs, other, False)]
     return out
 
 
@@ -417,6 +432,33 @@ def with_tables(native, tables, limit, other):
     return [x for p in order for x in out if x[0] == p]
 
 
+def load_moby(path):
+    """Thésaurus Moby (Grady Ward, domaine public) : mot -> ensemble de synonymes ; vide sans fichier."""
+    if not path or not os.path.exists(path):
+        print('Moby : pas de fichier', flush=True)
+        return {}
+    out = {}
+    with open(path, encoding='latin-1') as fh:
+        for line in fh:
+            parts = [norm(x.strip()) for x in line.strip().split(',') if x.strip()]
+            if len(parts) > 1:
+                out[parts[0]] = parts[1:]
+    sets = {k: set(v) for k, v in out.items()}
+    print(f'Moby : {len(out)} entrées', flush=True)
+    return {k: SetList(out[k], sets[k]) for k in out}
+
+
+class SetList(list):
+    """Liste ordonnée avec un test d'appartenance rapide."""
+
+    def __init__(self, items, s):
+        super().__init__(items)
+        self._s = s
+
+    def __contains__(self, x):
+        return x in self._s
+
+
 def main():
     freq_dir, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -429,6 +471,7 @@ def main():
         with gzip.open(path, 'rb') as fh:
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
+    moby = load_moby(os.environ.get('MOBY', ''))
     for lc in LANGS:
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
                                                                           if v and (first or v * 2 >= n))}
@@ -444,6 +487,23 @@ def main():
                        if any(by.values())}
         data['ant'] = {w: {p: l[:MAX_ANT] for p, l in by.items() if l} for w, by in store.ant.get(lc, {}).items()
                        if any(by.values())}
+        # Anglais : synonymes du thésaurus Moby (domaine public) que le Wiktionnaire n'a pas (« way » : road, path,
+        # manner), seulement réciproques (chacun dans la liste de l'autre) et courants, les plus courants d'abord
+        if lc == 'en' and moby:
+            f = freqs['en']
+            def rank(x):
+                return max(f.get(t, 10 ** 6) for t in x.split(' '))
+            added = 0
+            for w in data['def']:
+                if ' ' in w or w not in moby:
+                    continue
+                have = {x for l in data['syn'].get(w, {}).values() for x in l}
+                cand = [x for x in moby[w] if x != w and x not in have and w in moby.get(x, ()) and rank(x) <= 20000]
+                cand.sort(key=rank)
+                if cand:
+                    data['syn'].setdefault(w, {})['*'] = cand[:10]
+                    added += 1
+            print(f'Moby : synonymes ajoutés pour {added} mots', flush=True)
         for t in LANGS:
             if t == lc:
                 continue
@@ -469,10 +529,6 @@ def main():
         for x in EXAMPLES.get(lc, []):
             print(f'  {x} : def {data["def"].get(x)} ; syn {data["syn"].get(x)} ; ant {data["ant"].get(x)} ; '
                   f'ipa {data["ipa"].get(x)} ; ' + ' ; '.join(f'{t} {v.get(x)}' for t, v in data['tr'].items()))
-    # Entrées brutes de quelques mots (mise au point, hors publication)
-    os.makedirs('debug', exist_ok=True)
-    with open(os.path.join('debug', 'raw-examples.json'), 'w', encoding='utf-8') as fh:
-        json.dump(store.debug, fh, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'SOURCES-DICO.txt'), 'w', encoding='utf-8') as fh:
         fh.write('Dictionnaire de la fiche vocabulaire de Sous-titres interactifs (CC BY-SA 4.0).\n'
                  'Sources : Wiktionnaire anglais et Wiktionnaires ' + ', '.join(natives) + ' (Wiktionary), '
@@ -481,7 +537,9 @@ def main():
                  'Modifications : mots du dictionnaire parmi les plus fréquents (Leipzig Corpora Collection, CC BY 4.0), '
                  'définitions abrégées (six sens au plus, précisions d\'usage retirées), traductions tirées des '
                  'définitions de chaque Wiktionnaire et des tables de traduction du Wiktionnaire anglais, synonymes et '
-                 'antonymes du Wiktionnaire, une ou deux prononciations par mot.\n')
+                 'antonymes du Wiktionnaire, une ou deux prononciations par mot.\n'
+                 'Synonymes anglais complétés par le thésaurus Moby (Grady Ward, domaine public, Project Gutenberg), '
+                 'seulement les synonymes réciproques et courants.\n')
 
 
 if __name__ == '__main__':
