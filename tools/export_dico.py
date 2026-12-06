@@ -31,8 +31,13 @@ except ImportError:  # pragma: no cover
 
 LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
 TOP = int(os.environ.get('DICO_TOP', '30000'))
-MAX_SENSES = 3
-MAX_TR = 2
+# Sens gardés : la nature la plus fournie, puis chacune des autres (assez pour choisir le bon contexte)
+MAX_SENSES = 6
+MAX_OTHER = 3
+MAX_TR = 6
+MAX_TR_OTHER = 3
+MAX_SYN = 12
+MAX_ANT = 8
 MAX_LEN = 90
 POS = {
     'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't',
@@ -42,6 +47,13 @@ POS = {
 PERSON = re.compile(r'given name|surname|family name|forename|patronymic|nickname|diminutive of'
                     r'|prénom|nom de famille|patronyme|nombre de pila|apellido|nombre propio de (?:varón|mujer)'
                     r'|vorname|nachname|familienname|cognome|nome proprio di persona|prenome|sobrenome', re.I)
+# Lieux (« Day », « Rope » : localités) : écartés quand le mot a d'autres sens
+PLACE = re.compile(r'unincorporated community|census-designated|\bcounty\b|township|\bvillage\b|\btown in\b|\bcity in\b|'
+                   r'\bparish\b|\bhamlet\b|\bsuburb\b|locality|\briver in\b|\bcommune\b|paroisse|\bcomté\b|ville d|'
+                   r'village d|localité|municipio|\bcomune\b|gemeinde|ortsteil|freguesia|município|cidade|surname|place name',
+                   re.I)
+# Sens trop éloignés du sens courant (domaines : religion, marine… ; « Synonym of Tao ») : seulement s'il en manque
+FAR_START = re.compile(r'^(synonym of|alternative (form|spelling) of|abbreviation of|initialism of|eye dialect)', re.I)
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
 LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
              'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
@@ -54,7 +66,8 @@ SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
-    'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up'],
+    'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
+           'hold up', 'free', 'kid', 'further', 'sunday', 'road'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
@@ -161,7 +174,7 @@ def clean(g):
         if not m:
             break
         g = g[m.end():]
-    g = g.strip().rstrip('.;:').strip()
+    g = g.strip().rstrip('.;:,').strip()
     if len(g) > MAX_LEN:
         cut = g[:MAX_LEN].rsplit(' ', 1)[0].rstrip(',;:')
         g = cut + '…'
@@ -177,6 +190,13 @@ class Store:
         # langue -> mot -> [sens, sens vulgaires ou injurieux, premier sens vulgaire] : signalé quand le premier
         # sens l'est ou au moins la moitié des sens (« dog » a un sens injurieux parmi beaucoup : pas signalé)
         self.vul = defaultdict(lambda: defaultdict(lambda: [0, 0, None]))
+        # Tables de traduction du Wiktionnaire anglais : langue d'arrivée -> mot -> nature -> [traductions groupées]
+        self.tt = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        # Synonymes et antonymes : langue -> mot -> nature -> [mots] ; et par sens : (langue, mot, définition) -> listes
+        self.syn = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        self.ant = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        self.sense_nyms = {}
+        self.debug = []
 
     def entry(self, e, wl, freqs, defl, with_ipa):
         """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
@@ -202,6 +222,10 @@ class Store:
             return False
         senses = e.get('senses') or []
         kept = []
+        # Sens qui ne sont qu'un titre de leurs sous-sens (« To do with a place or places ») : les sous-sens seuls
+        parents = {gs[0] for s in senses for gs in [s.get('glosses') or []] if len(gs) > 1}
+        if debug_word(wl, w):
+            self.debug.append(e)
         for s in senses:
             if s.get('form_of') or s.get('alt_of'):
                 continue
@@ -223,21 +247,67 @@ class Store:
             gs = s.get('glosses') or []
             if not gs:
                 continue
-            # Le sens lui-même (le premier) ; la précision qui suit (« As an intransitive verb, often with at ») sert
-            # seulement quand le premier n'est qu'un titre (« Senses relating to… : »)
-            g = clean(gs[-1] if len(gs) > 1 and (gs[0].rstrip().endswith(':') or USAGE.match(gs[0])) else gs[0])
-            if USAGE.match(g):
+            if len(gs) == 1 and gs[0] in parents:
                 continue
-            if len(g) < 2:
+            # Le sens le plus précis (le dernier) ; quand il n'est qu'une note d'usage (« As an intransitive verb »),
+            # celui qui précède
+            g = clean(gs[-1])
+            if (USAGE.match(g) or len(g) < 2) and len(gs) > 1:
+                g = clean(gs[-2])
+            if USAGE.match(g) or len(g) < 2:
                 continue
-            late = 1 if tags & LATE_TAGS else 0
+            far = bool(FAR_START.match(g)) or bool(s.get('topics')) or 'capitalized' in tags
+            late = 2 if far else (1 if tags & LATE_TAGS else 0)
             kept.append((late, len(kept), g))
+            # Synonymes et antonymes du sens (Wiktionnaire anglais, ou celui de la langue du mot)
+            if defl in ('en', wl):
+                sy = self.nyms(s.get('synonyms'), wl, w)
+                an = self.nyms(s.get('antonyms'), wl, w)
+                if sy or an:
+                    old = self.sense_nyms.setdefault((wl, w, g), ([], []))
+                    old[0].extend(x for x in sy if x not in old[0])
+                    old[1].extend(x for x in an if x not in old[1])
+                    self.syn[wl][w][p].extend(x for x in sy if x not in self.syn[wl][w][p])
+                    self.ant[wl][w][p].extend(x for x in an if x not in self.ant[wl][w][p])
+        # Synonymes et antonymes du mot (et du Thésaurus du Wiktionnaire), après ceux des sens
+        if defl in ('en', wl) and (kept or p):
+            for x in self.nyms(e.get('synonyms'), wl, w):
+                if x not in self.syn[wl][w][p]:
+                    self.syn[wl][w][p].append(x)
+            for x in self.nyms(e.get('antonyms'), wl, w):
+                if x not in self.ant[wl][w][p]:
+                    self.ant[wl][w][p].append(x)
+        # Tables de traduction des mots anglais : « way » -> manière, façon (method) ; chemin, voie (path)
+        if defl == 'en' and wl == 'en':
+            groups = {}
+            for t in (e.get('translations') or []) + [t for s in senses for t in (s.get('translations') or [])]:
+                code = t.get('lang_code') or t.get('code')
+                tw = (t.get('word') or '').strip()
+                if code not in LANGS or code == 'en' or not tw or len(tw) > 40:
+                    continue
+                if set(t.get('tags') or []) & {'obsolete', 'archaic', 'rare'}:
+                    continue
+                key = (code, t.get('sense') or '')
+                lst = groups.setdefault(key, [])
+                if tw not in lst and len(lst) < 3:
+                    lst.append(tw)
+            for (code, _), words in groups.items():
+                txt = ', '.join(words)
+                txt = txt[0].upper() + txt[1:]
+                if txt not in self.tt[code][w][p]:
+                    self.tt[code][w][p].append(txt)
         if not kept:
             return False
+        # Lieux homonymes (« Day », localité) : seulement pour un mot qui n'est qu'un nom de lieu (« London »)
+        if p == 'p' and word[0] != word[0].lower():
+            kept = [k for k in kept if not PLACE.search(k[2])] or kept
+            if all(PLACE.search(k[2]) for k in kept):
+                kept = [(3, i, g) for _, i, g in kept]
         dest = self.gl[(wl, defl)][w][p]
         for late, i, g in sorted(kept):
             if g not in [x[1] for x in dest]:
                 dest.append((late, g))
+        dest.sort(key=lambda x: x[0])
         if with_ipa and ' ' not in w and w not in self.ipa[wl]:
             ipas = []
             sounds = e.get('sounds') or []
@@ -254,6 +324,32 @@ class Store:
             if ipas:
                 self.ipa[wl][w] = ipas
         return True
+
+
+def nyms_of(store, items, wl, w):
+    out = []
+    for x in items or []:
+        t = norm((x.get('word') or '').strip())
+        if not t or t == w or t in out:
+            continue
+        if set(x.get('tags') or []) & {'obsolete', 'archaic', 'rare'}:
+            continue
+        toks = t.split(' ')
+        # Mots courants seulement (« road », « path » ; pas « viaduct of the ancients »)
+        if len(toks) > 3 or not all(k in ALL[wl] for k in toks):
+            continue
+        out.append(t)
+    return out
+
+
+Store.nyms = nyms_of
+
+
+def debug_word(wl, w):
+    return wl == 'en' and w in DEBUG
+
+
+DEBUG = {'way', 'hold', 'day', 'hold up'}
 
 
 def read(stream, store, freqs, defl, with_ipa, any_lang):
@@ -278,15 +374,47 @@ def read(stream, store, freqs, defl, with_ipa, any_lang):
 
 def best(by_pos, limit, other):
     """Sens de la nature la plus fournie d'abord ([limit] au plus), puis [other] sens de chacune des autres natures :
-    « rule » garde ses sens de verbe (« to regulate ») même avec beaucoup de sens de nom."""
-    order = sorted(by_pos.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    « rule » garde ses sens de verbe (« to regulate ») même avec beaucoup de sens de nom. Les sens trop éloignés
+    (domaines, renvois) et les lieux homonymes ne servent que s'il n'y a rien d'autre."""
+    def pick(gs, n):
+        fresh = [g for late, g in gs if late == 0]
+        later = [g for late, g in gs if late == 1]
+        far = [g for late, g in gs if late == 2]
+        out = (fresh + later)[:n]
+        if len(out) < 2:
+            out += far[:n - len(out)]
+        return out
+
+    usable = {p: gs for p, gs in by_pos.items() if any(late < 3 for late, _ in gs)} or by_pos
+    order = sorted(usable.items(), key=lambda kv: (-sum(1 for late, _ in kv[1] if late == 0), -len(kv[1]), kv[0]))
     out = []
     first_p, first = order[0]
-    out += [[first_p, g] for late, g in first if late == 0][:limit] or [[first_p, first[0][1]]]
+    out += [[first_p, g] for g in (pick(first, limit) or [first[0][1]])]
     for p, gs in order[1:]:
-        fresh = [g for late, g in gs if late == 0] or [gs[0][1]]
-        out += [[p, g] for g in fresh[:other]]
+        out += [[p, g] for g in (pick(gs, other) or [gs[0][1]])]
     return out
+
+
+def with_tables(native, tables, limit, other):
+    """Traductions du Wiktionnaire de la langue d'arrivée, puis celles des tables du Wiktionnaire anglais qui
+    apportent un mot nouveau (« Manière, façon » pour « way »)."""
+    out = [list(x) for x in native]
+    def known(txt):
+        have = ' '.join(x[1].lower() for x in out)
+        return all(t.strip().lower() in have for t in txt.split(','))
+    for p, groups in sorted(tables.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        n = sum(1 for x in out if x[0] == p)
+        cap = limit if not out or out[0][0] == p else other
+        for txt in groups:
+            if n >= cap:
+                break
+            if known(txt):
+                continue
+            out.append([p, txt])
+            n += 1
+    # Natures regroupées dans l'ordre de la première apparition
+    order = list(dict.fromkeys(x[0] for x in out))
+    return [x for p in order for x in out if x[0] == p]
 
 
 def main():
@@ -305,11 +433,30 @@ def main():
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
                                                                           if v and (first or v * 2 >= n))}
         for w, by_pos in store.gl[(lc, lc)].items():
-            data['def'][w] = best(by_pos, MAX_SENSES, 2)
+            defs = best(by_pos, MAX_SENSES, MAX_OTHER)
+            # Synonymes et antonymes propres à chaque sens, à côté de lui : [nature, définition, synonymes, antonymes]
+            for d in defs:
+                sy, an = store.sense_nyms.get((lc, w, d[1]), ([], []))
+                if sy or an:
+                    d += [sy[:6], an[:4]]
+            data['def'][w] = defs
+        data['syn'] = {w: {p: l[:MAX_SYN] for p, l in by.items() if l} for w, by in store.syn.get(lc, {}).items()
+                       if any(by.values())}
+        data['ant'] = {w: {p: l[:MAX_ANT] for p, l in by.items() if l} for w, by in store.ant.get(lc, {}).items()
+                       if any(by.values())}
         for t in LANGS:
-            if t == lc or (lc, t) not in store.gl:
+            if t == lc:
                 continue
-            data['tr'][t] = {w: best(by_pos, MAX_TR, 1) for w, by_pos in store.gl[(lc, t)].items()}
+            words = set(store.gl[(lc, t)]) | (set(store.tt[t]) if lc == 'en' else set())
+            if not words:
+                continue
+            data['tr'][t] = {}
+            for w in words:
+                native = best(store.gl[(lc, t)][w], MAX_TR, MAX_TR_OTHER) if w in store.gl[(lc, t)] else []
+                tables = store.tt[t].get(w, {}) if lc == 'en' else {}
+                v = with_tables(native, tables, MAX_TR, MAX_TR_OTHER)
+                if v:
+                    data['tr'][t][w] = v
         path = os.path.join(out, f'dico-{lc}.json.gz')
         with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
@@ -320,16 +467,21 @@ def main():
               f'{len(data["ipa"])}, signalés vulgaires {len(data["vul"])}, traductions ' + ', '.join(f'{t} {len(v)}' for t, v in data['tr'].items())
               + f' ; 3000 plus fréquents : définition {sum(1 for x in top if x in data["def"]) / len(top):.0%}')
         for x in EXAMPLES.get(lc, []):
-            print(f'  {x} : def {data["def"].get(x)} ; ipa {data["ipa"].get(x)} ; '
-                  + ' ; '.join(f'{t} {v.get(x)}' for t, v in data['tr'].items()))
+            print(f'  {x} : def {data["def"].get(x)} ; syn {data["syn"].get(x)} ; ant {data["ant"].get(x)} ; '
+                  f'ipa {data["ipa"].get(x)} ; ' + ' ; '.join(f'{t} {v.get(x)}' for t, v in data['tr'].items()))
+    # Entrées brutes de quelques mots (mise au point, hors publication)
+    os.makedirs('debug', exist_ok=True)
+    with open(os.path.join('debug', 'raw-examples.json'), 'w', encoding='utf-8') as fh:
+        json.dump(store.debug, fh, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'SOURCES-DICO.txt'), 'w', encoding='utf-8') as fh:
         fh.write('Dictionnaire de la fiche vocabulaire de Sous-titres interactifs (CC BY-SA 4.0).\n'
                  'Sources : Wiktionnaire anglais et Wiktionnaires ' + ', '.join(natives) + ' (Wiktionary), '
                  'contributeurs du Wiktionnaire, CC BY-SA 4.0, extraits par wiktextract (T. Ylonen, LREC 2022) et '
                  'kaikki.org.\n'
                  'Modifications : mots du dictionnaire parmi les plus fréquents (Leipzig Corpora Collection, CC BY 4.0), '
-                 'définitions abrégées (trois sens au plus, précisions d\'usage retirées), traductions tirées des '
-                 'définitions de chaque Wiktionnaire, une ou deux prononciations par mot.\n')
+                 'définitions abrégées (six sens au plus, précisions d\'usage retirées), traductions tirées des '
+                 'définitions de chaque Wiktionnaire et des tables de traduction du Wiktionnaire anglais, synonymes et '
+                 'antonymes du Wiktionnaire, une ou deux prononciations par mot.\n')
 
 
 if __name__ == '__main__':

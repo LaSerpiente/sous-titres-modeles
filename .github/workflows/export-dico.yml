@@ -36,6 +36,12 @@ jobs:
           args=""
           for f in natives/*.jsonl.gz; do c=$(basename "$f" .jsonl.gz); args="$args $c=$f"; done
           curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_dico.py freq out $args
+      - name: Entrées brutes de quelques mots (mise au point)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dico-debug
+          path: debug/
+          retention-days: 3
       - name: Publication
         env:
           GH_TOKEN: ${{ github.token }}
