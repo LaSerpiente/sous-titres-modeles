@@ -36,8 +36,10 @@ MAX_TR = 2
 MAX_LEN = 90
 POS = {
     'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't',
-    'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x', 'prep_phrase': 'x',
+    'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x', 'prep_phrase': 'x', 'name': 'p',
 }
+# Noms propres gardés (jours, mois, villes, pays : « Sunday ») sauf les prénoms et noms de famille
+PERSON = re.compile(r'given name|surname|family name|forename|patronymic|nickname|diminutive of', re.I)
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
 LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
              'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
@@ -189,8 +191,8 @@ class Store:
         p = POS.get(e.get('pos'))
         if not p:
             return False
-        # Nom propre ou mot écrit avec une majuscule (sauf les noms allemands) : on laisse
-        if word[0] != word[0].lower() and not (wl == 'de' and p == 'n'):
+        # Mot écrit avec une majuscule (sauf les noms allemands et les noms propres) : on laisse
+        if word[0] != word[0].lower() and not (wl == 'de' and p == 'n') and p != 'p':
             return False
         senses = e.get('senses') or []
         kept = []
@@ -199,6 +201,9 @@ class Store:
                 continue
             tags = set(s.get('tags') or [])
             if 'form-of' in tags or 'alt-of' in tags:
+                continue
+            # Nom propre : pas les prénoms ni les noms de famille (« Will », « Mark »)
+            if p == 'p' and any(PERSON.search(g) for g in s.get('glosses') or []):
                 continue
             # Sens vulgaire ou injurieux : gardé (en dernier), compté pour signaler le mot ; d'après le Wiktionnaire
             # anglais seulement, dont les étiquettes sont fiables pour toutes les langues
