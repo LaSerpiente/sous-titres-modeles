@@ -39,7 +39,9 @@ POS = {
     'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x', 'prep_phrase': 'x', 'name': 'p',
 }
 # Noms propres gardés (jours, mois, villes, pays : « Sunday ») sauf les prénoms et noms de famille
-PERSON = re.compile(r'given name|surname|family name|forename|patronymic|nickname|diminutive of', re.I)
+PERSON = re.compile(r'given name|surname|family name|forename|patronymic|nickname|diminutive of'
+                    r'|prénom|nom de famille|patronyme|nombre de pila|apellido|nombre propio de (?:varón|mujer)'
+                    r'|vorname|nachname|familienname|cognome|nome proprio di persona|prenome|sobrenome', re.I)
 # Sens à garder en dernier : vieillis, rares, régionaux, familiers
 LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard', 'dialectal', 'slang', 'vulgar',
              'derogatory', 'offensive', 'humorous', 'jargon', 'regional'}
