@@ -267,7 +267,9 @@ class Store:
                 g = clean(gs[-2])
             if USAGE.match(g) or len(g) < 2:
                 continue
-            far = bool(FAR_START.match(g)) or bool(s.get('topics')) or 'capitalized' in tags
+            # Domaine précis (marine, religion…) ; « heading » n'est que le titre d'un groupe de sens
+            topics = set(s.get('topics') or []) - {'heading'}
+            far = bool(FAR_START.match(g)) or bool(topics) or 'capitalized' in tags
             late = 2 if far else (1 if tags & LATE_TAGS else 0)
             kept.append((late, len(kept), g))
             # Synonymes et antonymes du sens (Wiktionnaire anglais, ou celui de la langue du mot)
@@ -432,33 +434,6 @@ def with_tables(native, tables, limit, other):
     return [x for p in order for x in out if x[0] == p]
 
 
-def load_moby(path):
-    """Thésaurus Moby (Grady Ward, domaine public) : mot -> ensemble de synonymes ; vide sans fichier."""
-    if not path or not os.path.exists(path):
-        print('Moby : pas de fichier', flush=True)
-        return {}
-    out = {}
-    with open(path, encoding='latin-1') as fh:
-        for line in fh:
-            parts = [norm(x.strip()) for x in line.strip().split(',') if x.strip()]
-            if len(parts) > 1:
-                out[parts[0]] = parts[1:]
-    sets = {k: set(v) for k, v in out.items()}
-    print(f'Moby : {len(out)} entrées', flush=True)
-    return {k: SetList(out[k], sets[k]) for k in out}
-
-
-class SetList(list):
-    """Liste ordonnée avec un test d'appartenance rapide."""
-
-    def __init__(self, items, s):
-        super().__init__(items)
-        self._s = s
-
-    def __contains__(self, x):
-        return x in self._s
-
-
 def main():
     freq_dir, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -471,7 +446,6 @@ def main():
         with gzip.open(path, 'rb') as fh:
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
-    moby = load_moby(os.environ.get('MOBY', ''))
     for lc in LANGS:
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
                                                                           if v and (first or v * 2 >= n))}
@@ -487,23 +461,23 @@ def main():
                        if any(by.values())}
         data['ant'] = {w: {p: l[:MAX_ANT] for p, l in by.items() if l} for w, by in store.ant.get(lc, {}).items()
                        if any(by.values())}
-        # Anglais : synonymes du thésaurus Moby (domaine public) que le Wiktionnaire n'a pas (« way » : road, path,
-        # manner), seulement réciproques (chacun dans la liste de l'autre) et courants, les plus courants d'abord
-        if lc == 'en' and moby:
-            f = freqs['en']
-            def rank(x):
-                return max(f.get(t, 10 ** 6) for t in x.split(' '))
-            added = 0
-            for w in data['def']:
-                if ' ' in w or w not in moby:
-                    continue
-                have = {x for l in data['syn'].get(w, {}).values() for x in l}
-                cand = [x for x in moby[w] if x != w and x not in have and w in moby.get(x, ()) and rank(x) <= 20000]
-                cand.sort(key=rank)
-                if cand:
-                    data['syn'].setdefault(w, {})['*'] = cand[:10]
+        # Synonymes réciproques : « manner » donne « way » comme synonyme, donc « way » reçoit « manner » (après les
+        # siens) ; seulement entre mots du dictionnaire de même nature
+        rev = defaultdict(lambda: defaultdict(list))
+        for w, by in data['syn'].items():
+            for p, l in by.items():
+                for x in l:
+                    if x in data['def'] and x != w and w not in rev[x][p]:
+                        rev[x][p].append(w)
+        added = 0
+        for x, by in rev.items():
+            for p, l in by.items():
+                cur = data['syn'].setdefault(x, {}).setdefault(p, [])
+                new = [w for w in l if w not in cur]
+                if new and len(cur) < MAX_SYN:
+                    cur.extend(new[:MAX_SYN - len(cur)])
                     added += 1
-            print(f'Moby : synonymes ajoutés pour {added} mots', flush=True)
+        print(f'{lc} : synonymes réciproques ajoutés pour {added} mots', flush=True)
         for t in LANGS:
             if t == lc:
                 continue
@@ -538,8 +512,7 @@ def main():
                  'définitions abrégées (six sens au plus, précisions d\'usage retirées), traductions tirées des '
                  'définitions de chaque Wiktionnaire et des tables de traduction du Wiktionnaire anglais, synonymes et '
                  'antonymes du Wiktionnaire, une ou deux prononciations par mot.\n'
-                 'Synonymes anglais complétés par le thésaurus Moby (Grady Ward, domaine public, Project Gutenberg), '
-                 'seulement les synonymes réciproques et courants.\n')
+                 'Synonymes rendus réciproques (« manner » synonyme de « way » donne « way » synonyme de « manner »).\n')
 
 
 if __name__ == '__main__':

@@ -30,15 +30,7 @@ jobs:
             curl -sSfL --retry 3 "https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz" -o "natives/$c.jsonl.gz" || echo "pas de Wiktionnaire $c"
           done
           ls -la natives
-      - name: Thésaurus Moby (domaine public, Project Gutenberg)
-        run: |
-          curl -sSfL --retry 3 https://www.gutenberg.org/files/3202/files/mthesaur.txt -o mthesaur.txt \
-            || curl -sSfL --retry 3 https://www.gutenberg.org/ebooks/3202.txt.utf-8 -o mthesaur.txt || echo "pas de Moby"
-          ls -la mthesaur.txt || true
-          head -c 300 mthesaur.txt || true
       - name: Export
-        env:
-          MOBY: mthesaur.txt
         run: |
           set -o pipefail
           args=""
