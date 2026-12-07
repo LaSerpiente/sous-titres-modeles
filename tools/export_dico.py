@@ -375,7 +375,10 @@ class Store:
                 txt = txt[0].upper() + txt[1:]
                 if txt not in self.tt[code][w][p]:
                     self.tt[code][w][p].append(txt)
-                g = links.get((code, sense)) or link_sense(sense, [g for _, g in sense_g])
+                # Le sens dont la définition ressemble au titre de la table ; à défaut, dans une entrée de peu de sens
+                # (une étymologie : « lie », mentir), son premier sens
+                gs_ = [g for _, g in sense_g]
+                g = links.get((code, sense)) or link_sense(sense, gs_) or (gs_[0] if 0 < len(gs_) <= 3 else None)
                 if g and (code, w, txt) not in self.tlink:
                     self.tlink[(code, w, txt)] = g
         if not kept:
