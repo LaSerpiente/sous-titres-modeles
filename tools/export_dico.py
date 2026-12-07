@@ -52,6 +52,8 @@ PLACE = re.compile(r'unincorporated community|census-designated|\bcounty\b|towns
                    r'\bparish\b|\bhamlet\b|\bsuburb\b|locality|\briver in\b|\bcommune\b|paroisse|\bcomté\b|ville d|'
                    r'village d|localité|municipio|\bcomune\b|gemeinde|ortsteil|freguesia|município|cidade|surname|place name',
                    re.I)
+# Définitions encore à écrire dans le Wiktionnaire
+MISSING = re.compile(r'définition manquante|definition needed|\(ajouter\)', re.I)
 # Titres de groupes de sens plutôt que définitions
 HEADING = re.compile(r'^(to do with|relating to|senses? relat|in the sense|of or relating to|pertaining to)\b|:\s*$', re.I)
 # Mois et jours : le nom propre est gardé à côté des autres sens (« May », « March »)
@@ -297,7 +299,8 @@ class Store:
             # Le sens (le premier) ; pour un sous-sens, le sens qui le chapeaute puis le sous-sens lui-même (après les
             # sens principaux) ; un titre de groupe (« To do with a place or places ») ne compte pas
             topics = {t.lower() for t in s.get('topics') or []}
-            far = bool(topics & FAR_TOPICS)
+            # Sigles et abréviations (« a » : Ace, Acre, Ammeter) : seulement s'il n'y a rien d'autre
+            far = bool(topics & FAR_TOPICS) or bool(tags & {'abbreviation', 'initialism', 'acronym', 'symbol', 'clipping'})
             base = 2 if far else (1 if tags & LATE_TAGS else 0)
             cands = []
             if not HEADING.match(gs[0]):
@@ -307,7 +310,7 @@ class Store:
                 cands.append((max(base, 0 if HEADING.match(gs[0]) else 1), child))
             g = ''
             for late, x in cands:
-                if USAGE.match(x) or len(x) < 2:
+                if USAGE.match(x) or len(x) < 2 or MISSING.search(x):
                     continue
                 if FAR_START.match(x):
                     late = 2
