@@ -32,10 +32,10 @@ except ImportError:  # pragma: no cover
 LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
 TOP = int(os.environ.get('DICO_TOP', '30000'))
 # Sens gardés : la nature la plus fournie, puis chacune des autres (assez pour choisir le bon contexte)
-MAX_SENSES = 6
-MAX_OTHER = 3
-MAX_TR = 6
-MAX_TR_OTHER = 3
+MAX_SENSES = 10
+MAX_OTHER = 5
+MAX_TR = 8
+MAX_TR_OTHER = 4
 MAX_SYN = 12
 MAX_ANT = 8
 MAX_LEN = 90
@@ -77,7 +77,7 @@ TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
-           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want'],
+           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want', 'lie', 'lay', 'lay down', 'i', 'you'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
@@ -526,6 +526,100 @@ def with_tables(native, tables, limit, other):
     return [x for p in order for x in out if x[0] == p]
 
 
+def add_wordnet(store, path):
+    """Open English WordNet (CC BY 4.0) : les sens que le Wiktionnaire n'a pas (« lie » : to tell a falsehood, to be
+    located…), après les siens, avec les synonymes (les autres mots du même sens) et antonymes de chaque sens."""
+    if not path or not os.path.exists(path):
+        print('WordNet : pas de fichier', flush=True)
+        return
+    import xml.etree.ElementTree as ET
+    entries = {}   # entrée -> (mot, nature)
+    senses = {}    # sens -> (entrée, ensemble de sens)
+    order = defaultdict(list)  # (mot, nature) -> [sens]
+    ants = defaultdict(list)   # sens -> [sens contraires]
+    synsets = {}   # ensemble -> (définition, [entrées])
+    cur = None
+    opener = gzip.open if path.endswith('.gz') else open
+    with opener(path, 'rb') as fh:
+        for ev, el in ET.iterparse(fh, events=('start', 'end')):
+            tag = el.tag
+            if ev == 'start':
+                if tag == 'LexicalEntry':
+                    cur = el.get('id')
+                continue
+            if tag == 'Lemma' and cur:
+                pos = {'n': 'n', 'v': 'v', 'a': 'a', 's': 'a', 'r': 'r'}.get(el.get('partOfSpeech'))
+                if pos:
+                    entries[cur] = (norm(el.get('writtenForm') or ''), pos)
+            elif tag == 'Sense' and cur in entries:
+                sid = el.get('id')
+                senses[sid] = (cur, el.get('synset'))
+                order[entries[cur]].append(sid)
+                for r in el.findall('SenseRelation'):
+                    if r.get('relType') == 'antonym':
+                        ants[sid].append(r.get('target'))
+                el.clear()
+            elif tag == 'Synset':
+                d = el.find('Definition')
+                synsets[el.get('id')] = ((d.text or '') if d is not None else '', (el.get('members') or '').split())
+                el.clear()
+            elif tag == 'LexicalEntry':
+                cur = None
+                el.clear()
+    print(f'WordNet : {len(entries)} entrées, {len(synsets)} sens', flush=True)
+    gl = store.gl[('en', 'en')]
+    added = 0
+    for (w, p), sids in order.items():
+        toks = w.split(' ')
+        if len(toks) > 3 or not all(t in ALL['en'] for t in toks):
+            continue
+        have = gl[w][p]
+        for sid in sids:
+            _, ss = senses[sid]
+            d, members = synsets.get(ss, ('', []))
+            d = d.strip()
+            if not d:
+                continue
+            g = clean(d[0].upper() + d[1:])
+            if len(g) < 3:
+                continue
+            # Pas un sens que le Wiktionnaire a déjà (mêmes mots pour l'essentiel)
+            want = words_of(g)
+            if any(len(want & words_of(x)) >= max(2, 0.5 * len(want)) for _, x in have):
+                g = next(x for _, x in have if len(want & words_of(x)) >= max(2, 0.5 * len(want)))
+            else:
+                have.append((1, g))
+                added += 1
+            sy = [entries[m][0] for m in members if m in entries and entries[m][0] != w]
+            an = [entries[senses[t][0]][0] for t in ants.get(sid, []) if t in senses and senses[t][0] in entries]
+            sy = [x for x in sy if all(k in ALL['en'] for k in x.split(' '))]
+            an = [x for x in an if all(k in ALL['en'] for k in x.split(' '))]
+            if sy or an:
+                old = store.sense_nyms.setdefault(('en', w, g), ([], []))
+                old[0].extend(x for x in sy if x not in old[0])
+                old[1].extend(x for x in an if x not in old[1])
+                store.syn['en'][w][p].extend(x for x in sy if x not in store.syn['en'][w][p])
+                store.ant['en'][w][p].extend(x for x in an if x not in store.ant['en'][w][p])
+    print(f'WordNet : {added} sens ajoutés', flush=True)
+
+
+def link_natives(native, tables, links):
+    """Traductions du Wiktionnaire de la langue d'arrivée (« Mentir ») liées au sens d'une traduction des tables du
+    Wiktionnaire anglais qui a le même mot (« mentir » : to tell a falsehood)."""
+    by_word = {}
+    for txt, g in links.items():
+        for t in re.split(r'[,;]\s*', txt.lower()):
+            by_word.setdefault(t.strip(), g)
+    out = {}
+    for x in native:
+        for t in re.split(r'[,;]\s*|\s*\(', x[1].lower()):
+            g = by_word.get(t.strip())
+            if g:
+                out[x[1]] = g
+                break
+    return out
+
+
 def main():
     freq_dir, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -538,6 +632,7 @@ def main():
         with gzip.open(path, 'rb') as fh:
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
+    add_wordnet(store, os.environ.get('WORDNET', ''))
     for lc in LANGS:
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
                                                                           if v and (first or v * 2 >= n))}
@@ -584,10 +679,13 @@ def main():
                 native = best(store.gl[(lc, t)][w], MAX_TR, MAX_TR_OTHER) if w in store.gl[(lc, t)] else []
                 tables = store.tt[t].get(w, {}) if lc == 'en' else {}
                 v = with_tables(native, tables, MAX_TR, MAX_TR_OTHER)
-                # Traduction liée à une définition : son numéro dans la liste des définitions
+                # Traduction liée à une définition : son numéro dans la liste des définitions (une traduction du
+                # Wiktionnaire de la langue d'arrivée par le mot qu'elle partage avec une traduction liée)
                 glosses = [d[1] for d in data['def'].get(w, [])]
+                links = {x[1]: store.tlink[(t, w, x[1])] for x in v if (t, w, x[1]) in store.tlink} if lc == 'en' else {}
+                nat = link_natives(v, None, links) if links else {}
                 for x in v:
-                    g = store.tlink.get((t, w, x[1])) if lc == 'en' else None
+                    g = links.get(x[1]) or nat.get(x[1])
                     if g in glosses:
                         x.append(glosses.index(g))
                 if v:
@@ -613,6 +711,8 @@ def main():
                  'définitions abrégées (six sens au plus, précisions d\'usage retirées), traductions tirées des '
                  'définitions de chaque Wiktionnaire et des tables de traduction du Wiktionnaire anglais, synonymes et '
                  'antonymes du Wiktionnaire, une ou deux prononciations par mot.\n'
+                 'Sens, synonymes et antonymes anglais complétés par Open English WordNet (CC BY 4.0, '
+                 'https://en-word.net).\n'
                  'Synonymes rendus réciproques (« manner » synonyme de « way » donne « way » synonyme de « manner »).\n')
 
 

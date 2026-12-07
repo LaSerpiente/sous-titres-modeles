@@ -30,8 +30,15 @@ jobs:
             curl -sSfL --retry 3 "https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz" -o "natives/$c.jsonl.gz" || echo "pas de Wiktionnaire $c"
           done
           ls -la natives
+      - name: Open English WordNet (CC BY 4.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R globalwordnet/english-wordnet -p '*.xml.gz' -D wn || echo "pas de WordNet"
+          ls -la wn || true
       - name: Export
         run: |
+          export WORDNET=$(ls wn/*.xml.gz 2>/dev/null | head -1)
           set -o pipefail
           args=""
           for f in natives/*.jsonl.gz; do c=$(basename "$f" .jsonl.gz); args="$args $c=$f"; done
