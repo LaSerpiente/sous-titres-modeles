@@ -234,7 +234,7 @@ class Store:
         if SINGLE.match(word):
             if w not in f:
                 return False
-        elif not known_phrase(w, wl) or bad_phrase(w, wl):
+        elif not known_phrase(w, wl) or (bad_phrase(w, wl) and not any(t in SLOTS for t in w.split(' '))):
             return False
         p = POS.get(e.get('pos'))
         if not p:
