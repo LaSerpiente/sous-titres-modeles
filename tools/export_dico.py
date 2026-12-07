@@ -75,7 +75,7 @@ TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
-           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time'],
+           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
@@ -207,6 +207,12 @@ class Store:
         self.syn = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
         self.ant = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
         self.sense_nyms = {}
+        # Précisions de chaque sens : (langue, mot, définition) -> « tr », « intr », « aux », « mod », genre « m »…
+        self.sense_tags = {}
+        # Genre des noms : (langue, mot) -> « m », « f », « n », « mf »
+        self.gender = {}
+        # Traduction des tables liée à un sens : (langue d'arrivée, mot, traduction) -> définition
+        self.tlink = {}
         self.debug = []
 
     def entry(self, e, wl, freqs, defl, with_ipa):
@@ -233,6 +239,27 @@ class Store:
             return False
         senses = e.get('senses') or []
         kept = []
+        sense_g = []
+        # Genre d'un nom (« casa f », « Haus n »)
+        if p == 'n' and defl in ('en', wl) and (wl, w) not in self.gender:
+            gtags = set(e.get('tags') or []) | {t for sn in senses[:1] for t in sn.get('tags') or []}
+            g = ''
+            if 'masculine' in gtags and 'feminine' in gtags:
+                g = 'mf'
+            elif 'masculine' in gtags:
+                g = 'm'
+            elif 'feminine' in gtags:
+                g = 'f'
+            elif 'neuter' in gtags:
+                g = 'n'
+            else:
+                for ht in e.get('head_templates') or []:
+                    m = re.match(r'^\S+(?:\s\S+)*?\s(m|f|n|m or f|m/f|m pl|f pl)\b', ht.get('expansion') or '')
+                    if m:
+                        g = {'m or f': 'mf', 'm/f': 'mf', 'm pl': 'm', 'f pl': 'f'}.get(m.group(1), m.group(1))
+                        break
+            if g and wl != 'en':
+                self.gender[(wl, w)] = g
         # Sens qui ne sont qu'un titre de leurs sous-sens (« To do with a place or places ») : les sous-sens seuls ;
         # un vrai sens qui a des sous-sens (« A structure serving as an abode ») reste, avant eux
         parents = {gs[0] for s in senses for gs in [s.get('glosses') or []] if len(gs) > 1 and HEADING.match(gs[0])}
@@ -288,6 +315,20 @@ class Store:
                 g = x
             if not g:
                 continue
+            sense_g.append((s, g))
+            # Verbe transitif, intransitif, auxiliaire, modal (pour la nature affichée à côté du mot)
+            if p == 'v' and (wl, w, g) not in self.sense_tags:
+                st = ''
+                if 'auxiliary' in tags:
+                    st = 'aux'
+                elif 'modal' in tags:
+                    st = 'mod'
+                elif 'transitive' in tags and 'intransitive' not in tags:
+                    st = 'tr'
+                elif 'intransitive' in tags and 'transitive' not in tags:
+                    st = 'intr'
+                if st:
+                    self.sense_tags[(wl, w, g)] = st
             # Synonymes et antonymes du sens (Wiktionnaire anglais, ou celui de la langue du mot)
             if defl in ('en', wl):
                 sy = self.nyms(s.get('synonyms'), wl, w)
@@ -309,22 +350,31 @@ class Store:
         # Tables de traduction des mots anglais : « way » -> manière, façon (method) ; chemin, voie (path)
         if defl == 'en' and wl == 'en':
             groups = {}
-            for t in (e.get('translations') or []) + [t for s in senses for t in (s.get('translations') or [])]:
+            links = {}
+            # Traductions d'un sens (dans le sens lui-même, ou dans une table dont le titre ressemble au sens)
+            items = [(t, None) for t in e.get('translations') or []]
+            items += [(t, g) for sn, g in sense_g for t in sn.get('translations') or []]
+            for t, g in items:
                 code = t.get('lang_code') or t.get('code')
                 tw = (t.get('word') or '').strip()
                 if code not in LANGS or code == 'en' or not tw or len(tw) > 40:
                     continue
                 if set(t.get('tags') or []) & {'obsolete', 'archaic', 'rare'}:
                     continue
-                key = (code, t.get('sense') or '')
+                key = (code, t.get('sense') or (g or ''))
                 lst = groups.setdefault(key, [])
+                if g:
+                    links[key] = g
                 if tw not in lst and len(lst) < 3:
                     lst.append(tw)
-            for (code, _), words in groups.items():
+            for (code, sense), words in groups.items():
                 txt = ', '.join(words)
                 txt = txt[0].upper() + txt[1:]
                 if txt not in self.tt[code][w][p]:
                     self.tt[code][w][p].append(txt)
+                g = links.get((code, sense)) or link_sense(sense, [g for _, g in sense_g])
+                if g and (code, w, txt) not in self.tlink:
+                    self.tlink[(code, w, txt)] = g
         if not kept:
             return False
         # Lieux homonymes (« Day », localité) : seulement pour un mot qui n'est qu'un nom de lieu (« London »)
@@ -353,6 +403,29 @@ class Store:
             if ipas:
                 self.ipa[wl][w] = ipas
         return True
+
+
+STOP = {'the', 'a', 'an', 'of', 'to', 'or', 'and', 'in', 'on', 'for', 'with', 'by', 'as', 'be', 'something', 'someone',
+        'one', 'one\'s', 'that', 'which', 'is', 'from', 'at', 'it', 'not', 'into', 'its'}
+
+
+def words_of(t):
+    return {x for x in re.findall(r"[a-z']+", (t or '').lower()) if len(x) > 2 and x not in STOP}
+
+
+def link_sense(sense, glosses):
+    """Le sens dont la définition partage le plus de mots avec le titre de la table de traduction (« abode » :
+    « A structure built or serving as an abode of human beings »)."""
+    want = words_of(sense)
+    if not want:
+        return None
+    best_g, best = None, 0.0
+    for g in glosses:
+        have = words_of(g)
+        score = len(want & have) / len(want)
+        if score > best:
+            best_g, best = g, score
+    return best_g if best >= 0.34 else None
 
 
 def nyms_of(store, items, wl, w):
@@ -470,8 +543,11 @@ def main():
             # Synonymes et antonymes propres à chaque sens, à côté de lui : [nature, définition, synonymes, antonymes]
             for d in defs:
                 sy, an = store.sense_nyms.get((lc, w, d[1]), ([], []))
-                if sy or an:
-                    d += [sy[:6], an[:4]]
+                tag = store.sense_tags.get((lc, w, d[1]), '')
+                if d[0] == 'n' and not tag:
+                    tag = store.gender.get((lc, w), '')
+                if sy or an or tag:
+                    d += [sy[:6], an[:4], tag]
             data['def'][w] = defs
         data['syn'] = {w: {p: l[:MAX_SYN] for p, l in by.items() if l} for w, by in store.syn.get(lc, {}).items()
                        if any(by.values())}
@@ -505,6 +581,12 @@ def main():
                 native = best(store.gl[(lc, t)][w], MAX_TR, MAX_TR_OTHER) if w in store.gl[(lc, t)] else []
                 tables = store.tt[t].get(w, {}) if lc == 'en' else {}
                 v = with_tables(native, tables, MAX_TR, MAX_TR_OTHER)
+                # Traduction liée à une définition : son numéro dans la liste des définitions
+                glosses = [d[1] for d in data['def'].get(w, [])]
+                for x in v:
+                    g = store.tlink.get((t, w, x[1])) if lc == 'en' else None
+                    if g in glosses:
+                        x.append(glosses.index(g))
                 if v:
                     data['tr'][t][w] = v
         path = os.path.join(out, f'dico-{lc}.json.gz')
