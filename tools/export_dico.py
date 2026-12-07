@@ -77,7 +77,8 @@ TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
-           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want', 'lie', 'lay', 'lay down', 'i', 'you'],
+           'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want', 'lie', 'lay', 'lay down', 'i', 'you',
+           'take someone at their word', "take someone's word for it", 'anytime'],
     'es': ['casa', 'feliz', 'corazón', 'cantar'],
     'it': ['casa', 'felice', 'cuore', 'cantare'],
     'de': ['haus', 'glücklich', 'herz', 'singen'],
@@ -134,11 +135,17 @@ def bad_phrase(w, lang):
     return is_pron(toks[0]) or is_pron(toks[-1]) or any(t in INTERJ for t in toks)
 
 
+SLOTS = {'someone', 'somebody', 'something', "someone's", "somebody's", "one's", 'oneself', 'sb', 'sth'}
+
+
 def known_phrase(w, lang):
     """Expression dont chaque mot est courant (« au fond » ; « qu'on » compte pour « qu' » + « on »)."""
     if ' ' not in w or not PHRASE.match(w):
         return False
-    if not 2 <= len(w.split(' ')) <= 4:
+    # Jusqu'à quatre mots ; six pour une expression verbale avec des places à remplir (« take someone at their word »)
+    n = len(w.split(' '))
+    slots = any(t in SLOTS for t in w.split(' '))
+    if not 2 <= n <= (6 if slots else 4):
         return False
     toks = [t for t in re.split(r"[ ]|(?<=['’])", w) if t]
     return all(t in ALL[lang] or t.rstrip("'’") in ALL[lang] for t in toks)
