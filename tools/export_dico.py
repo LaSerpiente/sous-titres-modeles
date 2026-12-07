@@ -74,7 +74,7 @@ CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 # Expressions de 2 à 4 mots (« look like », « au fond », « give up ») : chaque mot parmi les plus fréquents
 TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
-PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,3}}$")
+PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,6}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
            'hold up', 'free', 'kid', 'further', 'sunday', 'road', 'may', 'time', 'a', 'want', 'lie', 'lay', 'lay down', 'i', 'you',
