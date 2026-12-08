@@ -10,6 +10,10 @@ pret prétérit (passé simple, pretérito indefinido, past simple), fut futur, 
 simple (portugais), subj subjonctif présent, subjimpf subjonctif imparfait, subjfut subjonctif futur, imp impératif,
 k1 / k2 subjonctif I / II (allemand).
 
+pers-<langue>.json.gz (es, it, de, pt, fr) = {"pers": {infinitif: {temps: [je, tu, il, nous, vous, ils]}},
+"aux": {infinitif: auxiliaire des temps composés}} : les formes de chaque personne, pour traduire un verbe conjugué
+(« she plays » : elle joue) ; impératif [_, tu, _, nous, vous, _] ; participe passé et gérondif en une forme [x].
+
 Source (CC BY-SA 4.0) : Wiktionnaire anglais, contributeurs du Wiktionnaire, extrait par wiktextract (kaikki.org).
 
 Usage : gzip -dc raw-wiktextract-data.jsonl.gz | python export_conj.py dossier_listes_de_frequence sortie
@@ -101,12 +105,47 @@ def code(tags, lang):
     return None
 
 
+PERS_LANGS = ['es', 'it', 'de', 'pt', 'fr']
+PERS_TOP = int(os.environ.get('PERS_TOP', '20000'))
+PERS_CODES = {'pres', 'impf', 'pret', 'fut', 'cond', 'subj', 'subjimpf', 'imp'}
+PRON = {'que', "qu'", 'je', "j'", 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'il/elle/on', 'ils/elles',
+        'yo', 'tú', 'él', 'ella', 'usted', 'nosotros', 'vosotros', 'ellos', 'ustedes', 'io', 'lui', 'lei', 'noi', 'voi',
+        'loro', 'ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'eu', 'ele', 'ela', 'você', 'nós', 'vós', 'eles', 'elas',
+        'che', 'dass', 'que', 'ne', "n'"}
+
+
+def person(tags):
+    """Rang de la personne (0 à 5) d'après les étiquettes ; None sans personne."""
+    t = set(tags)
+    p = 0 if 'first-person' in t else 1 if 'second-person' in t else 2 if 'third-person' in t else None
+    if p is None:
+        return None
+    if 'plural' in t:
+        return p + 3
+    if 'singular' in t:
+        return p
+    return None
+
+
+def clean_form(w):
+    """« que je parle » : parle ; « parle ! » : parle."""
+    w = w.strip().strip('!¡?¿').strip()
+    parts = w.split(' ')
+    while len(parts) > 1 and norm(parts[0]) in PRON:
+        parts = parts[1:]
+    if len(parts) == 1 and "'" in parts[0] and norm(parts[0].split("'")[0] + "'") in PRON:
+        parts = [parts[0].split("'", 1)[1]]
+    return norm(' '.join(parts))
+
+
 def main():
     freq_dir, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     freqs = {lc: load_freq(freq_dir, lc) for lc in LANGS}
     forms = {lc: defaultdict(lambda: defaultdict(set)) for lc in LANGS}
     tagsets = {lc: defaultdict(int) for lc in LANGS}
+    pers = {lc: {} for lc in PERS_LANGS}
+    auxs = {lc: {} for lc in PERS_LANGS}
     n = verbs = 0
     for line in sys.stdin.buffer:
         n += 1
@@ -147,6 +186,37 @@ def main():
             continue
         verbs += 1
         forms[lc][lemma][lemma].add('inf')
+        if lc in pers and rank <= PERS_TOP and lemma not in pers[lc]:
+            table = {}
+            for f in e.get('forms') or []:
+                tags = f.get('tags') or []
+                raw = (f.get('form') or '').strip()
+                if not raw:
+                    continue
+                if 'auxiliary' in tags and lemma not in auxs[lc]:
+                    auxs[lc][lemma] = norm(raw)
+                    continue
+                c = code(tags, lc)
+                if c is None:
+                    continue
+                w = clean_form(raw)
+                if not w or not all(WORD.match(x) for x in w.split(' ')):
+                    continue
+                if c in ('pp', 'ger'):
+                    # Participe passé : le masculin singulier (le premier donné)
+                    if c not in table and not ({'feminine', 'plural'} & set(tags)):
+                        table[c] = [w]
+                    continue
+                if c not in PERS_CODES:
+                    continue
+                p = person(tags)
+                if p is None:
+                    continue
+                row = table.setdefault(c, [''] * 6)
+                if not row[p]:
+                    row[p] = w
+            if table:
+                pers[lc][lemma] = table
         for f in e.get('forms') or []:
             w = norm((f.get('form') or '').strip())
             if not w or not WORD.match(w) or w not in freqs[lc]:
@@ -176,6 +246,14 @@ def main():
         # Étiquettes les plus courantes, pour vérifier la correspondance
         for (ts, c), k in sorted(tagsets[lc].items(), key=lambda kv: -kv[1])[:45]:
             print(f'    {k:7d}  {c or "-":8s} {ts}')
+    for lc in PERS_LANGS:
+        path = os.path.join(out, f'pers-{lc}.json.gz')
+        with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
+            json.dump({'pers': pers[lc], 'aux': auxs[lc]}, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        print(f'{lc} : personnes {os.path.getsize(path) / 1e6:.2f} Mo, {len(pers[lc])} verbes, {len(auxs[lc])} auxiliaires', flush=True)
+        for x in {'fr': ['parier', 'jouer', 'faire', 'devenir', 'être', 'avoir', 'aller'], 'es': ['jugar', 'ser'],
+                  'it': ['giocare', 'essere'], 'de': ['spielen', 'sein'], 'pt': ['jogar', 'ser']}.get(lc, []):
+            print(f'  {x} : {pers[lc].get(x)} aux {auxs[lc].get(x)}')
     with open(os.path.join(out, 'SOURCES-CONJ.txt'), 'w', encoding='utf-8') as fh:
         fh.write('Conjugaisons de Tense Detective, Sous-titres interactifs (CC BY-SA 4.0).\n'
                  'Source : Wiktionnaire anglais (Wiktionary), contributeurs du Wiktionnaire, CC BY-SA 4.0, extrait par '
