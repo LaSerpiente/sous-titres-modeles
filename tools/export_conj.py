@@ -106,7 +106,7 @@ def code(tags, lang):
 
 
 PERS_LANGS = ['es', 'it', 'de', 'pt', 'fr']
-PERS_TOP = int(os.environ.get('PERS_TOP', '20000'))
+PERS_TOP = int(os.environ.get('PERS_TOP', '60000'))
 PERS_CODES = {'pres', 'impf', 'pret', 'fut', 'cond', 'subj', 'subjimpf', 'imp'}
 PRON = {'que', "qu'", 'je', "j'", 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'il/elle/on', 'ils/elles',
         'yo', 'tú', 'él', 'ella', 'usted', 'nosotros', 'vosotros', 'ellos', 'ustedes', 'io', 'lui', 'lei', 'noi', 'voi',
