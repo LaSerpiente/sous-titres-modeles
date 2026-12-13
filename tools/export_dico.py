@@ -294,6 +294,10 @@ class Store:
         pivot = w in self.pivot.get(wl, ()) or (wl == 'en' and w in self.occn['en'])
         if occ_e or (pivot and wl == defl):
             self.occn[wl].add(w)
+        if w in DEBUG:
+            print(f'[porte] {wl}/{defl} {word} {e.get("pos")} : fréquent {w in f}, métier {occ_e}, pivot {pivot}, '
+                  f'catégories {[c for c in _cats(e)][:12]} {[c for s_ in (e.get("senses") or [])[:2] for c in _cats(s_)][:12]} '
+                  f'gloses {[(s_.get("glosses") or [""])[-1][:60] for s_ in (e.get("senses") or [])[:2]]}', flush=True)
         if SINGLE.match(word):
             if w not in f and not occ_e and not pivot:
                 return False
@@ -544,10 +548,10 @@ Store.nyms = nyms_of
 
 
 def debug_word(wl, w):
-    return wl == 'en' and w in DEBUG
+    return w in DEBUG
 
 
-DEBUG = {'way', 'hold', 'day', 'hold up'}
+DEBUG = set(os.environ.get('DICO_DEBUG', 'way,hold,day,hold up').split(','))
 
 
 def read(stream, store, freqs, defl, with_ipa, any_lang):
