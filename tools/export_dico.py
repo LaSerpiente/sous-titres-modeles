@@ -185,7 +185,7 @@ def is_occupation(e, wl='en'):
     """Nom de métier : catégorie des métiers du Wiktionnaire, ou (en anglais) définition « Someone who makes or
     repairs… »."""
     word = (e.get('word') or '').strip()
-    if e.get('pos') != 'noun' or not re.fullmatch(r"[^\W\d_][^\W\d_ '’-]*[^\W\d_]", word):
+    if e.get('pos') != 'noun' or not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ '’-])*[^\W\d_]", word):
         return False
     if wl == 'en' and word != word.lower():
         return False
