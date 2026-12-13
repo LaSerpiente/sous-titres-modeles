@@ -1,7 +1,9 @@
 # Modèles pour Sous-titres interactifs
 
-Ce dépôt ne contient que des modèles téléchargés par l'application *Sous-titres interactifs* pour caler
-automatiquement les paroles sur la voix (« calage direct »). Ils sont publiés dans la version **ctc-v1**.
+Ce dépôt ne contient que des modèles et des modules téléchargés par l'application *Sous-titres interactifs* :
+les modèles qui calent automatiquement les paroles sur la voix (« calage direct »), publiés dans la version
+**ctc-v1**, et le module de vocabulaire des noms d'organismes, titres de postes et administration, publié dans la
+version **termino-v1** (voir plus bas).
 
 ## Contenu
 
@@ -67,3 +69,14 @@ synonymes, ses contraires et ses champs lexicaux. Licence [CC BY-SA 4.0](https:/
 Modifications : mots en minuscules, restreints aux listes de fréquence, formes reliées à leur mot du dictionnaire,
 natures, synonymes, contraires et champs lexicaux regroupés (détail dans `SOURCES-LEX.txt`). Script :
 `tools/export_lex.py`.
+
+## Module de vocabulaire : organismes, titres, administration (termino-v1)
+
+- `termino-module-en-fr.tsv.gz`, `termino-module-en-es.tsv.gz`, `termino-module-en-pt.tsv.gz` : noms d'organismes,
+  titres de postes, de documents et de programmes, vocabulaire de l'administration publique, de l'anglais vers le
+  français, l'espagnol et le portugais (une ligne par terme : terme anglais, traductions, domaines).
+
+Source : [TERMIUM Plus®](https://www.btb.termiumplus.gc.ca/), la banque de données terminologiques et linguistiques
+du gouvernement du Canada (domaines « Appellations » et « Administration »). Contient des informations visées par la
+[Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada).
+Fichiers produits par `tools/export_termino_module.py` (workflow « Module de vocabulaire »).

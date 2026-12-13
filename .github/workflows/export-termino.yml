@@ -1,0 +1,27 @@
+name: Module de vocabulaire (organismes, titres, administration)
+
+# Lancé à la main : noms d'organismes, titres de postes, de documents et de programmes, administration publique,
+# de l'anglais vers le français, l'espagnol et le portugais (TERMIUM Plus®, gouvernement du Canada, Licence du
+# gouvernement ouvert – Canada), publiés dans la version « termino-v1 ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export
+        run: python3 tools/export_termino_module.py out
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release view termino-v1 >/dev/null 2>&1 || gh release create termino-v1 --title "Module de vocabulaire v1" \
+            --notes "Noms d'organismes, titres de postes, de documents et de programmes, administration (TERMIUM Plus®, gouvernement du Canada, Licence du gouvernement ouvert – Canada)."
+          gh release upload termino-v1 out/* --clobber
