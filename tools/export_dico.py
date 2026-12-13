@@ -160,7 +160,8 @@ VUL_CAT = re.compile(r'vulgarities|offensive terms|derogatory terms|slurs|swear 
                      re.I)
 
 
-OCC_CAT = re.compile(r'\b(occupations?|professions?|tradespeople|trades|craftspeople|workers|jobs)\b', re.I)
+# Catégories thématiques des métiers (« Occupations », « en:Occupations », « Healthcare occupations »)
+OCC_CAT = re.compile(r'^(?:[a-z]{2,3}:)?(?:[A-Za-z -]+ )?(?:occupations|professions|tradespeople|craftspeople)$', re.I)
 OCC_GLOSS = re.compile(
     r'^(?:a|an|one|someone|somebody|a person|a worker|a craftsman|a craftsperson|a tradesman|a tradesperson|a technician|'
     r'a specialist|an expert|a professional|an employee|a mechanic|an artisan)\b[^.;]{0,40}?\b(?:who|that|whose|employed)\b'
@@ -172,7 +173,7 @@ OCC_GLOSS = re.compile(
 
 def is_occupation(e):
     """Nom de métier : catégorie « Occupations »… du Wiktionnaire, ou définition « Someone who makes or repairs… »."""
-    if e.get('pos') != 'noun':
+    if e.get('pos') != 'noun' or not re.fullmatch(r"[a-z][a-z -]*[a-z]", (e.get('word') or '').strip()):
         return False
     for s in (e.get('senses') or [])[:3]:
         cats = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else '' for t in s.get('categories') or []]

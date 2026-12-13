@@ -57,7 +57,8 @@ def main():
         occ = new.get('occ') or []
         added = 0
         for w in occ:
-            if not new.get('def', {}).get(w):
+            # Seulement avec une traduction (un métier sans traduction n'aide pas en classe)
+            if not new.get('def', {}).get(w) or not any(w in m for m in new.get('tr', {}).values()):
                 continue
             had_tr = any(w in m for m in old.get('tr', {}).values())
             if w in old.get('def', {}) and had_tr:
@@ -73,8 +74,7 @@ def main():
                 old.setdefault('ipa', {})[w] = new['ipa'][w]
             added += 1
         if occ:
-            old['occ'] = occ
-            print(name, 'métiers ajoutés ou complétés', added, 'sur', len(occ), ':', ', '.join(occ[:60]), flush=True)
+            print(name, 'métiers ajoutés ou complétés', added, 'sur', len(occ), ':', ', '.join(occ[:400]), flush=True)
         with gzip.open(os.path.join(out, name), 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(old, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         print(name, 'rallongés', stats[0], '; encore coupés', stats[1], '; taille', os.path.getsize(os.path.join(out, name)),
