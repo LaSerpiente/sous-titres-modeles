@@ -249,6 +249,13 @@ def clean(g):
 
 LONG = {}
 
+# Noms de métiers anglais tirés de TERMIUM Plus (domaine « Appellations d'emplois ») : gardés même rares
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occupations-en.txt'), encoding='utf-8') as _f:
+        OCC_LIST = {x.strip() for x in _f if x.strip() and not x.startswith('#')}
+except OSError:
+    OCC_LIST = set()
+
 
 class Store:
     """Définitions par (langue du mot, langue de la définition) : mot -> nature -> [(rang, définition)]."""
@@ -290,7 +297,7 @@ class Store:
         w = norm(word)
         # Noms de métiers (« watchmaker », « horloger », « Uhrmacher ») gardés même rares (lycées professionnels),
         # comme les traductions des métiers anglais (« horlogère ») et les métiers anglais lus dans un autre Wiktionnaire
-        occ_e = wl == defl and is_occupation(e, wl)
+        occ_e = wl == defl and (is_occupation(e, wl) or (wl == 'en' and w in OCC_LIST and e.get('pos') == 'noun'))
         pivot = w in self.pivot.get(wl, ()) or (wl == 'en' and w in self.occn['en'])
         if occ_e or (pivot and wl == defl):
             self.occn[wl].add(w)
