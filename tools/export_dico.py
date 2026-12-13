@@ -160,6 +160,30 @@ VUL_CAT = re.compile(r'vulgarities|offensive terms|derogatory terms|slurs|swear 
                      re.I)
 
 
+OCC_CAT = re.compile(r'\b(occupations?|professions?|tradespeople|trades|craftspeople|workers|jobs)\b', re.I)
+OCC_GLOSS = re.compile(
+    r'^(?:a|an|one|someone|somebody|a person|a worker|a craftsman|a craftsperson|a tradesman|a tradesperson|a technician|'
+    r'a specialist|an expert|a professional|an employee|a mechanic|an artisan)\b[^.;]{0,40}?\b(?:who|that|whose|employed)\b'
+    r'[^.;]{0,30}?\b(?:makes?|repairs?|mends?|maintains?|builds?|installs?|operates?|manufactures?|designs?|fits?|'
+    r'services?|welds?|assembles?|inspects?|drives?|paints?|cuts?|trims?|treats?|tends?|grows?|raises?|works? (?:as|in|on|with)|'
+    r'is employed|is trained|specializes|specialises|deals? in|sells?|cares? for|teaches|cleans?|fixes|handles?|prepares?|'
+    r'cooks?|bakes?|sews?|styles?|serves?)\b', re.I)
+
+
+def is_occupation(e):
+    """Nom de métier : catégorie « Occupations »… du Wiktionnaire, ou définition « Someone who makes or repairs… »."""
+    if e.get('pos') != 'noun':
+        return False
+    for s in (e.get('senses') or [])[:3]:
+        cats = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else '' for t in s.get('categories') or []]
+        if any(OCC_CAT.search(c) for c in cats) or any('occupation' in (t or '').lower() for t in s.get('topics') or []):
+            return True
+        gs = s.get('glosses') or []
+        if gs and OCC_GLOSS.match(gs[-1]):
+            return True
+    return False
+
+
 def is_vulgar(s):
     tags = set(s.get('tags') or [])
     if tags & VUL_TAGS:
@@ -223,6 +247,8 @@ class Store:
         # Traduction des tables liée à un sens : (langue d'arrivée, mot, traduction) -> définition
         self.tlink = {}
         self.debug = []
+        # Noms de métiers anglais gardés hors de la liste de fréquence
+        self.occ = set()
 
     def entry(self, e, wl, freqs, defl, with_ipa):
         """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
@@ -232,8 +258,15 @@ class Store:
         word = (e.get('word') or '').strip()
         w = norm(word)
         if SINGLE.match(word):
-            if w not in f:
+            # Noms de métiers anglais (« watchmaker », « welder », « panel beater ») : gardés même rares (lycées
+            # professionnels)
+            if w not in f and not (wl == 'en' and defl == 'en' and is_occupation(e)):
                 return False
+            if w not in f:
+                self.occ.add(w)
+        elif wl == 'en' and defl == 'en' and len(w.split(' ')) <= 3 and w == word.lower() and is_occupation(e):
+            # Métier en plusieurs mots (« panel beater », « tool and die maker »)
+            self.occ.add(w)
         elif not known_phrase(w, wl) or (bad_phrase(w, wl) and not any(t in SLOTS for t in w.split(' '))):
             return False
         p = POS.get(e.get('pos'))
@@ -657,6 +690,8 @@ def main():
                 if sy or an or tag:
                     d += [sy[:6], an[:4], tag]
             data['def'][w] = defs
+        if lc == 'en':
+            data['occ'] = sorted(w for w in store.occ if w in data['def'])
         data['syn'] = {w: {p: l[:MAX_SYN] for p, l in by.items() if l} for w, by in store.syn.get(lc, {}).items()
                        if any(by.values())}
         data['ant'] = {w: {p: l[:MAX_ANT] for p, l in by.items() if l} for w, by in store.ant.get(lc, {}).items()

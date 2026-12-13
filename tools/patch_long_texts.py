@@ -53,6 +53,28 @@ def main():
         patch_lists(old.get('def', {}), new.get('def', {}), stats)
         for lang, m in old.get('tr', {}).items():
             patch_lists(m, new.get('tr', {}).get(lang, {}), stats)
+        # Noms de métiers ajoutés (« watchmaker ») : leurs sens, traductions, synonymes et antonymes, tels quels
+        occ = new.get('occ') or []
+        added = 0
+        for w in occ:
+            if not new.get('def', {}).get(w):
+                continue
+            had_tr = any(w in m for m in old.get('tr', {}).values())
+            if w in old.get('def', {}) and had_tr:
+                continue
+            old.setdefault('def', {})[w] = new['def'][w]
+            for lang, m in new.get('tr', {}).items():
+                if w in m:
+                    old.setdefault('tr', {}).setdefault(lang, {})[w] = m[w]
+            for k in ('syn', 'ant'):
+                if w in new.get(k, {}) and w not in old.get(k, {}):
+                    old.setdefault(k, {})[w] = new[k][w]
+            if w in new.get('ipa', {}) and w not in old.get('ipa', {}):
+                old.setdefault('ipa', {})[w] = new['ipa'][w]
+            added += 1
+        if occ:
+            old['occ'] = occ
+            print(name, 'métiers ajoutés ou complétés', added, 'sur', len(occ), ':', ', '.join(occ[:60]), flush=True)
         with gzip.open(os.path.join(out, name), 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(old, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         print(name, 'rallongés', stats[0], '; encore coupés', stats[1], '; taille', os.path.getsize(os.path.join(out, name)),
