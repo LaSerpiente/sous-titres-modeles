@@ -249,12 +249,14 @@ def clean(g):
 
 LONG = {}
 
-# Noms de métiers anglais tirés de TERMIUM Plus (domaine « Appellations d'emplois ») : gardés même rares
-try:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occupations-en.txt'), encoding='utf-8') as _f:
-        OCC_LIST = {x.strip() for x in _f if x.strip() and not x.startswith('#')}
-except OSError:
-    OCC_LIST = set()
+# Noms de métiers tirés de TERMIUM Plus (domaine « Appellations d'emplois ») : gardés même rares
+OCC_LISTS = {}
+for _l in LANGS:
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'occupations-{_l}.txt'), encoding='utf-8') as _f:
+            OCC_LISTS[_l] = {x.strip() for x in _f if x.strip() and not x.startswith('#')}
+    except OSError:
+        pass
 
 
 class Store:
@@ -297,7 +299,7 @@ class Store:
         w = norm(word)
         # Noms de métiers (« watchmaker », « horloger », « Uhrmacher ») gardés même rares (lycées professionnels),
         # comme les traductions des métiers anglais (« horlogère ») et les métiers anglais lus dans un autre Wiktionnaire
-        occ_e = wl == defl and (is_occupation(e, wl) or (wl == 'en' and w in OCC_LIST and e.get('pos') == 'noun'))
+        occ_e = wl == defl and (is_occupation(e, wl) or (w in OCC_LISTS.get(wl, ()) and e.get('pos') == 'noun'))
         pivot = w in self.pivot.get(wl, ()) or (wl == 'en' and w in self.occn['en'])
         if occ_e or (pivot and wl == defl):
             self.occn[wl].add(w)

@@ -73,8 +73,6 @@ def main():
         occ = new.get('occ') or []
         added = completed = 0
         for w in occ:
-            if not any(w in m for m in new.get('tr', {}).values()):
-                continue
             if w not in old.get('def', {}) and new.get('def', {}).get(w):
                 # Métier nouveau : ses sens et toutes ses traductions (avec leurs liens), synonymes, prononciation
                 old.setdefault('def', {})[w] = new['def'][w]

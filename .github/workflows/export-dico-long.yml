@@ -39,7 +39,7 @@ jobs:
       - name: Export avec les textes entiers
         env:
           DICO_MAX_LEN: '3000'
-          DICO_DEBUG: 'way,millwright,toolmaker,boilermaker'
+          DICO_DEBUG: 'way,carrossier,tôlier'
         run: |
           export WORDNET=$(ls wn/*.xml.gz 2>/dev/null | head -1)
           set -o pipefail
