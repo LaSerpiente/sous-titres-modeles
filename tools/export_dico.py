@@ -171,16 +171,33 @@ OCC_GLOSS = re.compile(
     r'cooks?|bakes?|sews?|styles?|serves?)\b', re.I)
 
 
-def is_occupation(e):
-    """Nom de métier : catégorie « Occupations »… du Wiktionnaire, ou définition « Someone who makes or repairs… »."""
-    if e.get('pos') != 'noun' or not re.fullmatch(r"[a-z][a-z -]*[a-z]", (e.get('word') or '').strip()):
+# Catégories des métiers dans les Wiktionnaires des autres langues (« Lexique en français des métiers »,
+# « ES:Profesiones », « Mestieri », « Beruf », « Profissão »)
+OCC_CAT_NATIVE = re.compile(r'(?i)\b(occupations|professions|métiers|ocupaciones|profesiones|oficios|mestieri|professioni|'
+                            r'berufe|beruf|berufsbezeichnung|profissões|profissão|ocupações)\b')
+
+
+def _cats(x):
+    return [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else '' for t in x.get('categories') or []]
+
+
+def is_occupation(e, wl='en'):
+    """Nom de métier : catégorie des métiers du Wiktionnaire, ou (en anglais) définition « Someone who makes or
+    repairs… »."""
+    word = (e.get('word') or '').strip()
+    if e.get('pos') != 'noun' or not re.fullmatch(r"[^\W\d_][^\W\d_ '’-]*[^\W\d_]", word):
         return False
+    if wl == 'en' and word != word.lower():
+        return False
+    cat_re = OCC_CAT if wl == 'en' else OCC_CAT_NATIVE
+    test = (lambda c: cat_re.search(c)) if wl != 'en' else (lambda c: OCC_CAT.search(c))
+    if wl != 'en' and any(test(c) for c in _cats(e)):
+        return True
     for s in (e.get('senses') or [])[:3]:
-        cats = [t if isinstance(t, str) else (t.get('name') or '') if isinstance(t, dict) else '' for t in s.get('categories') or []]
-        if any(OCC_CAT.search(c) for c in cats) or any('occupation' in (t or '').lower() for t in s.get('topics') or []):
+        if any(test(c) for c in _cats(s)) or any('occupation' in (t or '').lower() for t in s.get('topics') or []):
             return True
         gs = s.get('glosses') or []
-        if gs and OCC_GLOSS.match(gs[-1]):
+        if wl == 'en' and gs and OCC_GLOSS.match(gs[-1]):
             return True
     return False
 
@@ -220,10 +237,17 @@ def clean(g):
             break
         g = g[m.end():]
     g = g.strip().rstrip('.;:,').strip()
+    full = g
     if len(g) > MAX_LEN:
         cut = g[:MAX_LEN].rsplit(' ', 1)[0].rstrip(',;:')
         g = cut + '…'
+    # Texte entier de chaque texte que l'export court (90 caractères) aurait coupé
+    if len(full) > 90:
+        LONG.setdefault(full[:90].rsplit(' ', 1)[0].rstrip(',;:') + '…', g)
     return g
+
+
+LONG = {}
 
 
 class Store:
@@ -248,8 +272,14 @@ class Store:
         # Traduction des tables liée à un sens : (langue d'arrivée, mot, traduction) -> définition
         self.tlink = {}
         self.debug = []
-        # Noms de métiers anglais gardés hors de la liste de fréquence
-        self.occ = set()
+        # Noms de métiers par langue ; traductions des métiers anglais (tables) : langue -> mot anglais -> [mots] ;
+        # traductions des métiers des autres Wiktionnaires : langue -> mot -> langue d'arrivée -> [mots] ; mots des
+        # autres langues qui traduisent un métier anglais (lus même rares)
+        self.occn = defaultdict(set)
+        self.occ = self.occn['en']
+        self.etw = defaultdict(dict)
+        self.ntw = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        self.pivot = {}
 
     def entry(self, e, wl, freqs, defl, with_ipa):
         """wl : langue de l'entrée (celle du mot) ; defl : langue des définitions (celle du Wiktionnaire lu)."""
@@ -258,16 +288,17 @@ class Store:
             return False
         word = (e.get('word') or '').strip()
         w = norm(word)
+        # Noms de métiers (« watchmaker », « horloger », « Uhrmacher ») gardés même rares (lycées professionnels),
+        # comme les traductions des métiers anglais (« horlogère ») et les métiers anglais lus dans un autre Wiktionnaire
+        occ_e = wl == defl and is_occupation(e, wl)
+        pivot = w in self.pivot.get(wl, ()) or (wl == 'en' and w in self.occn['en'])
+        if occ_e or (pivot and wl == defl):
+            self.occn[wl].add(w)
         if SINGLE.match(word):
-            # Noms de métiers anglais (« watchmaker », « welder », « panel beater ») : gardés même rares (lycées
-            # professionnels)
-            if w not in f and not (wl == 'en' and defl == 'en' and is_occupation(e)):
+            if w not in f and not occ_e and not pivot:
                 return False
-            if w not in f:
-                self.occ.add(w)
-        elif wl == 'en' and defl == 'en' and len(w.split(' ')) <= 3 and w == word.lower() and is_occupation(e):
-            # Métier en plusieurs mots (« panel beater », « tool and die maker »)
-            self.occ.add(w)
+        elif (occ_e or pivot) and len(w.split(' ')) <= 4:
+            pass
         elif not known_phrase(w, wl) or (bad_phrase(w, wl) and not any(t in SLOTS for t in w.split(' '))):
             return False
         p = POS.get(e.get('pos'))
@@ -391,6 +422,15 @@ class Store:
             for x in self.nyms(e.get('antonyms'), wl, w):
                 if x not in self.ant[wl][w][p]:
                     self.ant[wl][w][p].append(x)
+        # Traductions d'un métier dans le Wiktionnaire de sa langue (« horloger » : watchmaker, relojero, Uhrmacher…)
+        if wl == defl and wl != 'en' and w in self.occn[wl]:
+            for t in e.get('translations') or []:
+                code = t.get('lang_code') or t.get('code')
+                tw = (t.get('word') or '').strip()
+                if code in LANGS and code != wl and tw and len(tw) <= 40:
+                    lst = self.ntw[wl][w][code]
+                    if tw not in lst and len(lst) < 6:
+                        lst.append(tw)
         # Tables de traduction des mots anglais : « way » -> manière, façon (method) ; chemin, voie (path)
         if defl == 'en' and wl == 'en':
             groups = {}
@@ -411,6 +451,15 @@ class Store:
                     links[key] = g
                 if tw not in lst and len(lst) < 3:
                     lst.append(tw)
+            if w in self.occn['en']:
+                for t, g in items:
+                    code = t.get('lang_code') or t.get('code')
+                    tw = (t.get('word') or '').strip()
+                    if code in LANGS and code != 'en' and tw and len(tw) <= 40 and not set(t.get('tags') or []) & {
+                            'obsolete', 'archaic', 'rare'}:
+                        lst = self.etw[code].setdefault(w, [])
+                        if tw not in lst and len(lst) < 6:
+                            lst.append(tw)
             for (code, sense), words in groups.items():
                 txt = ', '.join(words)
                 txt = txt[0].upper() + txt[1:]
@@ -664,12 +713,81 @@ def link_natives(native, tables, links):
     return out
 
 
+def crossfill(datas, store, out):
+    """Recherche croisée des métiers : chaque nom de métier de chaque langue reçoit les équivalents des autres langues,
+    directs (table de traduction de son Wiktionnaire) ou par le métier anglais qu'il traduit (« horloger » ->
+    watchmaker -> relojero, orologiaio, Uhrmacher, relojoeiro). Écrit la liste des trous qui restent."""
+    etw, ntw = store.etw, store.ntw
+    en_of = defaultdict(set)   # (langue, mot) -> métiers anglais qu'il traduit
+    rev = defaultdict(list)    # (langue, métier anglais) -> mots de cette langue (par son propre Wiktionnaire)
+    for code, m in etw.items():
+        for ew, xs in m.items():
+            for x in xs:
+                en_of[(code, norm(x))].add(ew)
+    for lc, m in ntw.items():
+        for x, by in m.items():
+            for ew in by.get('en', []):
+                ew = norm(ew)
+                en_of[(lc, x)].add(ew)
+                if x not in rev[(lc, ew)]:
+                    rev[(lc, ew)].append(x)
+
+    def cands(lc, x, t):
+        out_ = list(ntw.get(lc, {}).get(x, {}).get(t, []))
+        ens = sorted(en_of.get((lc, x), ())) if lc != 'en' else [x]
+        for ew in ens:
+            if t == 'en':
+                out_.append(ew)
+            else:
+                out_ += etw.get(t, {}).get(ew, [])
+                out_ += rev.get((t, ew), [])
+        seen, res = set(), []
+        for c in out_:
+            k = norm(c)
+            if k and k != x and k not in seen:
+                seen.add(k)
+                res.append(c)
+        return res
+
+    report = []
+    for lc in LANGS:
+        data = datas[lc]
+        words = sorted(set(data['occ']) | {x for (l, x) in en_of if l == lc and x in data['def']})
+        data['occ'] = words
+        filled = 0
+        gaps = defaultdict(list)
+        for x in words:
+            for t in LANGS:
+                if t == lc:
+                    continue
+                cur = data['tr'].setdefault(t, {}).get(x, [])
+                have = {norm(y.strip()) for e in cur for y in re.split(r'[,;]', e[1] if len(e) > 1 else '')}
+                new = [c for c in cands(lc, x, t) if norm(c) not in have]
+                if new:
+                    txt = ', '.join(new[:4])
+                    data['tr'][t].setdefault(x, []).append(['n', txt[0].upper() + txt[1:]])
+                    filled += 1
+                elif not cur:
+                    gaps[t].append(x)
+        print(f'{lc} : métiers {len(words)}, traductions ajoutées {filled}, trous ' +
+              ', '.join(f'{t} {len(v)}' for t, v in gaps.items()), flush=True)
+        report.append(f'## {lc} : {len(words)} métiers, {filled} traductions ajoutées')
+        for t, v in gaps.items():
+            report.append(f'- vers {t} : {len(v)} sans traduction : ' + ', '.join(v))
+    with open(os.path.join(out, 'metiers-trous.txt'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(report) + '\n')
+    with gzip.open(os.path.join(out, 'long-map.json.gz'), 'wt', encoding='utf-8') as fh:
+        json.dump(LONG, fh, ensure_ascii=False)
+
+
 def main():
     freq_dir, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     freqs = {lc: load_freq(freq_dir, lc) for lc in LANGS}
     store = Store()
     read(sys.stdin.buffer, store, freqs, 'en', True, True)
+    store.pivot = {code: {norm(x) for xs in m.values() for x in xs} for code, m in store.etw.items()}
+    print('métiers anglais', len(store.occn['en']), '; traductions :', {c: len(v) for c, v in store.pivot.items()}, flush=True)
     natives = []
     for arg in sys.argv[3:]:
         lc, path = arg.split('=', 1)
@@ -677,6 +795,7 @@ def main():
             read(fh, store, freqs, lc, True, False)
         natives.append(lc)
     add_wordnet(store, os.environ.get('WORDNET', ''))
+    datas = {}
     for lc in LANGS:
         data = {'def': {}, 'tr': {}, 'ipa': store.ipa.get(lc, {}), 'vul': sorted(w for w, (n, v, first) in store.vul.get(lc, {}).items()
                                                                           if v and (first or v * 2 >= n))}
@@ -691,8 +810,7 @@ def main():
                 if sy or an or tag:
                     d += [sy[:6], an[:4], tag]
             data['def'][w] = defs
-        if lc == 'en':
-            data['occ'] = sorted(w for w in store.occ if w in data['def'])
+        data['occ'] = sorted(w for w in store.occn[lc] if w in data['def'])
         data['syn'] = {w: {p: l[:MAX_SYN] for p, l in by.items() if l} for w, by in store.syn.get(lc, {}).items()
                        if any(by.values())}
         data['ant'] = {w: {p: l[:MAX_ANT] for p, l in by.items() if l} for w, by in store.ant.get(lc, {}).items()
@@ -736,6 +854,10 @@ def main():
                         x.append(glosses.index(g))
                 if v:
                     data['tr'][t][w] = v
+        datas[lc] = data
+    crossfill(datas, store, out)
+    for lc in LANGS:
+        data = datas[lc]
         path = os.path.join(out, f'dico-{lc}.json.gz')
         with gzip.open(path, 'wt', encoding='utf-8', compresslevel=9) as fh:
             json.dump(data, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)

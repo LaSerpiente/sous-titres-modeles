@@ -38,7 +38,7 @@ jobs:
         run: gh release download -R globalwordnet/english-wordnet -p '*.xml.gz' -D wn || echo "pas de WordNet"
       - name: Export avec les textes entiers
         env:
-          DICO_MAX_LEN: '600'
+          DICO_MAX_LEN: '3000'
         run: |
           export WORDNET=$(ls wn/*.xml.gz 2>/dev/null | head -1)
           set -o pipefail
@@ -53,7 +53,7 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan dico-long
           git rm -rq --cached .
-          mkdir -p data && cp out/*.json.gz data/
+          mkdir -p data && cp out/*.json.gz long/metiers-trous.txt data/
           git add data
           git commit -qm "Dictionnaire, textes entiers"
           git push -f origin dico-long
