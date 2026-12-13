@@ -38,7 +38,7 @@ MAX_TR = 8
 MAX_TR_OTHER = 4
 MAX_SYN = 12
 MAX_ANT = 8
-MAX_LEN = 90
+MAX_LEN = int(os.environ.get('DICO_MAX_LEN', '90'))
 POS = {
     'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't',
     'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i', 'phrase': 'x', 'prep_phrase': 'x', 'name': 'p',
