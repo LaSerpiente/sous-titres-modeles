@@ -5,7 +5,8 @@
 2. les métiers de Wikidata (éléments « occupation » et « profession ») : leur nom dans chaque langue, ses autres noms
    et sa forme féminine (P2521).
 
-Sortie : senses.json.gz, une liste de groupes {"id", "cat", "occ", "w": {langue: [mots]}, "g": {langue: définition}},
+Sortie : senses.json.gz, une liste de groupes {"id", "cat", "occ", "w": {langue: [mots]}, "a": {langue: [autres noms]},
+"g": {langue: définition}},
 chaque groupe étant un même sens dans plusieurs langues (au moins deux).
 
 Usage : python3 export_senses.py <latest-lexemes.json.gz> <sortie>
@@ -108,6 +109,7 @@ def lexemes(path):
 def occupations():
     """Métiers de Wikidata : élément -> {langue: [noms]} (nom, autres noms, forme féminine)."""
     occ = collections.defaultdict(lambda: collections.defaultdict(list))
+    alt = collections.defaultdict(lambda: collections.defaultdict(list))
     langs = ', '.join(f'"{l}"' for l in LANGS)
     for cls in ('Q12737077', 'Q28640'):
         for rel in ('P31', 'P279'):
@@ -119,12 +121,13 @@ def occupations():
                     l = r['l'].get('xml:lang')
                     v = r['l']['value'].strip()
                     it = qid(r['item']['value'])
-                    if l in LANGS and v and len(v) <= 60 and v not in occ[it][l]:
-                        occ[it][l].append(v)
+                    d = alt if tag == 'autre' else occ
+                    if l in LANGS and v and len(v) <= 60 and v not in d[it][l]:
+                        d[it][l].append(v)
                 print(f'métiers {cls} {rel} {tag} :', len(rows), flush=True)
                 time.sleep(2)
     print('éléments de métiers', len(occ), flush=True)
-    return occ
+    return occ, alt
 
 
 def main():
@@ -139,11 +142,11 @@ def main():
         for t in trs:
             if t in senses:
                 u.join(sid, t)
-    occ = occupations()
+    occ, alt = occupations()
     for it in occ:
         u.find(it)
-    groups = collections.defaultdict(lambda: {'w': collections.defaultdict(list), 'g': {}, 'cat': '', 'occ': False,
-                                             'items': set()})
+    groups = collections.defaultdict(lambda: {'w': collections.defaultdict(list), 'a': collections.defaultdict(list),
+                                             'g': {}, 'cat': '', 'occ': False, 'items': set()})
     for sid, (lang, word, cat, gl, items, trs) in senses.items():
         g = groups[u.find(sid)]
         if word not in g['w'][lang]:
@@ -161,12 +164,17 @@ def main():
             for w in ws:
                 if w not in g['w'][l]:
                     g['w'][l].append(w)
+        # Autres noms (alias) : pour confirmer une traduction, pas pour en proposer une
+        for l, ws in alt.get(it, {}).items():
+            for w in ws:
+                if w not in g['w'][l] and w not in g['a'][l]:
+                    g['a'][l].append(w)
     res = []
     for root, g in groups.items():
         if len(g['w']) < 2:
             continue
         res.append({'id': sorted(g['items'])[0] if g['items'] else root, 'cat': g['cat'], 'occ': g['occ'],
-                    'w': {l: v for l, v in g['w'].items()}, 'g': g['g']})
+                    'w': {l: v for l, v in g['w'].items()}, 'a': {l: v for l, v in g['a'].items() if v}, 'g': g['g']})
     with gzip.open(os.path.join(out, 'senses.json.gz'), 'wt', encoding='utf-8', compresslevel=9) as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
     c = collections.Counter(len(r['w']) for r in res)
