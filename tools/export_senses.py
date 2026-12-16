@@ -6,6 +6,7 @@
    et sa forme féminine (P2521).
 
 Sortie : senses.json.gz, une liste de groupes {"id", "cat", "occ", "w": {langue: [mots]}, "a": {langue: [autres noms]},
+"l": {langue: [noms et formes féminines des éléments de métiers]},
 "g": {langue: définition}},
 chaque groupe étant un même sens dans plusieurs langues (au moins deux).
 
@@ -146,7 +147,7 @@ def main():
     for it in occ:
         u.find(it)
     groups = collections.defaultdict(lambda: {'w': collections.defaultdict(list), 'a': collections.defaultdict(list),
-                                             'g': {}, 'cat': '', 'occ': False, 'items': set()})
+                                             'l': collections.defaultdict(list), 'g': {}, 'cat': '', 'occ': False, 'items': set()})
     for sid, (lang, word, cat, gl, items, trs) in senses.items():
         g = groups[u.find(sid)]
         if word not in g['w'][lang]:
@@ -164,6 +165,8 @@ def main():
             for w in ws:
                 if w not in g['w'][l]:
                     g['w'][l].append(w)
+                if w not in g['l'][l]:
+                    g['l'][l].append(w)
         # Autres noms (alias) : pour confirmer une traduction, pas pour en proposer une
         for l, ws in alt.get(it, {}).items():
             for w in ws:
@@ -174,7 +177,8 @@ def main():
         if len(g['w']) < 2:
             continue
         res.append({'id': sorted(g['items'])[0] if g['items'] else root, 'cat': g['cat'], 'occ': g['occ'],
-                    'w': {l: v for l, v in g['w'].items()}, 'a': {l: v for l, v in g['a'].items() if v}, 'g': g['g']})
+                    'w': {l: v for l, v in g['w'].items()}, 'a': {l: v for l, v in g['a'].items() if v},
+                    'l': {l: v for l, v in g['l'].items() if v}, 'g': g['g']})
     with gzip.open(os.path.join(out, 'senses.json.gz'), 'wt', encoding='utf-8', compresslevel=9) as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
     c = collections.Counter(len(r['w']) for r in res)
