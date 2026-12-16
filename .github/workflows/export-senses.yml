@@ -1,0 +1,33 @@
+name: Sens équivalents entre langues (Wikidata)
+
+# Lancé à la main : groupes de sens équivalents entre l'anglais, le français, l'espagnol, l'italien, l'allemand et le
+# portugais (lexèmes et métiers de Wikidata, CC0), poussés sur la branche « senses ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lexèmes de Wikidata
+        run: |
+          curl -sSfL --retry 3 -A "SousTitresInteractifs-sens/1.0 (https://github.com/LaSerpiente/sous-titres-modeles)" \
+            https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz -o lexemes.json.gz
+          ls -la lexemes.json.gz
+      - name: Groupes de sens
+        run: python3 tools/export_senses.py lexemes.json.gz out
+      - name: Branche senses
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan senses
+          git rm -rq --cached .
+          mkdir -p data && cp out/senses.json.gz data/
+          git add data
+          git commit -qm "Sens équivalents entre langues (Wikidata, CC0)"
+          git push -f origin senses
