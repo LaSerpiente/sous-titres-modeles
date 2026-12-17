@@ -1,0 +1,154 @@
+name: Modules de traduction hors ligne (CTranslate2)
+
+# Lancé à la main : OPUS-MT (par paire) et MADLAD-400 3B convertis en CTranslate2 int8, vérifiés sur des phrases
+# inventées, plus le moteur pour Windows (Python embarqué, CTranslate2, SentencePiece), publiés dans « mt-v1 ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: opus-en-fr, src: en, tgt: fr}
+          - {id: opus-fr-en, src: fr, tgt: en}
+          - {id: opus-en-es, src: en, tgt: es}
+          - {id: opus-es-en, src: es, tgt: en}
+          - {id: opus-en-it, src: en, tgt: it}
+          - {id: opus-it-en, src: it, tgt: en}
+          - {id: opus-en-pt, src: en, tgt: pt}
+          - {id: opus-pt-en, src: pt, tgt: en}
+          - {id: opus-en-de, src: en, tgt: de}
+          - {id: opus-de-en, src: de, tgt: en}
+          - {id: opus-de-fr, src: de, tgt: fr}
+          - {id: opus-fr-de, src: fr, tgt: de}
+          - {id: opus-de-es, src: de, tgt: es}
+          - {id: opus-es-de, src: es, tgt: de}
+          - {id: opus-de-it, src: de, tgt: it}
+          - {id: opus-it-de, src: it, tgt: de}
+          - {id: opus-de-pt, src: de, tgt: pt}
+          - {id: opus-pt-de, src: pt, tgt: de}
+          - {id: opus-romance, src: es, tgt: fr}
+          - {id: madlad-3b, src: en, tgt: fr}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Place disque
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 transformers sentencepiece huggingface_hub accelerate safetensors protobuf
+      - name: Conversion
+        run: python tools/mt_runtime/convert.py ${{ matrix.id }} out/${{ matrix.id }}
+      - name: Vérification
+        run: python tools/mt_runtime/check.py out/${{ matrix.id }} ${{ matrix.src }} ${{ matrix.tgt }} out/${{ matrix.id }}-check.json
+      - name: Fichiers à publier (« module__fichier », gros fichiers en morceaux de 1,9 Go)
+        run: |
+          mkdir pub
+          cd out/${{ matrix.id }}
+          for f in *; do
+            s=$(stat -c %s "$f")
+            if [ "$s" -gt 1900000000 ]; then
+              split -b 1900000000 -d -a 3 "$f" "../../pub/${{ matrix.id }}__$f."
+            else
+              cp "$f" "../../pub/${{ matrix.id }}__$f"
+            fi
+          done
+          cd ../..
+          cp out/${{ matrix.id }}-check.json pub/${{ matrix.id }}__check.json
+          ls -la pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mt-${{ matrix.id }}
+          path: pub/*
+          retention-days: 3
+
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python embarqué pour Windows, CTranslate2 et SentencePiece
+        run: |
+          V=3.12.8
+          mkdir -p rt/site
+          curl -sSfL "https://www.python.org/ftp/python/$V/python-$V-embed-amd64.zip" -o py.zip
+          unzip -q py.zip -d rt
+          printf 'python312.zip\n.\nsite\nimport site\n' > rt/python312._pth
+          pip download -q --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp -d wheels ctranslate2 sentencepiece
+          for w in wheels/*.whl; do unzip -q -o "$w" -d rt/site; done
+          rm -rf rt/site/*.dist-info/RECORD
+          cp tools/mt_runtime/mt_server.py rt/
+          cat > rt/LICENCES.txt <<'T'
+          Moteur de traduction hors ligne de Sous-titres interactifs.
+          Python (Python Software Foundation License), CTranslate2 (MIT, OpenNMT), SentencePiece (Apache 2.0, Google),
+          NumPy (BSD), PyYAML (MIT), Intel oneMKL et oneDNN fournis avec CTranslate2 (licences dans site/).
+          T
+          (cd rt && zip -q -r ../mt-runtime-win64.zip .)
+          ls -la mt-runtime-win64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mt-runtime
+          path: mt-runtime-win64.zip
+          retention-days: 3
+
+  windows-check:
+    needs: [runtime, convert]
+    if: always()
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mt-runtime
+      - uses: actions/download-artifact@v4
+        with:
+          name: mt-opus-en-fr
+          path: m
+      - name: Le moteur embarqué traduit sous Windows
+        shell: pwsh
+        run: |
+          Expand-Archive mt-runtime-win64.zip -DestinationPath rt
+          New-Item -ItemType Directory -Force model | Out-Null
+          Get-ChildItem m | ForEach-Object { Copy-Item $_.FullName ("model\" + ($_.Name -replace '^opus-en-fr__','')) }
+          $req = '{"id": 1, "text": "Wake us up when the storm is over", "src": "en", "tgt": "fr"}'
+          $out = $req | & rt\python.exe rt\mt_server.py model
+          $out
+          if (-not ($out -match '"text"')) { throw "pas de traduction" }
+
+  publish:
+    needs: [convert, runtime, windows-check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Place disque
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+          pattern: mt-*
+          merge-multiple: true
+      - name: Version mt-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la arts
+          python3 - <<'P'
+          import json, os
+          m = {}
+          for f in sorted(os.listdir('arts')):
+              m[f] = os.path.getsize(os.path.join('arts', f))
+          json.dump(m, open('arts/manifest.json', 'w'), indent=1)
+          P
+          gh release delete mt-v1 -y --cleanup-tag || true
+          gh release create mt-v1 -t "Modules de traduction hors ligne" -n "OPUS-MT (université d'Helsinki, CC BY 4.0) et MADLAD-400 3B (Google, Apache 2.0) convertis en CTranslate2 int8 ; moteur Windows : Python embarqué, CTranslate2 (MIT), SentencePiece (Apache 2.0)." arts/manifest.json
+          for f in arts/*; do
+            [ "$(basename $f)" = manifest.json ] && continue
+            gh release upload mt-v1 "$f" --clobber || gh release upload mt-v1 "$f" --clobber
+          done
