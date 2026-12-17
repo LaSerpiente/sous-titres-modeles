@@ -1,0 +1,72 @@
+name: Banc d'essai de traduction automatique
+
+# Lancé à la main : les mêmes phrases inventées traduites par MyMemory (en ligne), OPUS-MT et MADLAD-400 3B ; les
+# résultats sont poussés sur la branche « mt-bench ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mymemory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        pairs: ['en-fr', 'en-es,en-it', 'en-de,en-pt', 'es-fr,it-fr', 'de-fr,pt-fr', 'fr-en']
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/mt_bench/run.py mymemory "${{ matrix.pairs }}" out.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mymemory-${{ strategy.job-index }}
+          path: out.json
+
+  opus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers sentencepiece sacremoses
+      - run: python3 tools/mt_bench/run.py opus en-fr,en-es,en-it,en-de,en-pt,es-fr,it-fr,pt-fr,de-fr,fr-en out.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opus
+          path: out.json
+
+  madlad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Place disque
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers sentencepiece accelerate
+      - run: python3 tools/mt_bench/run.py madlad en-fr,en-es,en-it,en-de,en-pt,es-fr,it-fr,pt-fr,de-fr,fr-en out.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madlad
+          path: out.json
+
+  collect:
+    needs: [mymemory, opus, madlad]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+      - name: Branche mt-bench
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan mt-bench
+          git rm -rq --cached .
+          mkdir -p data
+          for d in arts/*; do cp "$d/out.json" "data/$(basename $d).json"; done
+          git add data
+          git commit -qm "Banc d'essai de traduction automatique"
+          git push -f origin mt-bench
