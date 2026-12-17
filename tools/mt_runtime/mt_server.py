@@ -49,7 +49,8 @@ def main():
             tgt = q.get('tgt', 'fr')
             toks = sp_src.encode(text, out_type=str)
             if kind == 'madlad':
-                toks = [f'<2{tgt}>'] + toks + ['</s>']
+                # Comme le découpage de transformers : « ▁ » avant le jeton de langue (sinon la traduction se dégrade)
+                toks = ['▁', f'<2{tgt}>'] + toks + ['</s>']
             else:
                 p = prefix.get(tgt)
                 toks = ([p] if p else []) + toks + ['</s>']

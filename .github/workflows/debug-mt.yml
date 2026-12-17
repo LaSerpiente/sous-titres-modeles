@@ -9,7 +9,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q ctranslate2 sentencepiece transformers protobuf
+      - run: pip install -q ctranslate2 sentencepiece
       - name: Notre conversion (version mt-v1)
         env:
           GH_TOKEN: ${{ github.token }}
