@@ -28,11 +28,11 @@ OPUS = {
     'en-es': ['opus-mt-tc-big-en-es', 'opus-mt-en-es'], 'es-en': ['opus-mt-tc-big-es-en', 'opus-mt-es-en'],
     'en-it': ['opus-mt-tc-big-en-it', 'opus-mt-en-it'], 'it-en': ['opus-mt-tc-big-it-en', 'opus-mt-it-en'],
     'en-pt': ['opus-mt-tc-big-en-pt'], 'pt-en': ['opus-mt-tc-big-pt-en', 'opus-mt-ROMANCE-en'],
-    'en-de': ['opus-mt-en-de'], 'de-en': ['opus-mt-de-en'],
+    'en-de': ['opus-mt-en-de', 'opus-mt-tc-big-gmw-gmw'], 'de-en': ['opus-mt-de-en', 'opus-mt-tc-big-gmw-gmw'],
     'de-fr': ['opus-mt-de-fr'], 'fr-de': ['opus-mt-fr-de'],
     'de-es': ['opus-mt-de-es'], 'es-de': ['opus-mt-es-de'],
     'de-it': ['opus-mt-de-it'], 'it-de': ['opus-mt-it-de'],
-    'de-pt': ['opus-mt-tc-big-gmw-itc', 'opus-mt-de-pt'], 'pt-de': ['opus-mt-tc-big-itc-gmw', 'opus-mt-pt-de'],
+    'de-pt': ['opus-mt-tc-bible-big-gmw-fra_ita_por_spa'], 'pt-de': ['opus-mt-tc-bible-big-deu_eng_fra_por_spa-gmw'],
     'romance': ['opus-mt-tc-big-itc-itc'],
 }
 # Jetons de langue cible des modèles à plusieurs langues cibles
@@ -44,6 +44,20 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+def convert(src, out, **kw):
+    from ctranslate2.converters import TransformersConverter
+    print('conversion', src, flush=True)
+    TransformersConverter(src, **kw).convert(out, quantization='int8', force=True)
+
+
+def licence(name):
+    try:
+        from huggingface_hub import model_info
+        return model_info(name).card_data.get('license') or '?'
+    except Exception:  # noqa: BLE001
+        return '?'
+
+
 def main():
     mid, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -51,8 +65,7 @@ def main():
     if mid == 'madlad-3b':
         name = 'google/madlad400-3b-mt'
         src = snapshot_download(name, allow_patterns=['*.json', '*.model', '*.safetensors', '*.safetensors.index.json'])
-        run(['ct2-transformers-converter', '--model', src, '--output_dir', out, '--quantization', 'int8',
-             '--low_cpu_mem_usage', '--load_as_float16', '--force'])
+        convert(src, out, low_cpu_mem_usage=True)
         shutil.copy(os.path.join(src, 'spiece.model'), os.path.join(out, 'spiece.model'))
         conf = {'kind': 'madlad', 'source_spm': 'spiece.model', 'target_spm': 'spiece.model', 'model': name,
                 'licence': 'Apache-2.0'}
@@ -63,7 +76,7 @@ def main():
             name = f'Helsinki-NLP/{cand}'
             try:
                 src = snapshot_download(name)
-                run(['ct2-transformers-converter', '--model', src, '--output_dir', out, '--quantization', 'int8', '--force'])
+                convert(src, out)
                 break
             except Exception as e:  # noqa: BLE001
                 print('échec :', name, e, flush=True)
@@ -75,7 +88,7 @@ def main():
         vocab = json.load(open(os.path.join(src, 'vocab.json'), encoding='utf-8'))
         prefix = {l: t for l, t in TARGET_TOKENS.items() if t in vocab}
         conf = {'kind': 'marian', 'source_spm': 'source.spm', 'target_spm': 'target.spm', 'prefix': prefix, 'model': name,
-                'licence': 'CC-BY-4.0'}
+                'licence': licence(name)}
     json.dump(conf, open(os.path.join(out, 'mt.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('fini', mid, name, flush=True)
 

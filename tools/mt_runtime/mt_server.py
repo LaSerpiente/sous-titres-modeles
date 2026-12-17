@@ -14,6 +14,9 @@ import sys
 
 
 def main():
+    # Échanges en UTF-8 quelle que soit la langue de Windows
+    sys.stdin.reconfigure(encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8')
     model_dir = sys.argv[1]
     threads = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     try:
