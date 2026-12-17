@@ -1,0 +1,66 @@
+name: Définitions hors ligne (Wiktionnaires des six langues)
+
+# Lancé à la main : pour chaque édition du Wiktionnaire (en, fr, es, it, de, pt), tout ce qu'elle dit des mots des six
+# langues (paquets wk-<édition>-<langue>.wkp), publié dans la version « wikt-v1 ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [en, fr, es, it, de, pt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install orjson
+      - name: Listes de fréquence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - name: Paquets de l'édition ${{ matrix.edition }}
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.edition }}" = en ]; then
+            curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_wikt_pack.py freq out en=-
+          else
+            c=${{ matrix.edition }}
+            curl -sSfL --retry 3 "https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz" -o ed.jsonl.gz
+            python tools/export_wikt_pack.py freq out $c=ed.jsonl.gz
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wikt-${{ matrix.edition }}
+          path: out/*.wkp
+          retention-days: 3
+
+  publish:
+    needs: export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+          merge-multiple: true
+      - name: Version wikt-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la arts
+          cat > arts/SOURCES-WIKT.txt <<'T'
+          Définitions hors ligne de Sous-titres interactifs (CC BY-SA 4.0).
+          Source : Wiktionnaires anglais, français, espagnol, italien, allemand et portugais (Wiktionary), contributeurs du Wiktionnaire, CC BY-SA 4.0, extraits par wiktextract (T. Ylonen, LREC 2022) et publiés par kaikki.org.
+          Modifications : mots des listes de fréquence et expressions faites de ces mots ; 40 sens et 3 exemples au plus par article ; textes très longs raccourcis.
+          T
+          gh release delete wikt-v1 -y --cleanup-tag || true
+          gh release create wikt-v1 -t "Définitions hors ligne (Wiktionnaires)" -n "Paquets wk-<édition>-<langue>.wkp : tout ce que chaque Wiktionnaire dit des mots des six langues. CC BY-SA 4.0." arts/*
