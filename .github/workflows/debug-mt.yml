@@ -4,16 +4,12 @@ on:
 jobs:
   debug:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        ct2: ['ctranslate2', 'ctranslate2==4.4.0', 'ctranslate2==3.24.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: pip install -q "${{ matrix.ct2 }}" sentencepiece
+          python-version: '3.12'
+      - run: pip install -q ctranslate2 sentencepiece transformers protobuf
       - name: Notre conversion (version mt-v1)
         env:
           GH_TOKEN: ${{ github.token }}
