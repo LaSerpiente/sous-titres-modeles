@@ -1,4 +1,4 @@
-name: Débogage MADLAD (vocabulaire)
+name: Débogage MADLAD
 on:
   workflow_dispatch:
 jobs:
@@ -9,8 +9,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q ctranslate2 sentencepiece
-      - name: Module depuis la version mt-v1
+      - run: pip install -q ctranslate2 sentencepiece huggingface_hub
+      - name: Notre conversion (version mt-v1)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -18,5 +18,11 @@ jobs:
           gh release download mt-v1 -p 'madlad-3b__*'
           for f in madlad-3b__*; do mv "$f" "${f#madlad-3b__}"; done
           cat model.bin.000 model.bin.001 > model.bin && rm model.bin.0*
-          ls -la
-      - run: python tools/mt_runtime/debug_vocab.py m
+          cd .. && python tools/mt_runtime/debug_vocab.py m
+          rm -rf m
+      - name: Conversion de Nextcloud (Nextcloud-AI/madlad400-3b-mt-ct2-int8)
+        run: |
+          python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Nextcloud-AI/madlad400-3b-mt-ct2-int8', local_dir='n'))"
+          ls -la n
+          python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('google/madlad400-3b-mt', 'spiece.model', local_dir='g'))"
+          python tools/mt_runtime/debug_vocab.py n g/spiece.model
