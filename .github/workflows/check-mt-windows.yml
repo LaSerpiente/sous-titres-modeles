@@ -1,0 +1,33 @@
+name: Moteur de traduction sous Windows (pythonw, tubes)
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Moteur et module anglais → français depuis la version mt-v1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mt-v1 -p 'mt-runtime-win64.zip' -p 'opus-en-fr__*'
+          New-Item -ItemType Directory -Force rt, model | Out-Null
+          tar -xf mt-runtime-win64.zip -C rt
+          Get-ChildItem opus-en-fr__* | ForEach-Object { Move-Item $_.FullName ("model\" + ($_.Name -replace '^opus-en-fr__','')) }
+          Get-ChildItem rt | Select-Object -First 12
+      - name: pythonw avec des tubes, comme le lecteur
+        shell: pwsh
+        run: |
+          @'
+          import json, subprocess, sys
+          for exe in ('rt\\pythonw.exe', 'rt\\python.exe'):
+              p = subprocess.Popen([exe, 'rt\\mt_server.py', 'model', '2'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, creationflags=0x08000000)
+              p.stdin.write((json.dumps({'id': 1, 'text': 'Wake us up when the storm is over', 'src': 'en', 'tgt': 'fr'}, ensure_ascii=False) + '\n').encode('utf-8'))
+              p.stdin.flush()
+              print(exe, p.stdout.readline().decode('utf-8'), p.stdout.readline().decode('utf-8'))
+              p.stdin.close()
+              p.wait(30)
+          '@ | Out-File -Encoding utf8 t.py
+          python t.py
