@@ -1,0 +1,22 @@
+name: Débogage MADLAD (vocabulaire)
+on:
+  workflow_dispatch:
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q ctranslate2 sentencepiece
+      - name: Module depuis la version mt-v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir m && cd m
+          gh release download mt-v1 -p 'madlad-3b__*'
+          for f in madlad-3b__*; do mv "$f" "${f#madlad-3b__}"; done
+          cat model.bin.000 model.bin.001 > model.bin && rm model.bin.0*
+          ls -la
+      - run: python tools/mt_runtime/debug_vocab.py m
