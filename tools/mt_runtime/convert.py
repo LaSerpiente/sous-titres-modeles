@@ -26,7 +26,7 @@ torch.load = _patched
 OPUS = {
     'en-fr': ['opus-mt-tc-big-en-fr'], 'fr-en': ['opus-mt-tc-big-fr-en'],
     'en-es': ['opus-mt-tc-big-en-es', 'opus-mt-en-es'], 'es-en': ['opus-mt-tc-big-es-en', 'opus-mt-es-en'],
-    'en-it': ['opus-mt-tc-big-en-it', 'opus-mt-en-it'], 'it-en': ['opus-mt-tc-big-it-en', 'opus-mt-it-en'],
+    'en-it': ['opus-mt-tc-big-en-it', 'opus-mt-en-it'], 'it-en': ['opus-mt-it-en'],
     'en-pt': ['opus-mt-tc-big-en-pt'], 'pt-en': ['opus-mt-tc-big-pt-en', 'opus-mt-ROMANCE-en'],
     'en-de': ['opus-mt-en-de', 'opus-mt-tc-big-gmw-gmw'], 'de-en': ['opus-mt-de-en', 'opus-mt-tc-big-gmw-gmw'],
     'de-fr': ['opus-mt-de-fr'], 'fr-de': ['opus-mt-fr-de'],

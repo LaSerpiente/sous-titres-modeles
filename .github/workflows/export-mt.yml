@@ -4,6 +4,13 @@ name: Modules de traduction hors ligne (CTranslate2)
 # inventées, plus le moteur pour Windows (Python embarqué, CTranslate2, SentencePiece), publiés dans « mt-v1 ».
 on:
   workflow_dispatch:
+    inputs:
+      matrix:
+        description: Modules à convertir (JSON)
+        default: '[{"id":"opus-en-fr","src":"en","tgt":"fr"},{"id":"opus-fr-en","src":"fr","tgt":"en"},{"id":"opus-en-es","src":"en","tgt":"es"},{"id":"opus-es-en","src":"es","tgt":"en"},{"id":"opus-en-it","src":"en","tgt":"it"},{"id":"opus-it-en","src":"it","tgt":"en"},{"id":"opus-en-pt","src":"en","tgt":"pt"},{"id":"opus-pt-en","src":"pt","tgt":"en"},{"id":"opus-en-de","src":"en","tgt":"de"},{"id":"opus-de-en","src":"de","tgt":"en"},{"id":"opus-de-fr","src":"de","tgt":"fr"},{"id":"opus-fr-de","src":"fr","tgt":"de"},{"id":"opus-de-es","src":"de","tgt":"es"},{"id":"opus-es-de","src":"es","tgt":"de"},{"id":"opus-de-it","src":"de","tgt":"it"},{"id":"opus-it-de","src":"it","tgt":"de"},{"id":"opus-de-pt","src":"de","tgt":"pt"},{"id":"opus-pt-de","src":"pt","tgt":"de"},{"id":"opus-romance","src":"es","tgt":"fr"},{"id":"madlad-3b","src":"en","tgt":"fr"}]'
+      replace:
+        description: Refaire toute la version mt-v1 (sinon, fichiers ajoutés ou remplacés)
+        default: 'false'
 
 permissions:
   contents: write
@@ -15,27 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {id: opus-en-fr, src: en, tgt: fr}
-          - {id: opus-fr-en, src: fr, tgt: en}
-          - {id: opus-en-es, src: en, tgt: es}
-          - {id: opus-es-en, src: es, tgt: en}
-          - {id: opus-en-it, src: en, tgt: it}
-          - {id: opus-it-en, src: it, tgt: en}
-          - {id: opus-en-pt, src: en, tgt: pt}
-          - {id: opus-pt-en, src: pt, tgt: en}
-          - {id: opus-en-de, src: en, tgt: de}
-          - {id: opus-de-en, src: de, tgt: en}
-          - {id: opus-de-fr, src: de, tgt: fr}
-          - {id: opus-fr-de, src: fr, tgt: de}
-          - {id: opus-de-es, src: de, tgt: es}
-          - {id: opus-es-de, src: es, tgt: de}
-          - {id: opus-de-it, src: de, tgt: it}
-          - {id: opus-it-de, src: it, tgt: de}
-          - {id: opus-de-pt, src: de, tgt: pt}
-          - {id: opus-pt-de, src: pt, tgt: de}
-          - {id: opus-romance, src: es, tgt: fr}
-          - {id: madlad-3b, src: en, tgt: fr}
+        include: ${{ fromJSON(inputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - name: Place disque
@@ -102,7 +89,7 @@ jobs:
 
   windows-check:
     needs: [runtime, convert]
-    if: always()
+    if: always() && contains(inputs.matrix, 'opus-en-fr')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -149,8 +136,14 @@ jobs:
               m[f] = os.path.getsize(os.path.join('arts', f))
           json.dump(m, open('arts/manifest.json', 'w'), indent=1)
           P
-          gh release delete mt-v1 -y --cleanup-tag || true
-          gh release create mt-v1 -t "Modules de traduction hors ligne" -n "OPUS-MT (université d'Helsinki, CC BY 4.0) et MADLAD-400 3B (Google, Apache 2.0) convertis en CTranslate2 int8 ; moteur Windows : Python embarqué, CTranslate2 (MIT), SentencePiece (Apache 2.0)." arts/manifest.json
+          if [ "${{ inputs.replace }}" = "true" ]; then gh release delete mt-v1 -y --cleanup-tag || true; fi
+          if ! gh release view mt-v1 >/dev/null 2>&1; then
+            gh release create mt-v1 -t "Modules de traduction hors ligne" -n "OPUS-MT (université d'Helsinki, CC BY 4.0) et MADLAD-400 3B (Google, Apache 2.0) convertis en CTranslate2 int8 ; moteur Windows : Python embarqué, CTranslate2 (MIT), SentencePiece (Apache 2.0)."
+          fi
+          # Liste de tous les fichiers de la version (anciens et nouveaux)
+          gh release download mt-v1 -p manifest.json -O old-manifest.json || echo '{}' > old-manifest.json
+          python3 -c "import json; m = json.load(open('old-manifest.json')); m.update(json.load(open('arts/manifest.json'))); json.dump(m, open('arts/manifest.json', 'w'), indent=1)"
+          gh release upload mt-v1 arts/manifest.json --clobber
           for f in arts/*; do
             [ "$(basename $f)" = manifest.json ] && continue
             gh release upload mt-v1 "$f" --clobber || gh release upload mt-v1 "$f" --clobber
