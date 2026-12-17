@@ -4,12 +4,16 @@ on:
 jobs:
   debug:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ct2: ['ctranslate2', 'ctranslate2==4.4.0', 'ctranslate2==3.24.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: pip install -q ctranslate2 sentencepiece huggingface_hub
+          python-version: '3.11'
+      - run: pip install -q "${{ matrix.ct2 }}" sentencepiece
       - name: Notre conversion (version mt-v1)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -19,10 +23,3 @@ jobs:
           for f in madlad-3b__*; do mv "$f" "${f#madlad-3b__}"; done
           cat model.bin.000 model.bin.001 > model.bin && rm model.bin.0*
           cd .. && python tools/mt_runtime/debug_vocab.py m
-          rm -rf m
-      - name: Conversion de Nextcloud (Nextcloud-AI/madlad400-3b-mt-ct2-int8)
-        run: |
-          python -c "from huggingface_hub import snapshot_download; print(snapshot_download('Nextcloud-AI/madlad400-3b-mt-ct2-int8', local_dir='n'))"
-          ls -la n
-          python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('google/madlad400-3b-mt', 'spiece.model', local_dir='g'))"
-          python tools/mt_runtime/debug_vocab.py n g/spiece.model
