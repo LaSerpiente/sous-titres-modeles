@@ -1,0 +1,807 @@
+{
+ "medecine": {
+  "title": "Pack médecine",
+  "files": {
+   "en": {
+    "name": "pack-medecine-en.tsv.gz",
+    "terms": 119879,
+    "bytes": 5274415
+   },
+   "fr": {
+    "name": "pack-medecine-fr.tsv.gz",
+    "terms": 91023,
+    "bytes": 2822602
+   },
+   "es": {
+    "name": "pack-medecine-es.tsv.gz",
+    "terms": 45387,
+    "bytes": 1844323
+   },
+   "it": {
+    "name": "pack-medecine-it.tsv.gz",
+    "terms": 24022,
+    "bytes": 1277716
+   },
+   "de": {
+    "name": "pack-medecine-de.tsv.gz",
+    "terms": 26441,
+    "bytes": 1401181
+   },
+   "pt": {
+    "name": "pack-medecine-pt.tsv.gz",
+    "terms": 23884,
+    "bytes": 1247240
+   }
+  }
+ },
+ "meca-auto": {
+  "title": "Pack mécanique automobile",
+  "files": {
+   "en": {
+    "name": "pack-meca-auto-en.tsv.gz",
+    "terms": 10009,
+    "bytes": 276234
+   },
+   "fr": {
+    "name": "pack-meca-auto-fr.tsv.gz",
+    "terms": 12014,
+    "bytes": 329194
+   },
+   "es": {
+    "name": "pack-meca-auto-es.tsv.gz",
+    "terms": 2360,
+    "bytes": 119037
+   },
+   "it": {
+    "name": "pack-meca-auto-it.tsv.gz",
+    "terms": 1131,
+    "bytes": 71214
+   },
+   "de": {
+    "name": "pack-meca-auto-de.tsv.gz",
+    "terms": 1317,
+    "bytes": 82937
+   },
+   "pt": {
+    "name": "pack-meca-auto-pt.tsv.gz",
+    "terms": 1386,
+    "bytes": 83185
+   }
+  }
+ },
+ "meca-pl": {
+  "title": "Pack mécanique poids lourds",
+  "files": {
+   "en": {
+    "name": "pack-meca-pl-en.tsv.gz",
+    "terms": 3591,
+    "bytes": 106499
+   },
+   "fr": {
+    "name": "pack-meca-pl-fr.tsv.gz",
+    "terms": 4157,
+    "bytes": 119610
+   },
+   "es": {
+    "name": "pack-meca-pl-es.tsv.gz",
+    "terms": 1279,
+    "bytes": 58587
+   },
+   "it": {
+    "name": "pack-meca-pl-it.tsv.gz",
+    "terms": 482,
+    "bytes": 31066
+   },
+   "de": {
+    "name": "pack-meca-pl-de.tsv.gz",
+    "terms": 495,
+    "bytes": 31466
+   },
+   "pt": {
+    "name": "pack-meca-pl-pt.tsv.gz",
+    "terms": 665,
+    "bytes": 38048
+   }
+  }
+ },
+ "carrosserie": {
+  "title": "Pack carrosserie",
+  "files": {
+   "en": {
+    "name": "pack-carrosserie-en.tsv.gz",
+    "terms": 4327,
+    "bytes": 114468
+   },
+   "fr": {
+    "name": "pack-carrosserie-fr.tsv.gz",
+    "terms": 5295,
+    "bytes": 136513
+   },
+   "es": {
+    "name": "pack-carrosserie-es.tsv.gz",
+    "terms": 916,
+    "bytes": 45021
+   },
+   "it": {
+    "name": "pack-carrosserie-it.tsv.gz",
+    "terms": 374,
+    "bytes": 24614
+   },
+   "de": {
+    "name": "pack-carrosserie-de.tsv.gz",
+    "terms": 535,
+    "bytes": 31074
+   },
+   "pt": {
+    "name": "pack-carrosserie-pt.tsv.gz",
+    "terms": 489,
+    "bytes": 29298
+   }
+  }
+ },
+ "ingenierie": {
+  "title": "Pack ingénierie et industrie",
+  "files": {
+   "en": {
+    "name": "pack-ingenierie-en.tsv.gz",
+    "terms": 157526,
+    "bytes": 5616746
+   },
+   "fr": {
+    "name": "pack-ingenierie-fr.tsv.gz",
+    "terms": 181590,
+    "bytes": 6513942
+   },
+   "es": {
+    "name": "pack-ingenierie-es.tsv.gz",
+    "terms": 64759,
+    "bytes": 3743178
+   },
+   "it": {
+    "name": "pack-ingenierie-it.tsv.gz",
+    "terms": 43216,
+    "bytes": 2849111
+   },
+   "de": {
+    "name": "pack-ingenierie-de.tsv.gz",
+    "terms": 55499,
+    "bytes": 3639002
+   },
+   "pt": {
+    "name": "pack-ingenierie-pt.tsv.gz",
+    "terms": 50867,
+    "bytes": 3182718
+   }
+  }
+ },
+ "agriculture": {
+  "title": "Pack agriculture",
+  "files": {
+   "en": {
+    "name": "pack-agriculture-en.tsv.gz",
+    "terms": 36492,
+    "bytes": 1385973
+   },
+   "fr": {
+    "name": "pack-agriculture-fr.tsv.gz",
+    "terms": 45598,
+    "bytes": 1775345
+   },
+   "es": {
+    "name": "pack-agriculture-es.tsv.gz",
+    "terms": 20889,
+    "bytes": 1213139
+   },
+   "it": {
+    "name": "pack-agriculture-it.tsv.gz",
+    "terms": 13971,
+    "bytes": 943721
+   },
+   "de": {
+    "name": "pack-agriculture-de.tsv.gz",
+    "terms": 16566,
+    "bytes": 1097126
+   },
+   "pt": {
+    "name": "pack-agriculture-pt.tsv.gz",
+    "terms": 15011,
+    "bytes": 980861
+   }
+  }
+ },
+ "informatique": {
+  "title": "Pack informatique",
+  "files": {
+   "en": {
+    "name": "pack-informatique-en.tsv.gz",
+    "terms": 94014,
+    "bytes": 2780361
+   },
+   "fr": {
+    "name": "pack-informatique-fr.tsv.gz",
+    "terms": 108707,
+    "bytes": 3364009
+   },
+   "es": {
+    "name": "pack-informatique-es.tsv.gz",
+    "terms": 40130,
+    "bytes": 2052067
+   },
+   "it": {
+    "name": "pack-informatique-it.tsv.gz",
+    "terms": 21813,
+    "bytes": 1395544
+   },
+   "de": {
+    "name": "pack-informatique-de.tsv.gz",
+    "terms": 25806,
+    "bytes": 1644670
+   },
+   "pt": {
+    "name": "pack-informatique-pt.tsv.gz",
+    "terms": 23084,
+    "bytes": 1443535
+   }
+  }
+ },
+ "droit": {
+  "title": "Pack droit",
+  "files": {
+   "en": {
+    "name": "pack-droit-en.tsv.gz",
+    "terms": 49004,
+    "bytes": 1462962
+   },
+   "fr": {
+    "name": "pack-droit-fr.tsv.gz",
+    "terms": 58851,
+    "bytes": 1777420
+   },
+   "es": {
+    "name": "pack-droit-es.tsv.gz",
+    "terms": 14822,
+    "bytes": 871970
+   },
+   "it": {
+    "name": "pack-droit-it.tsv.gz",
+    "terms": 8727,
+    "bytes": 618092
+   },
+   "de": {
+    "name": "pack-droit-de.tsv.gz",
+    "terms": 10494,
+    "bytes": 716256
+   },
+   "pt": {
+    "name": "pack-droit-pt.tsv.gz",
+    "terms": 9201,
+    "bytes": 637755
+   }
+  }
+ },
+ "economie": {
+  "title": "Pack économie et finance",
+  "files": {
+   "en": {
+    "name": "pack-economie-en.tsv.gz",
+    "terms": 114677,
+    "bytes": 3563494
+   },
+   "fr": {
+    "name": "pack-economie-fr.tsv.gz",
+    "terms": 133574,
+    "bytes": 4122038
+   },
+   "es": {
+    "name": "pack-economie-es.tsv.gz",
+    "terms": 40517,
+    "bytes": 2172913
+   },
+   "it": {
+    "name": "pack-economie-it.tsv.gz",
+    "terms": 22818,
+    "bytes": 1513964
+   },
+   "de": {
+    "name": "pack-economie-de.tsv.gz",
+    "terms": 24995,
+    "bytes": 1681930
+   },
+   "pt": {
+    "name": "pack-economie-pt.tsv.gz",
+    "terms": 25491,
+    "bytes": 1584977
+   }
+  }
+ },
+ "sciences": {
+  "title": "Pack sciences",
+  "files": {
+   "en": {
+    "name": "pack-sciences-en.tsv.gz",
+    "terms": 148096,
+    "bytes": 4326975
+   },
+   "fr": {
+    "name": "pack-sciences-fr.tsv.gz",
+    "terms": 168138,
+    "bytes": 4939108
+   },
+   "es": {
+    "name": "pack-sciences-es.tsv.gz",
+    "terms": 65684,
+    "bytes": 2872857
+   },
+   "it": {
+    "name": "pack-sciences-it.tsv.gz",
+    "terms": 32423,
+    "bytes": 1945827
+   },
+   "de": {
+    "name": "pack-sciences-de.tsv.gz",
+    "terms": 39395,
+    "bytes": 2331569
+   },
+   "pt": {
+    "name": "pack-sciences-pt.tsv.gz",
+    "terms": 34931,
+    "bytes": 2016115
+   }
+  }
+ },
+ "faune-flore": {
+  "title": "Pack faune et flore",
+  "files": {
+   "en": {
+    "name": "pack-faune-flore-en.tsv.gz",
+    "terms": 52411,
+    "bytes": 1125881
+   },
+   "fr": {
+    "name": "pack-faune-flore-fr.tsv.gz",
+    "terms": 50468,
+    "bytes": 1158968
+   },
+   "es": {
+    "name": "pack-faune-flore-es.tsv.gz",
+    "terms": 8855,
+    "bytes": 406568
+   },
+   "it": {
+    "name": "pack-faune-flore-it.tsv.gz",
+    "terms": 4730,
+    "bytes": 274909
+   },
+   "de": {
+    "name": "pack-faune-flore-de.tsv.gz",
+    "terms": 5815,
+    "bytes": 336927
+   },
+   "pt": {
+    "name": "pack-faune-flore-pt.tsv.gz",
+    "terms": 4816,
+    "bytes": 262973
+   }
+  }
+ },
+ "aero": {
+  "title": "Pack aéronautique et espace",
+  "files": {
+   "en": {
+    "name": "pack-aero-en.tsv.gz",
+    "terms": 51646,
+    "bytes": 1321346
+   },
+   "fr": {
+    "name": "pack-aero-fr.tsv.gz",
+    "terms": 57832,
+    "bytes": 1528207
+   },
+   "es": {
+    "name": "pack-aero-es.tsv.gz",
+    "terms": 10757,
+    "bytes": 575008
+   },
+   "it": {
+    "name": "pack-aero-it.tsv.gz",
+    "terms": 5944,
+    "bytes": 392780
+   },
+   "de": {
+    "name": "pack-aero-de.tsv.gz",
+    "terms": 6704,
+    "bytes": 449324
+   },
+   "pt": {
+    "name": "pack-aero-pt.tsv.gz",
+    "terms": 6551,
+    "bytes": 417663
+   }
+  }
+ },
+ "maritime": {
+  "title": "Pack maritime et nautique",
+  "files": {
+   "en": {
+    "name": "pack-maritime-en.tsv.gz",
+    "terms": 30855,
+    "bytes": 827955
+   },
+   "fr": {
+    "name": "pack-maritime-fr.tsv.gz",
+    "terms": 35937,
+    "bytes": 959052
+   },
+   "es": {
+    "name": "pack-maritime-es.tsv.gz",
+    "terms": 7412,
+    "bytes": 367345
+   },
+   "it": {
+    "name": "pack-maritime-it.tsv.gz",
+    "terms": 2823,
+    "bytes": 190612
+   },
+   "de": {
+    "name": "pack-maritime-de.tsv.gz",
+    "terms": 3560,
+    "bytes": 231957
+   },
+   "pt": {
+    "name": "pack-maritime-pt.tsv.gz",
+    "terms": 3123,
+    "bytes": 204602
+   }
+  }
+ },
+ "militaire": {
+  "title": "Pack militaire",
+  "files": {
+   "en": {
+    "name": "pack-militaire-en.tsv.gz",
+    "terms": 37113,
+    "bytes": 882617
+   },
+   "fr": {
+    "name": "pack-militaire-fr.tsv.gz",
+    "terms": 41904,
+    "bytes": 980481
+   },
+   "es": {
+    "name": "pack-militaire-es.tsv.gz",
+    "terms": 4887,
+    "bytes": 242188
+   },
+   "it": {
+    "name": "pack-militaire-it.tsv.gz",
+    "terms": 1986,
+    "bytes": 134333
+   },
+   "de": {
+    "name": "pack-militaire-de.tsv.gz",
+    "terms": 2640,
+    "bytes": 163398
+   },
+   "pt": {
+    "name": "pack-militaire-pt.tsv.gz",
+    "terms": 2159,
+    "bytes": 140988
+   }
+  }
+ },
+ "arts": {
+  "title": "Pack arts et patrimoine",
+  "files": {
+   "en": {
+    "name": "pack-arts-en.tsv.gz",
+    "terms": 28975,
+    "bytes": 653601
+   },
+   "fr": {
+    "name": "pack-arts-fr.tsv.gz",
+    "terms": 36707,
+    "bytes": 821680
+   },
+   "es": {
+    "name": "pack-arts-es.tsv.gz",
+    "terms": 4214,
+    "bytes": 207158
+   },
+   "it": {
+    "name": "pack-arts-it.tsv.gz",
+    "terms": 1553,
+    "bytes": 97888
+   },
+   "de": {
+    "name": "pack-arts-de.tsv.gz",
+    "terms": 2156,
+    "bytes": 127057
+   },
+   "pt": {
+    "name": "pack-arts-pt.tsv.gz",
+    "terms": 1929,
+    "bytes": 117575
+   }
+  }
+ },
+ "sports": {
+  "title": "Pack sports et loisirs",
+  "files": {
+   "en": {
+    "name": "pack-sports-en.tsv.gz",
+    "terms": 63525,
+    "bytes": 2046543
+   },
+   "fr": {
+    "name": "pack-sports-fr.tsv.gz",
+    "terms": 77719,
+    "bytes": 2623197
+   },
+   "es": {
+    "name": "pack-sports-es.tsv.gz",
+    "terms": 25101,
+    "bytes": 1448865
+   },
+   "it": {
+    "name": "pack-sports-it.tsv.gz",
+    "terms": 15117,
+    "bytes": 1039378
+   },
+   "de": {
+    "name": "pack-sports-de.tsv.gz",
+    "terms": 18434,
+    "bytes": 1243166
+   },
+   "pt": {
+    "name": "pack-sports-pt.tsv.gz",
+    "terms": 16118,
+    "bytes": 1078070
+   }
+  }
+ },
+ "environnement": {
+  "title": "Pack environnement",
+  "files": {
+   "en": {
+    "name": "pack-environnement-en.tsv.gz",
+    "terms": 29224,
+    "bytes": 1026735
+   },
+   "fr": {
+    "name": "pack-environnement-fr.tsv.gz",
+    "terms": 35978,
+    "bytes": 1274969
+   },
+   "es": {
+    "name": "pack-environnement-es.tsv.gz",
+    "terms": 16378,
+    "bytes": 852525
+   },
+   "it": {
+    "name": "pack-environnement-it.tsv.gz",
+    "terms": 9032,
+    "bytes": 586959
+   },
+   "de": {
+    "name": "pack-environnement-de.tsv.gz",
+    "terms": 10344,
+    "bytes": 657988
+   },
+   "pt": {
+    "name": "pack-environnement-pt.tsv.gz",
+    "terms": 11545,
+    "bytes": 657002
+   }
+  }
+ },
+ "textile": {
+  "title": "Pack textile et mode",
+  "files": {
+   "en": {
+    "name": "pack-textile-en.tsv.gz",
+    "terms": 15074,
+    "bytes": 346728
+   },
+   "fr": {
+    "name": "pack-textile-fr.tsv.gz",
+    "terms": 17086,
+    "bytes": 395402
+   },
+   "es": {
+    "name": "pack-textile-es.tsv.gz",
+    "terms": 2123,
+    "bytes": 108657
+   },
+   "it": {
+    "name": "pack-textile-it.tsv.gz",
+    "terms": 941,
+    "bytes": 57229
+   },
+   "de": {
+    "name": "pack-textile-de.tsv.gz",
+    "terms": 1727,
+    "bytes": 93527
+   },
+   "pt": {
+    "name": "pack-textile-pt.tsv.gz",
+    "terms": 1586,
+    "bytes": 87049
+   }
+  }
+ },
+ "audiovisuel": {
+  "title": "Pack audiovisuel et photo",
+  "files": {
+   "en": {
+    "name": "pack-audiovisuel-en.tsv.gz",
+    "terms": 17905,
+    "bytes": 440754
+   },
+   "fr": {
+    "name": "pack-audiovisuel-fr.tsv.gz",
+    "terms": 21773,
+    "bytes": 528247
+   },
+   "es": {
+    "name": "pack-audiovisuel-es.tsv.gz",
+    "terms": 3390,
+    "bytes": 171895
+   },
+   "it": {
+    "name": "pack-audiovisuel-it.tsv.gz",
+    "terms": 1631,
+    "bytes": 98839
+   },
+   "de": {
+    "name": "pack-audiovisuel-de.tsv.gz",
+    "terms": 2064,
+    "bytes": 122721
+   },
+   "pt": {
+    "name": "pack-audiovisuel-pt.tsv.gz",
+    "terms": 1791,
+    "bytes": 108679
+   }
+  }
+ },
+ "alimentation": {
+  "title": "Pack alimentation et restauration",
+  "files": {
+   "en": {
+    "name": "pack-alimentation-en.tsv.gz",
+    "terms": 17223,
+    "bytes": 468540
+   },
+   "fr": {
+    "name": "pack-alimentation-fr.tsv.gz",
+    "terms": 20792,
+    "bytes": 556441
+   },
+   "es": {
+    "name": "pack-alimentation-es.tsv.gz",
+    "terms": 6265,
+    "bytes": 272064
+   },
+   "it": {
+    "name": "pack-alimentation-it.tsv.gz",
+    "terms": 2286,
+    "bytes": 140574
+   },
+   "de": {
+    "name": "pack-alimentation-de.tsv.gz",
+    "terms": 2669,
+    "bytes": 162058
+   },
+   "pt": {
+    "name": "pack-alimentation-pt.tsv.gz",
+    "terms": 2937,
+    "bytes": 165713
+   }
+  }
+ },
+ "religion": {
+  "title": "Pack religion",
+  "files": {
+   "en": {
+    "name": "pack-religion-en.tsv.gz",
+    "terms": 1045,
+    "bytes": 24449
+   },
+   "fr": {
+    "name": "pack-religion-fr.tsv.gz",
+    "terms": 1281,
+    "bytes": 28137
+   },
+   "es": {
+    "name": "pack-religion-es.tsv.gz",
+    "terms": 223,
+    "bytes": 9495
+   },
+   "it": {
+    "name": "pack-religion-it.tsv.gz",
+    "terms": 113,
+    "bytes": 5921
+   },
+   "de": {
+    "name": "pack-religion-de.tsv.gz",
+    "terms": 155,
+    "bytes": 6982
+   },
+   "pt": {
+    "name": "pack-religion-pt.tsv.gz",
+    "terms": 120,
+    "bytes": 5625
+   }
+  }
+ },
+ "linguistique": {
+  "title": "Pack linguistique",
+  "files": {
+   "en": {
+    "name": "pack-linguistique-en.tsv.gz",
+    "terms": 23954,
+    "bytes": 573367
+   },
+   "fr": {
+    "name": "pack-linguistique-fr.tsv.gz",
+    "terms": 28897,
+    "bytes": 658915
+   },
+   "es": {
+    "name": "pack-linguistique-es.tsv.gz",
+    "terms": 2232,
+    "bytes": 101587
+   },
+   "it": {
+    "name": "pack-linguistique-it.tsv.gz",
+    "terms": 473,
+    "bytes": 30553
+   },
+   "de": {
+    "name": "pack-linguistique-de.tsv.gz",
+    "terms": 650,
+    "bytes": 36862
+   },
+   "pt": {
+    "name": "pack-linguistique-pt.tsv.gz",
+    "terms": 746,
+    "bytes": 40394
+   }
+  }
+ },
+ "education": {
+  "title": "Pack éducation",
+  "files": {
+   "en": {
+    "name": "pack-education-en.tsv.gz",
+    "terms": 11818,
+    "bytes": 303650
+   },
+   "fr": {
+    "name": "pack-education-fr.tsv.gz",
+    "terms": 13769,
+    "bytes": 338128
+   },
+   "es": {
+    "name": "pack-education-es.tsv.gz",
+    "terms": 2422,
+    "bytes": 113827
+   },
+   "it": {
+    "name": "pack-education-it.tsv.gz",
+    "terms": 1023,
+    "bytes": 65239
+   },
+   "de": {
+    "name": "pack-education-de.tsv.gz",
+    "terms": 1127,
+    "bytes": 72024
+   },
+   "pt": {
+    "name": "pack-education-pt.tsv.gz",
+    "terms": 972,
+    "bytes": 61255
+   }
+  }
+ }
+}
