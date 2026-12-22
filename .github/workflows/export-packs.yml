@@ -1,0 +1,27 @@
+name: Packs de lexique (vocabulaire spécialisé par domaine)
+
+# Lancé à la main : publie dans la version « packs-v1 » les packs de lexique construits par
+# tools/terminology/build_packs.py du logiciel (IATE : CC BY 4.0 ; TERMIUM Plus® : Licence du gouvernement ouvert –
+# Canada ; MeSH : NLM ; noms Wikidata : CC0), rangés dans la branche « packs-data ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: packs-data
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la packs | head -200
+          gh release view packs-v1 >/dev/null 2>&1 || gh release create packs-v1 --target main --title "Packs de lexique v1" \
+            --notes "Vocabulaire spécialisé (non courant) par domaine, dans les six langues : IATE (CC BY 4.0), TERMIUM Plus® (Licence du gouvernement ouvert – Canada), MeSH (U.S. National Library of Medicine), noms Wikidata (CC0)."
+          gh release upload packs-v1 packs/* --clobber
