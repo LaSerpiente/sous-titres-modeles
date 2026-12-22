@@ -1,0 +1,24 @@
+name: Pack organismes, titres de postes et administration (TERMIUM Plus)
+
+# Lancé à la main : le module « Organismes, titres de postes, administration » (termino-v1) au format des packs de
+# lexique, une langue des termes par fichier, publié dans la version « packs-v1 ».
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction
+        run: python3 tools/export_admin_pack.py out
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release upload packs-v1 out/* --clobber
