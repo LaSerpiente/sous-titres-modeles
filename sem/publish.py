@@ -40,9 +40,22 @@ M=[ # autres langues et tournures
 ("Come on!","Allez !",1),("Yes","Oui",1),("Yes","Non",0),("Good night","Bonne nuit",1),("Good night","Bonjour",0),
 ("The clutch is worn out and must be replaced","L'embrayage est usé et doit être remplacé",1),("The clutch is worn out and must be replaced","L'embrayage est neuf",0),
 ]
-for f in ['onnx/model_quantized.onnx','onnx/model_uint8.onnx','onnx/model_q4.onnx','onnx/model_q4f16.onnx']:
-    p=hf_hub_download(R,f);sz=os.path.getsize(p)/1e6
-    if sz>420: print('trop gros',f,sz);continue
+import onnx
+from onnx import numpy_helper as nh,helper as oh,TensorProto as TP
+from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+def build(bits,block,out):
+    m=onnx.load(hf_hub_download(R,'onnx/model.onnx'))
+    # Matrice des mots : un octet par valeur, une échelle par mot
+    g=m.graph;ini={i.name:i for i in g.initializer};big=max(ini.values(),key=lambda i:np.prod(i.dims));W=nh.to_array(big)
+    uses=[n for n in g.node if big.name in n.input];print(big.name,W.shape,[(n.op_type,list(n.input)) for n in uses]);assert len(uses)==1 and uses[0].op_type=='Gather'
+    sc=(np.abs(W).max(1,keepdims=True)/127).astype(np.float32);sc[sc==0]=1;q=np.clip(np.round(W/sc),-127,127).astype(np.int8)
+    n=uses[0];i=list(g.node).index(n);y=n.output[0];g.initializer.remove(big);g.node.remove(n)
+    g.initializer.extend([nh.from_array(q,'emb_q'),nh.from_array(sc,'emb_s')])
+    for k,x in enumerate([oh.make_node('Gather',['emb_q',n.input[1]],['e1'],axis=0),oh.make_node('Cast',['e1'],['e2'],to=TP.FLOAT),oh.make_node('Gather',['emb_s',n.input[1]],['e3'],axis=0),oh.make_node('Mul',['e2','e3'],[y])]):g.node.insert(i+k,x)
+    z=MatMulNBitsQuantizer(m,bits=bits,block_size=block,is_symmetric=True,accuracy_level=4);z.process();z.model.save_model_to_file(out,False);return out
+res={}
+for f in ['nb8','nb4']:
+    p=build(int(f[2]),32,f+'.onnx');sz=os.path.getsize(p)/1e6
     o=ort.SessionOptions();o.intra_op_num_threads=4
     try:s=ort.InferenceSession(p,o)
     except Exception as x:print('ERREUR',f,repr(x)[:150]);continue
@@ -55,10 +68,10 @@ for f in ['onnx/model_quantized.onnx','onnx/model_uint8.onnx','onnx/model_q4.onn
     for nm,fn in (('min',min),('moy',lambda x,y:(x+y)/2)):
         v=np.array([fn(a,b) for a,b,_ in sc]);g=np.array([z for *_,z in sc]);print(f,round(sz),'Mo',round(dt),'ms',nm,{th:round(float(((v>=th)==g).mean()),3) for th in (.3,.4,.5,.6,.7)},names,[o.name for o in s.get_outputs()],flush=True)
     for (a,b,g),(x,y,_) in zip(P+M,sc):
-        if (min(x,y)>=.5)!=g: print('   ',g,round(x,2),round(y,2),a,'|',b)
+        if (min(x,y)>=.5)!=g or abs(min(x,y)-.5)<.15: print('   ',g,round(x,2),round(y,2),a,'|',b)
     for l,el,ans,g in L:print('  L',g,round(ent(l,ans),2),round(ent(ans,l),2),[round(ent(ans,e),2) for e in el],l,'|',ans)
 if len(sys.argv)>1:
-    d='out';os.makedirs(d,exist_ok=True);shutil.copy(hf_hub_download(R,sys.argv[1]),d+'/nli.onnx')
+    d='out';os.makedirs(d,exist_ok=True);shutil.copy(sys.argv[1],d+'/nli.onnx')
     v=J['model']['vocab'];open(d+'/nli.vocab','w',encoding='utf-8',newline='\n').write('\n'.join(p.replace('\n','\\n')+'\t'+repr(s) for p,s in v)+'\n')
     T=[x for a,b,_ in P+M for x in (a,b)]+["  L’été : 12 h 30 — ça va ?  ","№ ½ … ﬁn","ÇA ALORS !!!"];T=list(dict.fromkeys(T))
     json.dump([[t,tok.encode(t,add_special_tokens=False).ids] for t in T],open(d+'/tokens.json','w'),ensure_ascii=False)
