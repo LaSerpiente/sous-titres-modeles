@@ -7,7 +7,7 @@ from tokenizers import Tokenizer
 R='Xenova/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7'
 fs=list_repo_files(R);print(fs)
 cfg=json.load(open(hf_hub_download(R,'config.json')));print(cfg.get('id2label'))
-tj=hf_hub_download(R,'tokenizer.json');tok=Tokenizer.from_file(tj);tok.no_truncation();tok.no_padding()
+tj=hf_hub_download(R,'tokenizer.json');tok=Tokenizer.from_file(tj);pass
 J=json.load(open(tj));print({k:J[k] for k in ('normalizer','pre_tokenizer','post_processor')}.__repr__()[:1500]);print(J['model']['type'],len(J['model']['vocab']),J['model'].get('unk_id'),J['model']['vocab'][:6],[a for a in J['added_tokens']])
 E=[int(k) for k,v in cfg['id2label'].items() if v.lower().startswith('entail')][0]
 L=[ # Listen Up! : (répliques, éléments choisis, réponse, juste ?)
@@ -40,7 +40,7 @@ M=[ # autres langues et tournures
 ("Come on!","Allez !",1),("Yes","Oui",1),("Yes","Non",0),("Good night","Bonne nuit",1),("Good night","Bonjour",0),
 ("The clutch is worn out and must be replaced","L'embrayage est usé et doit être remplacé",1),("The clutch is worn out and must be replaced","L'embrayage est neuf",0),
 ]
-for f in [x for x in fs if x.endswith('.onnx')]:
+for f in ['onnx/model_quantized.onnx','onnx/model_uint8.onnx','onnx/model_q4.onnx','onnx/model_q4f16.onnx']:
     p=hf_hub_download(R,f);sz=os.path.getsize(p)/1e6
     if sz>420: print('trop gros',f,sz);continue
     o=ort.SessionOptions();o.intra_op_num_threads=4
