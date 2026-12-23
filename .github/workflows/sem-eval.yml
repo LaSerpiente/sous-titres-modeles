@@ -2,6 +2,8 @@ name: Essai compréhension
 on:
   push:
     branches: [sem-eval]
+permissions:
+  contents: write
 jobs:
   e:
     runs-on: ubuntu-latest
@@ -11,4 +13,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install -q onnx onnx-ir onnxruntime "tokenizers==0.21.4" "huggingface_hub<1" numpy
-      - run: python sem/publish.py
+      - run: python sem/publish.py nb8.onnx
+      - run: |
+          printf 'Compréhension des réponses : mDeBERTa-v3-base-xnli-multilingual-nli-2mil7 (Moritz Laurer, MIT), export ONNX de Xenova, réduit à 8 bits.\n' > notes.md
+          gh release create nli-v1 -t "Compréhension des réponses" -F notes.md --target main out/nli.onnx out/nli.vocab out/tokens.json || gh release upload nli-v1 --clobber out/nli.onnx out/nli.vocab out/tokens.json
+          python -c "import json;print('TOK',json.dumps(json.load(open('out/tokens.json')),ensure_ascii=False))"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -54,7 +54,7 @@ def build(bits,block,out):
     for k,x in enumerate([oh.make_node('Gather',['emb_q',n.input[1]],['e1'],axis=0),oh.make_node('Cast',['e1'],['e2'],to=TP.FLOAT),oh.make_node('Gather',['emb_s',n.input[1]],['e3'],axis=0),oh.make_node('Mul',['e2','e3'],[y])]):g.node.insert(i+k,x)
     z=MatMulNBitsQuantizer(m,bits=bits,block_size=block,is_symmetric=True,accuracy_level=4);z.process();z.model.save_model_to_file(out,False);return out
 res={}
-for f in ['nb8','nb4']:
+for f in ['nb8']:
     p=build(int(f[2]),32,f+'.onnx');sz=os.path.getsize(p)/1e6
     o=ort.SessionOptions();o.intra_op_num_threads=4
     try:s=ort.InferenceSession(p,o)
