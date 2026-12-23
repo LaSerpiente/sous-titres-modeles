@@ -1,0 +1,33 @@
+name: Prononciations des mots fréquents
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipa-export]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - run: |
+          mkdir -p natives; args=""
+          for c in fr es it de pt; do
+            curl -sSfL --retry 3 "https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz" -o "natives/$c.jsonl.gz" && args="$args $c=natives/$c.jsonl.gz" || echo "pas de $c"
+          done
+          set -o pipefail
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_ipa.py freq out $args
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ipa-v1 >/dev/null 2>&1 || gh release create ipa-v1 --title "Prononciations v1" --notes "Prononciations (API) des mots fréquents, Wiktionnaires (kaikki.org), CC BY-SA 4.0."
+          gh release upload ipa-v1 out/* --clobber
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          mkdir -p ipa; cp out/* ipa/; git add ipa; git commit -qm "Prononciations [skip ci]" ; git push
