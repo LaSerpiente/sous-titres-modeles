@@ -92,10 +92,12 @@ for name, path, chars in (
     open(os.path.join(OUT, f'OFL-{name}.txt'), 'wb').write(get(path.split('/')[0] + '/OFL.txt'))
 # Arabe et hébreu : les formes de présentation (lettres liées) comprises, dont se sert l'écriture des PDF
 AR = [*range(0x600, 0x700), *range(0x750, 0x780), *range(0xFB50, 0xFE00), *range(0xFE70, 0xFF00)]
+TH = [*range(0xE01, 0xE5C)]
 HE = [*range(0x590, 0x600), *range(0xFB1D, 0xFB50)]
 for name, path, chars in (
     ('NotoSansArabic', 'notosansarabic/NotoSansArabic[wdth,wght].ttf', AR),
     ('NotoSansHebrew', 'notosanshebrew/NotoSansHebrew[wdth,wght].ttf', HE),
+    ('NotoSansThai', 'notosansthai/NotoSansThai[wdth,wght].ttf', TH),
 ):
     f = static(get(path), name, 400)
     have = set(f.getBestCmap())
