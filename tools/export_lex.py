@@ -31,7 +31,7 @@ try:
 except ImportError:  # pragma: no cover
     loads = json.loads
 
-LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
+LANGS = os.environ.get('LANGUES', 'en es it de pt fr').split()
 WORDNETS = {
     'en': 'oewn:2024',
     'es': 'omw-es:1.4',
@@ -39,7 +39,11 @@ WORDNETS = {
     'pt': 'omw-pt:1.4',
     'de': 'odenet:1.4',
     # Pas de wordnet pour le français : WOLF est sous CeCILL-C, qu'on ne mélange pas au fichier CC BY-SA
+    # Packs de langues (Open Multilingual Wordnet, licences ouvertes)
+    'nl': 'omw-nl:1.4', 'pl': 'omw-pl:1.4', 'sv': 'omw-sv:1.4', 'ro': 'omw-ro:1.4', 'ca': 'omw-ca:1.4', 'el': 'omw-el:1.4',
+    'he': 'omw-he:1.4', 'ar': 'omw-arb:1.4', 'th': 'omw-th:1.4', 'ja': 'omw-ja:1.4', 'zh': 'omw-cmn:1.4',
 }
+WORDNETS = {k: v for k, v in WORDNETS.items() if k in LANGS}
 ENGLISH = 'oewn:2024'
 
 # Natures : n nom, p nom propre, v verbe, a adjectif, r adverbe, o pronom, d déterminant, t article,
@@ -95,7 +99,7 @@ FIELD_ROOTS = [
 ]
 # Articles donnés dans les listes de formes (noms allemands, « der Kosovo ») : jamais une forme d'un autre mot
 NOT_FORMS = {'der', 'die', 'das', 'des', 'dem', 'den', 'ein', 'eine', 'einer', 'eines', 'einem', 'einen', 'the', 'a', 'an'}
-CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
+CODES_RE = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
 SKIP_FORM_TAGS = {'table-tags', 'inflection-template', 'class', 'romanization', 'auxiliary', 'error-unknown-tag'}
 LANG_RE = re.compile(rb'"lang_code":\s*"([a-z]{2,3})"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
@@ -273,7 +277,7 @@ def field_roots(en):
 
 
 def read_wordnets(langs):
-    for p in WORDNETS.values():
+    for p in {ENGLISH, *WORDNETS.values()}:
         wn.download(p, progress_handler=None)
     en = wn.Wordnet(ENGLISH)
     roots = field_roots(en)

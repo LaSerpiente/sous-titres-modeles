@@ -32,13 +32,13 @@ try:
 except ImportError:  # pragma: no cover
     loads = json.loads
 
-LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
+LANGS = os.environ.get('LANGUES', 'en es it de pt fr').split()
 MAX_SENSES = 40
 MAX_EX = 3
 MAX_GLOSS = 600
 MAX_EXAMPLE = 300
 BLOCK = 48 * 1024
-CODES = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
+CODES = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
 TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,5}}$")
 

@@ -29,7 +29,7 @@ try:
 except ImportError:  # pragma: no cover
     loads = json.loads
 
-LANGS = ['en', 'es', 'it', 'de', 'pt', 'fr']
+LANGS = os.environ.get('LANGUES', 'en es it de pt fr').split()
 TOP = int(os.environ.get('DICO_TOP', '30000'))
 # Sens gardés : la nature la plus fournie, puis chacune des autres (assez pour choisir le bon contexte)
 MAX_SENSES = 10
@@ -70,7 +70,7 @@ LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard'
 # Notes d'usage plutôt que définitions
 USAGE = re.compile(r'^(As an? (intransitive|transitive|ergative|reflexive|auxiliary)\b|Used (other than|to form|in the)\b|'
                    r'Often (followed|with|used)\b|Followed by\b|With\b)', re.I)
-CODES_RE = re.compile(rb'"lang_code":\s*"(en|es|it|de|pt|fr)"')
+CODES_RE = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
 SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
 # Expressions de 2 à 4 mots (« look like », « au fond », « give up ») : chaque mot parmi les plus fréquents
 TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"

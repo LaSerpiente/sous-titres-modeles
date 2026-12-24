@@ -19,8 +19,14 @@ import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download
 
 REPO = 'cluesurf/leipzig-frequency'
-LANGS = {'en': ['eng'], 'es': ['spa'], 'it': ['ita'], 'de': ['deu'], 'pt': ['por', 'por-br', 'por-pt'], 'fr': ['fra']}
-WORD = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
+TOUTES = {'en': ['eng'], 'es': ['spa'], 'it': ['ita'], 'de': ['deu'], 'pt': ['por', 'por-br', 'por-pt'], 'fr': ['fra'],
+         'nl': ['nld'], 'sv': ['swe'], 'ru': ['rus'], 'uk': ['ukr'], 'ca': ['cat'], 'el': ['ell'], 'pl': ['pol'], 'ro': ['ron'],
+         'cs': ['ces'], 'ar': ['ara'], 'he': ['heb'], 'fa': ['fas', 'pes'], 'zh': ['zho', 'cmn'], 'ja': ['jpn'], 'ko': ['kor'],
+         'th': ['tha'], 'tr': ['tur']}
+LANGS = {k: v for k, v in TOUTES.items() if k in os.environ.get('LANGUES', 'en es it de pt fr').split()}
+# Lettres, et signes de voyelles (arabe, hébreu, thaï)
+L_ = r"(?:[^\W\d_]|[\u0591-\u05C7\u064B-\u065F\u0670\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+"
+WORD = re.compile(rf"^{L_}(?:['’-]{L_})*$")
 NAME = re.compile(r'^(?P<src>[a-z-]+?)-(?P<year>\d{4})-(?P<size>\d+[KM])$')
 
 
@@ -87,7 +93,10 @@ def main():
         corpora = pick(api, dirs)
         print(f'{lang} : {corpora}')
         if not corpora:
-            raise SystemExit(f'aucun corpus pour {lang}')
+            if lang in ('en', 'es', 'it', 'de', 'pt', 'fr'):
+                raise SystemExit(f'aucun corpus pour {lang}')
+            print(f'aucun corpus pour {lang}')
+            continue
         tables = [load(api, c) for c in corpora]
         words = set().union(*tables)
         mean = {w: sum(t.get(w, 0.0) for t in tables) / len(tables) for w in words}

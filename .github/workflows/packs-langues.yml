@@ -1,0 +1,83 @@
+name: Packs de langues
+on:
+  workflow_dispatch:
+    inputs:
+      langues:
+        description: Codes des langues
+        default: 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'
+permissions:
+  contents: write
+env:
+  LANGUES: ${{ inputs.langues }}
+jobs:
+  freq:
+    runs-on: ubuntu-latest
+    outputs:
+      langues: ${{ steps.l.outputs.l }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q huggingface_hub pyarrow
+      - run: python tools/export_freq.py freq
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+      - id: l
+        run: echo "l=$(for x in $LANGUES; do [ -f freq/freq-$x.txt.gz ] && echo $x; done | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with: {name: pl-freq, path: freq, retention-days: 2}
+  tri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson
+      - run: |
+          set -o pipefail
+          e=${{ matrix.ed }}
+          if [ $e = en ]; then u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; else u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; fi
+          curl -sSfL --retry 3 $u | gzip -dc | python tools/tri_langues.py $e tri
+          find tri -size -30c -delete; ls -la tri
+      - uses: actions/upload-artifact@v4
+        with: {name: 'pl-tri-${{ matrix.ed }}', path: tri, retention-days: 2}
+  pack:
+    needs: [freq, tri]
+    if: ${{ !cancelled() && needs.freq.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        l: ${{ fromJson(needs.freq.outputs.langues) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wn
+      - uses: actions/download-artifact@v4
+        with: {name: pl-freq, path: freq}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'pl-tri-*', path: tout, merge-multiple: true}
+      - run: mkdir tri; mv tout/*-${{ matrix.l }}.jsonl.gz tri/; rm -rf tout; ls -la tri
+      - run: python tools/pack_langue.py ${{ matrix.l }} tri freq out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'pl-pack-${{ matrix.l }}', path: out, retention-days: 2}
+  publier:
+    needs: pack
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'pl-pack-*', path: out, merge-multiple: true}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release view langues-v1 >/dev/null 2>&1 || gh release create langues-v1 --title "Packs de langues v1" --notes "Dictionnaires, lexiques, prononciations et listes de fréquence des langues ajoutées au logiciel (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), wordnets ouverts (Open Multilingual Wordnet), Leipzig Corpora Collection (CC BY 4.0). Sources détaillées : SOURCES-*."
+          gh release upload langues-v1 out/* --clobber
+          cd out; for f in *; do echo "TAILLE $f $(stat -c %s "$f")"; done
