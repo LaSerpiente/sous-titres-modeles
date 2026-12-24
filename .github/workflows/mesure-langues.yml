@@ -1,0 +1,17 @@
+name: Mesure des langues possibles
+on:
+  workflow_dispatch:
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson
+      - run: |
+          set -o pipefail
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz -o fr.gz
+          python tools/mesure_langues.py fr.json fr=fr.gz
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/mesure_langues.py en.json en=-
