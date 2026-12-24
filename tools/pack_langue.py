@@ -3,7 +3,7 @@
 Usage : python pack_langue.py <langue> <dossier trié> <dossier freq> <sortie>
 Sorties : freq-L.txt.gz, dico-L.json.gz (définitions, traductions, synonymes, antonymes), lex-L.json.gz (formes, natures, champs),
 ipa-L.tsv.gz, vers-L.json.gz (traductions des six langues de base vers L), wk-<édition>-L.wkp (articles complets)."""
-import gzip, json, os, shutil, subprocess, sys
+import gzip, json, os, re, shutil, subprocess, sys
 from collections import defaultdict
 
 L, src, freq, out = sys.argv[1:5]
@@ -71,6 +71,29 @@ def piped(script, *a, env):
 piped('tools/export_dico.py', freq, 'tmp/dico', *args, env=env)
 with gzip.open(f'tmp/dico/dico-{L}.json.gz', 'rt', encoding='utf-8') as fh:
     d = json.load(fh)
+# Passerelle par l'anglais : un mot traduit en anglais seulement reçoit les traductions du mot anglais (« dom » : house, donc
+# « maison »), sens par sens et dans la même nature
+with gzip.open(f'{freq}/dico-en.json.gz', 'rt', encoding='utf-8') as fh:
+    en = json.load(fh)['tr']
+ponts = {}
+for t in BASE[1:]:
+    cur, n = d['tr'].setdefault(t, {}), 0
+    for w, l in d['tr'].get('en', {}).items():
+        if w in cur:
+            continue
+        got = []
+        for x in l[:4]:
+            for part in re.split(r'[,;(]', x[1])[:2]:
+                k = re.sub(r'^(?:to|an?|the) ', '', norm(part.strip()))
+                for y in en.get(t, {}).get(k, []):
+                    if y[0] == x[0] and all(y[1] != z[1] for z in got):
+                        got.append([y[0], y[1]])
+                        break
+        if got:
+            cur[w] = got[:4]
+            n += 1
+    ponts[t] = n
+print('PASSERELLES', L, ponts, flush=True)
 # Pas de définition dans la langue du mot : celle qui existe, en anglais ou en français (« autre » : dans quelle langue)
 d['autre'] = {}
 for t in ('en', 'fr'):

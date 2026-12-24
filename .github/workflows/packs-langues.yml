@@ -21,7 +21,7 @@ jobs:
       - run: pip install -q huggingface_hub pyarrow
       - run: python tools/export_freq.py freq
       - env: {GH_TOKEN: '${{ github.token }}'}
-        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq
+        run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq && gh release download dico-v1 -p dico-en.json.gz -D freq
       - id: l
         run: echo "l=$(for x in $LANGUES; do [ -f freq/freq-$x.txt.gz ] && echo $x; done | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
