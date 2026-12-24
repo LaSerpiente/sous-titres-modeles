@@ -1,0 +1,17 @@
+name: Essai MADLAD des langues des packs
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q ctranslate2 sentencepiece
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download mt-v1 -p 'madlad-3b__*' -D m; cd m
+          for f in madlad-3b__*; do mv "$f" "${f#madlad-3b__}"; done
+          cat model.bin.0* > model.bin; rm model.bin.0*; ls -la
+      - run: python tools/essai_madlad.py m
