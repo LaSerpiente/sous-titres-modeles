@@ -13,5 +13,5 @@ for a, x in S.items():
     for b in T.get(a, ['fr', 'en', 'ru', 'zh']):
         if a == b or f'<2{b}>' not in s:
             continue
-        r = t.translate_batch([sp.encode(f'<2{b}> ' + x, out_type=str)], beam_size=4, repetition_penalty=1.1, max_decoding_length=80)
+        r = t.translate_batch([['▁', f'<2{b}>'] + sp.encode(x, out_type=str) + ['</s>']], beam_size=2, repetition_penalty=1.05, max_decoding_length=80)
         print('MADLAD', a, b, '|', sp.decode(r[0].hypotheses[0]), flush=True)
