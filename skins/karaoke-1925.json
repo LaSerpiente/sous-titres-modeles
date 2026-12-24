@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "id": "karaoke-1925",
+ "name": "Karaoké 1925",
+ "dark": true,
+ "layout": "screen",
+ "font": "JosefinSans",
+ "titleFont": "Limelight",
+ "lyricFont": "Limelight",
+ "files": [
+  "JosefinSans-400.ttf",
+  "JosefinSans-600.ttf",
+  "JosefinSans-700.ttf",
+  "Limelight-400.ttf"
+ ],
+ "radius": 0,
+ "button": 0,
+ "ball": true,
+ "colors": {
+  "bg": "#1B1D20",
+  "onBg": "#F3F4F5",
+  "onBgSoft": "#B9BFC5",
+  "surface": "#24272B",
+  "field": "#33373C",
+  "text": "#F3F4F5",
+  "muted": "#B9BFC5",
+  "line": "#6C737A",
+  "primary": "#F3F4F5",
+  "onPrimary": "#1B1D20",
+  "accent": "#F3F4F5",
+  "onAccent": "#1B1D20"
+ },
+ "stage": {
+  "colors": [
+   "#0B0C0D",
+   "#0B0C0D"
+  ],
+  "text": "#F3F4F5",
+  "rest": "#9DA4AB",
+  "sung": "#FFFFFF",
+  "next": "#B9BFC5",
+  "videoSung": "#FFFFFF",
+  "art": "rideau",
+  "frame": true
+ }
+}

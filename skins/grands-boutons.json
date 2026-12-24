@@ -1,0 +1,73 @@
+{
+ "format": 1,
+ "id": "grands-boutons",
+ "name": "Grands boutons",
+ "dark": false,
+ "layout": "game",
+ "font": "Nunito",
+ "files": [
+  "Nunito-600.ttf",
+  "Nunito-800.ttf",
+  "Nunito-900.ttf"
+ ],
+ "radius": 30,
+ "button": 999,
+ "colors": {
+  "bg": "#3F33C9",
+  "onBg": "#FFFFFF",
+  "onBgSoft": "#DAD7FA",
+  "surface": "#FFFFFF",
+  "field": "#E9E7FB",
+  "text": "#1D1A3D",
+  "muted": "#58547C",
+  "line": "#C9C5F2",
+  "primary": "#3F33C9",
+  "onPrimary": "#FFFFFF",
+  "accent": "#FFCF33",
+  "onAccent": "#2B2100"
+ },
+ "panel": {
+  "dark": true,
+  "surface": "#2F25A3",
+  "field": "#40359F",
+  "text": "#FFFFFF",
+  "muted": "#D5D1F7",
+  "line": "#6A60D6",
+  "primary": "#FFCF33",
+  "onPrimary": "#2B2100"
+ },
+ "answers": [
+  [
+   "#FF7A59",
+   "#2D0B00",
+   "#C4502F"
+  ],
+  [
+   "#FFCF33",
+   "#2B2100",
+   "#C79A0C"
+  ],
+  [
+   "#5EE0B1",
+   "#00291B",
+   "#2FA87D"
+  ],
+  [
+   "#6FC3FF",
+   "#00223B",
+   "#3A8FCB"
+  ]
+ ],
+ "stage": {
+  "colors": [
+   "#FFFFFF",
+   "#FFFFFF"
+  ],
+  "text": "#1D1A3D",
+  "rest": "#1D1A3D",
+  "sung": "#3F33C9",
+  "next": "#58547C",
+  "videoSung": "#FFCF33",
+  "art": ""
+ }
+}

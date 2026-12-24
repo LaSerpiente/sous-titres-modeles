@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "mosaique-claire",
+ "name": "Mosaïque claire",
+ "dark": false,
+ "layout": "tiles",
+ "font": "HankenGrotesk",
+ "files": [
+  "HankenGrotesk-400.ttf",
+  "HankenGrotesk-600.ttf",
+  "HankenGrotesk-800.ttf"
+ ],
+ "radius": 24,
+ "button": 13,
+ "colors": {
+  "bg": "#E8EDF2",
+  "onBg": "#15202B",
+  "onBgSoft": "#546372",
+  "surface": "#FFFFFF",
+  "field": "#E8EDF2",
+  "text": "#15202B",
+  "muted": "#546372",
+  "line": "#C3CED8",
+  "primary": "#1C5FD6",
+  "onPrimary": "#FFFFFF",
+  "accent": "#FFC857",
+  "onAccent": "#2C1F00"
+ },
+ "stage": {
+  "colors": [
+   "#12304F",
+   "#12304F"
+  ],
+  "text": "#FFFFFF",
+  "rest": "#FFFFFF",
+  "sung": "#FFC857",
+  "next": "#C3D3E3",
+  "videoSung": "#FFC857",
+  "art": ""
+ }
+}
