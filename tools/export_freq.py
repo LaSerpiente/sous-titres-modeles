@@ -83,6 +83,40 @@ def load(api, path):
     return {w: n * 1e6 / total for w, n in counts.items()}
 
 
+def direct(code):
+    """Corpus absents du jeu de données : pris sur le site de Leipzig (fichier « -words.txt » : rang, mot, nombre)."""
+    import io
+    import tarfile
+    import urllib.request
+    out, names = [], []
+    for kind in ('news', 'newscrawl', 'web', 'web-public', 'wikipedia'):
+        for year in range(2024, 2010, -1):
+            for size in ('1M', '300K', '100K'):
+                name = f'{code}_{kind}_{year}_{size}'
+                try:
+                    with urllib.request.urlopen(f'https://downloads.wortschatz-leipzig.de/corpora/{name}.tar.gz', timeout=60) as r:
+                        t = tarfile.open(fileobj=io.BytesIO(r.read()))
+                except Exception:  # noqa: BLE001
+                    continue
+                counts = defaultdict(int)
+                for m in t.getmembers():
+                    if m.name.endswith('-words.txt'):
+                        for line in io.TextIOWrapper(t.extractfile(m), encoding='utf-8'):
+                            c = line.rstrip('\n').split('\t')
+                            if len(c) >= 3 and c[-1].isdigit() and len(c[1]) <= 30 and WORD.match(c[1]):
+                                counts[c[1].replace('’', "'").lower()] += int(c[-1])
+                total = sum(counts.values()) or 1
+                print('  site de Leipzig :', name, len(counts), 'mots', flush=True)
+                out.append({w: n * 1e6 / total for w, n in counts.items()})
+                names.append('leipzig/' + name)
+                break
+            if len(out) == 3:
+                return out, names
+        if out and kind != 'news':
+            return out, names
+    return out, names
+
+
 def main():
     out_dir = sys.argv[1]
     top = int(sys.argv[2]) if len(sys.argv) > 2 else 60000
@@ -92,12 +126,14 @@ def main():
     for lang, dirs in LANGS.items():
         corpora = pick(api, dirs)
         print(f'{lang} : {corpora}')
+        tables = [load(api, c) for c in corpora]
+        if not corpora and lang not in ('en', 'es', 'it', 'de', 'pt', 'fr'):
+            tables, corpora = direct(dirs[0])
         if not corpora:
             if lang in ('en', 'es', 'it', 'de', 'pt', 'fr'):
                 raise SystemExit(f'aucun corpus pour {lang}')
             print(f'aucun corpus pour {lang}')
             continue
-        tables = [load(api, c) for c in corpora]
         words = set().union(*tables)
         mean = {w: sum(t.get(w, 0.0) for t in tables) / len(tables) for w in words}
         # Un mot vu dans un seul corpus sur plusieurs est souvent un nom propre de l'actualité : on le garde, mais
