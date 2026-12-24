@@ -85,6 +85,20 @@ def load(api, path):
 
 def direct(lang):
     """Langues absentes du jeu de données : listes de wordfreq (R. Speer, données CC BY-SA 4.0)."""
+    if lang == 'th':
+        # PyThaiNLP (CC0) : fréquences du Thai National Corpus et du Thai Textbook Corpus, puis sa liste de mots
+        from pythainlp.corpus import thai_words, tnc, ttc
+        m = {}
+        for l in (tnc.word_freqs(), ttc.word_freqs()):
+            tot = sum(n for _, n in l) or 1
+            for w, n in l:
+                if len(w) <= 30 and WORD.match(w):
+                    m[w] = m.get(w, 0) + n * 5e5 / tot
+        for w in thai_words():
+            if len(w) <= 30 and WORD.match(w):
+                m.setdefault(w, 1e-6 / len(w))
+        print('  PyThaiNLP :', len(m), 'mots', flush=True)
+        return [m], ['x/PyThaiNLP words_th, tnc_freq, ttc_freq (CC0 1.0)']
     import wordfreq
     if lang not in wordfreq.available_languages('best'):
         return [], []

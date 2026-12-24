@@ -73,9 +73,9 @@ LATE_TAGS = {'obsolete', 'archaic', 'dated', 'rare', 'historical', 'nonstandard'
 USAGE = re.compile(r'^(As an? (intransitive|transitive|ergative|reflexive|auxiliary)\b|Used (other than|to form|in the)\b|'
                    r'Often (followed|with|used)\b|Followed by\b|With\b)', re.I)
 CODES_RE = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
-SINGLE = re.compile(r"^[^\W\d_]+(?:['’-][^\W\d_]+)*$")
+SINGLE = re.compile(r"^(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+)*$")
 # Expressions de 2 à 4 mots (« look like », « au fond », « give up ») : chaque mot parmi les plus fréquents
-TOKEN = r"[^\W\d_]+(?:['’-][^\W\d_]+)*"
+TOKEN = r"(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,6}}$")
 EXAMPLES = {
     'en': ['house', 'happy', 'run', 'heart', 'lonely', 'rule', 'look', 'look like', 'give up', 'way', 'day', 'hold',
@@ -187,7 +187,7 @@ def is_occupation(e, wl='en'):
     """Nom de métier : catégorie des métiers du Wiktionnaire, ou (en anglais) définition « Someone who makes or
     repairs… »."""
     word = (e.get('word') or '').strip()
-    if e.get('pos') != 'noun' or not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ '’-])*[^\W\d_]", word):
+    if e.get('pos') != 'noun' or not re.fullmatch(r"(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])(?:(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])|[ '’-])*(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])", word):
         return False
     if wl == 'en' and word != word.lower():
         return False
