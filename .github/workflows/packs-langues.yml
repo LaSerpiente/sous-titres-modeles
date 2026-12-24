@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install -q huggingface_hub pyarrow
+      - run: pip install -q huggingface_hub pyarrow wordfreq
       - run: python tools/export_freq.py freq
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq && gh release download dico-v1 -p dico-en.json.gz -D freq
