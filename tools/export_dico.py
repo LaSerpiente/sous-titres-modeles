@@ -23,6 +23,8 @@ import re
 import sys
 from collections import defaultdict
 
+from nettoie import nu
+
 try:
     import orjson
     loads = orjson.loads
@@ -88,7 +90,7 @@ EXAMPLES = {
 
 
 def norm(w):
-    return w.replace('’', "'").lower()
+    return nu(w).replace('’', "'").lower()
 
 
 ALL = {}
@@ -295,7 +297,7 @@ class Store:
         f = freqs.get(wl)
         if f is None:
             return False
-        word = (e.get('word') or '').strip()
+        word = nu((e.get('word') or '').strip())
         w = norm(word)
         # Noms de métiers (« watchmaker », « horloger », « Uhrmacher ») gardés même rares (lycées professionnels),
         # comme les traductions des métiers anglais (« horlogère ») et les métiers anglais lus dans un autre Wiktionnaire

@@ -25,6 +25,8 @@ from collections import Counter, defaultdict
 
 import wn
 
+from nettoie import nu
+
 try:
     import orjson
     loads = orjson.loads
@@ -114,7 +116,7 @@ EXAMPLES = {
 
 
 def norm(w):
-    return w.replace('’', "'").lower()
+    return nu(w).replace('’', "'").lower()
 
 
 def load_freq(d, lang):
@@ -181,7 +183,7 @@ def read_wiktionary(stream, langs):
         L = langs.get(lc)
         if L is None:
             continue
-        word = e.get('word') or ''
+        word = nu(e.get('word') or '')
         if not SINGLE.match(word):
             continue
         w = norm(word)
@@ -194,7 +196,7 @@ def read_wiktionary(stream, langs):
         for s_ in senses:
             for k in ('form_of', 'alt_of'):
                 for f in s_.get(k) or []:
-                    lw = f.get('word') if isinstance(f, dict) else None
+                    lw = nu(f.get('word')) if isinstance(f, dict) else None
                     if lw and SINGLE.match(lw):
                         lemmas.add(norm(lw))
             for c in s_.get('categories') or []:
@@ -225,7 +227,7 @@ def read_wiktionary(stream, langs):
         if not form_only and not proper:
             seen_forms = set()  # une forme répétée dans le tableau (plusieurs personnes) ne compte qu'une fois
             for f in e.get('forms') or []:
-                fw = f.get('form') or ''
+                fw = nu(f.get('form') or '')
                 tags = set(f.get('tags') or [])
                 if tags & SKIP_FORM_TAGS or not SINGLE.match(fw):
                     continue
@@ -249,7 +251,7 @@ def read_native(stream, lc, L):
             continue
         if e.get('lang_code') != lc:
             continue
-        word = e.get('word') or ''
+        word = nu(e.get('word') or '')
         p = POS.get(e.get('pos'))
         if not SINGLE.match(word) or p not in ('n', 'v', 'a', 'r') or word[0] != word[0].lower() and not (lc == 'de' and p == 'n'):
             continue

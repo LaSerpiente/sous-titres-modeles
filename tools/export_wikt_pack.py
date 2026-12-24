@@ -26,6 +26,8 @@ import sys
 import zlib
 from collections import defaultdict
 
+from nettoie import nu
+
 try:
     import orjson
     loads = orjson.loads
@@ -118,7 +120,7 @@ def main():
                 continue
             if e.get('lang_code') != wl:
                 continue
-            w = e.get('word') or ''
+            w = nu(e.get('word') or '')
             if not w or not wanted(w, words[wl]):
                 continue
             senses = []
@@ -128,7 +130,7 @@ def main():
                 if not g:
                     continue
                 fo = s.get('form_of') or s.get('alt_of') or []
-                base = (fo[0].get('word') or '') if fo and isinstance(fo[0], dict) else ''
+                base = nu(fo[0].get('word') or '') if fo and isinstance(fo[0], dict) else ''
                 if base:
                     forms += 1
                     lemmas[wl].add(norm(base))

@@ -6,6 +6,8 @@ ipa-L.tsv.gz, vers-L.json.gz (traductions des six langues de base vers L), wk-<Ã
 import gzip, json, os, re, shutil, subprocess, sys
 from collections import defaultdict
 
+from nettoie import nu
+
 L, src, freq, out = sys.argv[1:5]
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
 POS = {'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't', 'prep': 's', 'postp': 's', 'conj': 'c',
@@ -25,7 +27,7 @@ vers = {b: defaultdict(list) for b in BASE}
 
 
 def put(b, w, p, txt):
-    w = norm(w or '')
+    w, txt = norm(w or ''), nu(txt)
     toks = w.split(' ')
     if not w or not p or len(toks) > 4 or not all(t in words[b] for t in toks):
         return
