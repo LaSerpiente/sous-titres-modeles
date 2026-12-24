@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "studio-nuit",
+ "name": "Studio nuit",
+ "dark": true,
+ "layout": "rail",
+ "font": "Sora",
+ "files": [
+  "Sora-400.ttf",
+  "Sora-600.ttf",
+  "Sora-800.ttf"
+ ],
+ "radius": 20,
+ "button": 12,
+ "colors": {
+  "bg": "#0E1116",
+  "onBg": "#EEF2F6",
+  "onBgSoft": "#A3AFBD",
+  "surface": "#151A21",
+  "field": "#26303B",
+  "text": "#EEF2F6",
+  "muted": "#A3AFBD",
+  "line": "#3A4552",
+  "primary": "#7CE0D3",
+  "onPrimary": "#06231F",
+  "accent": "#7CE0D3",
+  "onAccent": "#06231F"
+ },
+ "stage": {
+  "colors": [
+   "#0A1220",
+   "#05070A"
+  ],
+  "text": "#EEF2F6",
+  "rest": "#EEF2F6",
+  "sung": "#7CE0D3",
+  "next": "#C6D0DB",
+  "videoSung": "#7CE0D3",
+  "art": "port"
+ }
+}

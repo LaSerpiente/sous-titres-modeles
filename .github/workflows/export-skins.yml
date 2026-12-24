@@ -1,0 +1,26 @@
+name: Skins et polices
+on:
+  workflow_dispatch:
+  push:
+    branches: [skins-export]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q fonttools brotli
+      - run: python tools/export_fonts.py out
+      - name: Fichiers des skins
+        run: python -c "import json,glob; [json.load(open(f,encoding='utf-8')) for f in glob.glob('skins/*.json')]"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view skins-v1 >/dev/null 2>&1 || gh release create skins-v1 --title "Skins v1" --notes "Skins du logiciel (couleurs, disposition) et leurs polices (Google Fonts, SIL Open Font License 1.1)."
+          gh release upload skins-v1 skins/*.json out/Sora-* out/Nunito-* out/HankenGrotesk-* out/JosefinSans-* out/Limelight-* out/OFL-Sora.txt out/OFL-Nunito.txt out/OFL-HankenGrotesk.txt out/OFL-JosefinSans.txt out/OFL-Limelight.txt --clobber
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          mkdir -p polices-pdf; cp out/NotoSans* out/OFL-NotoSans* polices-pdf/; git add polices-pdf; git commit -qm "Polices des fiches PDF [skip ci]" || true; git push
