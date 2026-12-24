@@ -90,4 +90,17 @@ for name, path, chars in (
     cut(f, chars, False)
     save(f, f'{name}-Regular.ttf')
     open(os.path.join(OUT, f'OFL-{name}.txt'), 'wb').write(get(path.split('/')[0] + '/OFL.txt'))
+# Arabe et hébreu : les formes de présentation (lettres liées) comprises, dont se sert l'écriture des PDF
+AR = [*range(0x600, 0x700), *range(0x750, 0x780), *range(0xFB50, 0xFE00), *range(0xFE70, 0xFF00)]
+HE = [*range(0x590, 0x600), *range(0xFB1D, 0xFB50)]
+for name, path, chars in (
+    ('NotoSansArabic', 'notosansarabic/NotoSansArabic[wdth,wght].ttf', AR),
+    ('NotoSansHebrew', 'notosanshebrew/NotoSansHebrew[wdth,wght].ttf', HE),
+):
+    f = static(get(path), name, 400)
+    have = set(f.getBestCmap())
+    print(name, len(have & set(chars)), 'formes B :', len(have & set(range(0xFE70, 0xFEFD))))
+    cut(f, [0x20, 0x200C, 0x200D, 0x200E, 0x200F, *chars], False)
+    save(f, f'{name}-Regular.ttf')
+    open(os.path.join(OUT, f'OFL-{name}.txt'), 'wb').write(get(path.split('/')[0] + '/OFL.txt'))
 open(os.path.join(OUT, 'OFL-NotoSans.txt'), 'wb').write(get('notosans/OFL.txt'))
