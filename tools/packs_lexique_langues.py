@@ -33,14 +33,14 @@ def loose(t):
 
 
 def clean(l, w):
-    w = re.sub(r'\s*[(（][^)）]*[)）]', '', w.replace('\t', ' ').replace('|', '/').replace('_', ' ')).strip(' .,;:')
+    w = re.sub(r'\s*[(（][^)）]*[)）]', '', w.replace('\t', ' ').replace('|', '/').replace('_', ' ')).strip(' .,;:«»“”„"')
     if l in ('ar', 'he', 'fa'):
         w = ''.join(c for c in unicodedata.normalize('NFC', w) if not unicodedata.category(c) == 'Mn')
     if l == 'zh':
         w = T2S(w.split('/')[0].strip())
     if l in ('ru', 'uk'):
         w = w.replace('\u0301', '')
-    if not w or len(w) > 60 or len(w.split()) > 6 or re.search(r'\d', w):
+    if not w or len(w) > 60 or len(w.split()) > 6 or re.search(r'[\d\\()\[\]<>=%]', w) or not w[0].isalpha():
         return ''
     # Écriture attendue
     rng = {'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff',
@@ -107,9 +107,8 @@ def rows(langs):
     rx = re.compile(r"\((?:\d+),(\d+),'(" + '|'.join(langs) + r")wiki','((?:[^'\\]|\\.)*)'\)")
     with gzip.open(sites, 'rt', encoding='utf-8', errors='replace') as fh:
         for line in fh:
-            if line.startswith('INSERT'):
-                for m in rx.finditer(line):
-                    yield m.group(1), m.group(2), re.sub(r'\\(.)', r'\1', m.group(3))
+            for m in rx.finditer(line):
+                yield m.group(1), m.group(2), re.sub(r'\\(.)', r'\1', m.group(3))
 
 
 items = {}
@@ -161,7 +160,8 @@ with gzip.open(wikt, 'rb') as fh:
                 ps = [key(re.sub(r'^(?:an?|the|to) ', '', re.sub(r'\s*\([^)]*\)', '', p).strip())) for p in re.split(r'[,;]', g)]
                 if len(ps) <= 3:
                     for p in ps:
-                        if len(p) > 4 and p in terms:
+                        # Un mot seul peut avoir un autre sens que celui du pack : seulement quand il est toute la définition
+                        if p in terms and (' ' in p or (len(ps) == 1 and len(p) > 7)):
                             add('wikt-def', p, l, w)
 for (s, l), n in sorted(count.items()):
     print('SOURCE', s, l, n)
