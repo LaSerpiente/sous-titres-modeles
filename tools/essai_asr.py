@@ -42,5 +42,5 @@ for name, make in M.items():
         t0 = time.time(); s = r.create_stream(); s.accept_waveform(sr, a); r.decode_stream(s); el += time.time() - t0; dur += len(a) / sr
         ref, hyp = norm(row[2]), norm(s.result.text)
         err += dist(ref, hyp); tot += len(ref)
-        if k < 2: print('  ', name, '| REF', row[2], '| LU', s.result.text, '|', list(s.result.tokens)[:8], list(s.result.timestamps)[:8], flush=True)
+        if k < 2: print('  ', name, '| REF', row[2], '| LU', s.result.text, *([list(s.result.tokens)[:8], list(s.result.timestamps)[:8]] if name == 'sensevoice' else []), flush=True)
     print(f'RESULTAT {L} {name} CER {100*err/tot:.1f} % ({len(rows)} extraits) vitesse {dur/el:.1f}x', flush=True)
