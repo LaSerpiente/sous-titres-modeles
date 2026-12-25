@@ -5,10 +5,13 @@ Point de départ : les termes anglais des packs publiés, avec leurs domaines et
 vient de trois sources, et n'est gardé que si la source donne aussi, pour une langue de base, la même traduction que le pack (un
 homonyme anglais n'y passe donc pas) :
   - IATE (Union européenne ; état de 2016) : nl sv pl ro cs el ;
-  - Wikidata (CC0), titres d'un même sujet : toutes ;
+  - Wikidata (CC0), titres d'un même sujet : toutes ; le sujet se trouve aussi par les autres noms de l'article (redirections de Wikipédia) ;
+  - EuroVoc (Office des publications de l'UE, réutilisation libre) : nl sv pl ro cs el ;
+  - AGROVOC (FAO, CC BY 4.0) : ar ru zh seulement, les autres langues appartiennent à leurs auteurs ;
+  - JMdict (EDRDG, CC BY-SA 4.0) : ja ;
   - Wiktionnaire anglais (CC BY-SA, kaikki.org) : tables de traduction, et mots dont la définition est ce terme.
 
-Usage : python packs_lexique_langues.py <packs> <iate.parquet> <wb_items_per_site.sql.gz> <raw-wiktextract.jsonl.gz> <sortie>"""
+Usage : python packs_lexique_langues.py <packs> <iate.parquet> <wb_items_per_site.sql.gz> <raw-wiktextract.jsonl.gz> <sortie> [<dossier des ajouts>]"""
 import collections, glob, gzip, json, os, re, sys, unicodedata
 import orjson
 import opencc
@@ -17,6 +20,7 @@ import pyarrow.parquet as pq
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
 NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
 packs, iate, sites, wikt, out = sys.argv[1:6]
+plus = sys.argv[6] if len(sys.argv) > 6 else ''
 os.makedirs(out, exist_ok=True)
 T2S = opencc.OpenCC('t2s').convert
 
@@ -111,23 +115,116 @@ def rows(langs):
                 yield m.group(1), m.group(2), re.sub(r'\\(.)', r'\1', m.group(3))
 
 
+def unq(t):
+    return re.sub(r'\\(.)', r'\1', t).replace('_', ' ')
+
+
+def redirects(l, keep):
+    """Les autres noms des articles de Wikipédia en [l] que [keep] retient : article -> {nom retenu}. Un renvoi vers une section d'un article
+    est un autre sujet : écarté."""
+    names, rx = {}, re.compile(r"\((\d+),0,'((?:[^'\\]|\\.)*)',1,")
+    with gzip.open(f'{plus}/{l}-page.sql.gz', 'rt', encoding='utf-8', errors='replace') as fh:
+        for line in fh:
+            for m in rx.finditer(line):
+                n = keep(unq(m.group(2)))
+                if n:
+                    names[int(m.group(1))] = n
+    to, rx = collections.defaultdict(set), re.compile(r"\((\d+),0,'((?:[^'\\]|\\.)*)',(?:NULL|''),(?:NULL|'')\)")
+    with gzip.open(f'{plus}/{l}-redirect.sql.gz', 'rt', encoding='utf-8', errors='replace') as fh:
+        for line in fh:
+            for m in rx.finditer(line):
+                n = names.get(int(m.group(1)))
+                if n:
+                    to[unq(m.group(2))].add(n)
+    print('REDIRECTIONS', l, len(names), len(to), flush=True)
+    return to
+
+
+bare = lambda t: re.sub(r'\s*\([^)]*\)$', '', t)
+also = {}
+if plus:
+    keyed = lambda t: (lambda k: k if k in terms else '')(key(bare(t)))
+    also['en'] = redirects('en', keyed)
+    for l in BASE[1:]:
+        want_l = {x for v in LOOSE.values() for (a, x) in v if a == l}
+        also[l] = redirects(l, lambda t: (lambda x: x if x in want_l else '')(loose(t)))
 items = {}
 for q, _, t in rows(['en']):
-    k = key(re.sub(r'\s*\([^)]*\)$', '', t.replace('_', ' ')))
-    if k in terms:
-        items[q] = k
+    t = t.replace('_', ' ')
+    ks = {k for k in [key(bare(t))] if k in terms} | (also['en'].get(t, set()) if also else set())
+    if ks:
+        items[q] = ks
 print('SUJETS', len(items), flush=True)
 got = collections.defaultdict(dict)
 for q, l, t in rows(BASE[1:] + NEW):
     if q in items:
-        got[q][l] = t
+        got[q][l] = t.replace('_', ' ')
 for q, c in got.items():
-    k = items[q]
-    if {(l, loose(c[l])) for l in BASE[1:] if l in c} & LOOSE[k]:
-        for l in NEW:
-            if l in c:
-                add('wikidata', k, l, c[l], low=True)
-del got, items
+    names = {(l, loose(c[l])) for l in BASE[1:] if l in c}
+    for l in BASE[1:]:
+        if also and l in c:
+            names |= {(l, x) for x in also[l].get(c[l], ())}
+    for k in items[q]:
+        if names & LOOSE[k]:
+            for l in NEW:
+                if l in c:
+                    add('wikidata', k, l, c[l], low=True)
+del got, items, also
+
+
+# --- Thésaurus : un sujet, ses noms dans chaque langue
+def themes(src, concepts, langs, bases):
+    for c in concepts.values():
+        ks = {key(e) for e in c.get('en', ())} & terms.keys()
+        here = {(l, loose(t)) for l in bases for t in c.get(l, ())}
+        for k in ks:
+            if here & LOOSE[k]:
+                for l in langs:
+                    for t in c.get(l, ())[:3]:
+                        add(src, k, l, t, low=True)
+
+
+if plus:
+    import csv, glob as g2, xml.etree.ElementTree as ET
+    ev = collections.defaultdict(lambda: collections.defaultdict(list))
+    for f in g2.glob(f'{plus}/eurovoc-*.csv'):
+        l = f[-6:-4]
+        for r in list(csv.reader(open(f, encoding='utf-8')))[1:]:
+            ev[r[0]][l].append(r[1])
+    themes('eurovoc', ev, ['nl', 'sv', 'pl', 'ro', 'cs', 'el'], BASE[1:])
+    print('EUROVOC', len(ev), flush=True)
+    ag, rx = collections.defaultdict(lambda: collections.defaultdict(list)), re.compile(r'<([^>]+)> <http://www\.w3\.org/2004/02/skos/core#(pref|alt)Label> "((?:[^"\\]|\\.)*)"@(en|fr|es|ar|ru|zh) ')
+    for line in open(f'{plus}/agrovoc.nt', encoding='utf-8'):
+        m = rx.match(line)
+        if m:
+            t = json.loads(f'"{m.group(3)}"') if '\\' in m.group(3) else m.group(3)
+            v = ag[m.group(1)][m.group(4)]
+            v.insert(0, t) if m.group(2) == 'pref' else v.append(t)
+    # La FAO n'a les droits que sur ses six langues : ni l'allemand, ni l'italien, ni le portugais ne servent, même à vérifier
+    themes('agrovoc', ag, ['ar', 'ru', 'zh'], ['fr', 'es'])
+    print('AGROVOC', len(ag), flush=True)
+    LG = {'eng': 'en', 'fre': 'fr', 'ger': 'de', 'spa': 'es'}
+    n = 0
+    for _, e in ET.iterparse(gzip.open(f'{plus}/JMdict.gz')):
+        if e.tag != 'entry':
+            continue
+        w = e.findtext('k_ele/keb') or e.findtext('r_ele/reb')
+        by = collections.defaultdict(list)
+        for s_ in e.iter('sense'):
+            field = s_.find('field') is not None
+            for x in s_.iter('gloss'):
+                l = LG.get(x.get('{http://www.w3.org/XML/1998/namespace}lang', 'eng'))
+                if l and x.text:
+                    by[l].append((re.sub(r'\s*\([^)]*\)', '', x.text).strip(), field))
+        here = {(l, loose(y)) for l in ('fr', 'de', 'es') for t, _ in by[l] for y in re.split(r'[;,]', t)}
+        for t, field in by['en']:
+            k = key(re.sub(r'^(?:an?|the|to) ', '', t))
+            # Un terme de plusieurs mots marqué d'un domaine technique ne prête pas à confusion
+            if k in terms and (here & LOOSE[k] or (field and ' ' in k)):
+                add('jmdict', k, 'ja', w)
+                n += 1
+        e.clear()
+    print('JMDICT', n, flush=True)
 
 # --- Wiktionnaire anglais
 RX = re.compile(rb'"lang_code":\s*"(' + '|'.join(['en', *NEW]).encode() + rb')"')
