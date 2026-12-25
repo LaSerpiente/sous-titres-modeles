@@ -8,11 +8,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {nom: '1.7B', repo: ggml-org/Qwen3-1.7B-GGUF, f: Q4_K_M}
-          - {nom: '4B', repo: Qwen/Qwen3-4B-GGUF, f: Q4_K_M}
           - {nom: '3.5 2B', repo: unsloth/Qwen3.5-2B-GGUF, f: Q4_K_M}
           - {nom: '3.5 4B', repo: unsloth/Qwen3.5-4B-GGUF, f: Q4_K_M}
-          - {nom: 'Ministral 3 3B', repo: mistralai/Ministral-3-3B-Instruct-2512-GGUF, f: Q4_K_M}
     steps:
       - uses: actions/checkout@v4
       - env: {GH_TOKEN: '${{ github.token }}'}

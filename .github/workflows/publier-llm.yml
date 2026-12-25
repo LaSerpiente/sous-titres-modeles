@@ -11,6 +11,27 @@ jobs:
           unzip -l llama-$TAG-bin-win-cpu-x64.zip
           curl -sSfL https://raw.githubusercontent.com/ggml-org/llama.cpp/$TAG/LICENSE -o LICENCE-llama.cpp.txt; head -5 LICENCE-llama.cpp.txt
           for m in Qwen/Qwen3.5-2B Qwen/Qwen3.5-4B unsloth/Qwen3.5-2B-GGUF unsloth/Qwen3.5-4B-GGUF; do echo "LICENCE $m $(curl -sSfL https://huggingface.co/api/models/$m | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('sha'), [t for t in d['tags'] if 'license' in t])")"; done
-          mv llama-$TAG-bin-win-cpu-x64.zip moteur-redaction.zip
+          # Lancé par le lecteur sans fenêtre de console : le sous-système du programme passe de « console » (3) à « graphique » (2)
+          mkdir z && cd z && unzip -q ../llama-$TAG-bin-win-cpu-x64.zip
+          python3 - <<'P'
+          import struct
+          b = bytearray(open('llama-server.exe','rb').read()); pe = struct.unpack_from('<I', b, 60)[0]; o = pe + 24 + 68
+          assert b[pe:pe+4] == b'PE\0\0' and struct.unpack_from('<H', b, o)[0] == 3
+          struct.pack_into('<H', b, o, 2); open('llama-server.exe','wb').write(b)
+          P
+          cp ../LICENCE-llama.cpp.txt .
+          zip -q -9 ../moteur-redaction.zip llama-server.exe *.dll LICENCE-llama.cpp.txt && cd .. && unzip -l moteur-redaction.zip | tail -1
           gh release view llm-v1 -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create llm-v1 -R $GITHUB_REPOSITORY --title "Rédaction des réponses v1" --notes "Moteur llama.cpp $TAG (MIT), version Windows sans carte graphique, tel que publié par ggml-org."
           gh release upload llm-v1 moteur-redaction.zip LICENCE-llama.cpp.txt -R $GITHUB_REPOSITORY --clobber; stat -c 'TAILLE %n %s' *
+  essai:
+    needs: publier
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: '1'}
+        run: |
+          curl -sSfLO https://github.com/$GITHUB_REPOSITORY/releases/download/llm-v1/moteur-redaction.zip
+          mkdir moteur; "$SYSTEMROOT/System32/tar.exe" -xf moteur-redaction.zip -C moteur; ls moteur | head -50
+          curl -sSfL -o m.gguf https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf
+          python tools/essai_moteur.py

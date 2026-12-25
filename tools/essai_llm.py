@@ -26,9 +26,14 @@ CAS = [
  ('fr', "De quoi parle le personnage ?", ["agua", "montaña"], ["El agua de la montaña es tan fría que nadie se baña en junio."]),
  ('en', "What does she want to do next year?", ["ouvrir", "librairie"], ["L'année prochaine, je veux ouvrir une petite librairie près du port."]),
 ]
-VF = ("""You write true/false statements for a listening exercise, in {lang} only.
-From the lines, write exactly 4 short statements about different facts: 2 true ones, reworded, and 2 false ones, where one detail contradicts the lines.
-Write about the people in the third person. One statement per line, each starting with "TRUE: " or "FALSE: ". Nothing else.""")
+TRUE_ = """You prepare a true/false listening exercise. Write in {lang} only, whatever the language of the lines.
+Write exactly {n} short statements that are TRUE according to the lines, about {n} different facts (who, where, when, how many, what happens), in your own words.
+Write about the people in the third person. One statement per line, numbered. Nothing else."""
+FALSE_ = """You get true statements in {lang}. Rewrite each one so that it becomes clearly FALSE: replace one important detail (person, place, number, time, action or quality) by a different, incompatible one.
+Keep the sentence natural, in {lang}, and do not simply add a negation. Same numbering, one per line. Nothing else."""
+CHECK_ = "You check a listening exercise. According to the lines only, is the statement true or false? Answer with one word: TRUE or FALSE."
+import re
+def numbered(t): return [re.sub(r'^\s*(\d+[.)]|[-*])\s*', '', l).strip().strip('*"') for l in t.split('\n') if l.strip()]
 def ask(sys_, user, n=120):
     ex = [m for q, r in (EX if n == 120 else []) for m in ({'role':'user','content':q}, {'role':'assistant','content':r})]
     body = {'messages': [{'role':'system','content':sys_}, *ex, {'role':'user','content':user}], 'temperature': 0.2, 'max_tokens': n, 'chat_template_kwargs': {'enable_thinking': False}}
@@ -38,5 +43,11 @@ for lang, q, w, lines in CAS:
     a, t, u = ask(SYS.format(lang=NAMES[lang]), 'Lines:\n' + '\n'.join(lines) + '\nKey elements: ' + '; '.join(x + (' = ' + GL[x] if lang == 'fr' and x in GL else '') for x in w) + '\nQuestion: ' + q + '\nLanguage: ' + NAMES[lang])
     print(f'REPONSE [{lang}] {q} -> {a}   ({t:.1f} s)', flush=True)
 T = ["We took the night train to the coast.", "Eleven hours, and nobody slept.", "My sister had packed nine sandwiches and one umbrella.", "When we arrived, the sea was grey but the market was already open.", "We bought oranges from an old sailor who had never learned to swim."]
-for lang in ('fr', 'en'):
-    a, t, u = ask(VF.format(lang=NAMES[lang]), 'Lines:\n' + '\n'.join(T), 400); print(f'VRAI-FAUX [{lang}] {a}   ({t:.1f} s)', flush=True)
+for lang in ('fr', 'en', 'de'):
+    L = 'Lines:\n' + '\n'.join(T); t0 = time.time(); N = NAMES[lang]
+    a = numbered(ask(TRUE_.format(lang=N, n=6), f'{L}\n\nThe 6 true statements, in {N}:', 500)[0])
+    b = numbered(ask(FALSE_.format(lang=N), '\n'.join(f'{i+1}. {x}' for i, x in enumerate(a[3:])) + f'\n\nThe false versions, in {N}:', 400)[0])
+    for x, v in [(x, 'TRUE') for x in a[:3]] + [(x, 'FALSE') for x in b]:
+        c = ask(CHECK_, f'{L}\n\nStatement: {x}', 4)[0]
+        print(f'VRAI-FAUX [{lang}] {v} (relu {c}) : {x}', flush=True)
+    print(f'VRAI-FAUX [{lang}] en {time.time()-t0:.1f} s', flush=True)
