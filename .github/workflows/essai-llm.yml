@@ -16,9 +16,17 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           pip install -q huggingface_hub
-          gh api repos/ggml-org/llama.cpp/releases/latest -q '.tag_name, (.assets[]|"\(.name) \(.size)")' | grep -E "^b|win-cpu|ubuntu-x64"
-          TAG=$(gh api repos/ggml-org/llama.cpp/releases/latest -q .tag_name)
-          gh release download $TAG -R ggml-org/llama.cpp -p '*bin-ubuntu-x64*'
+          gh api 'repos/ggml-org/llama.cpp/releases?per_page=20' > r.json
+          python - <<'P'
+          import json
+          rs=json.load(open('r.json'))
+          for r in rs[:6]: print('VERSION',r['tag_name'],r['published_at'],[ (a['name'],a['size']) for a in r['assets'] if 'cpu' in a['name'] or 'ubuntu' in a['name']][:14])
+          for r in rs:
+              n=[a['name'] for a in r['assets'] if 'ubuntu' in a['name'] and 'x64' in a['name'] and not any(x in a['name'] for x in ('vulkan','cuda','rocm','sycl','openvino'))]
+              w=[a['name'] for a in r['assets'] if 'win' in a['name'] and 'cpu' in a['name'] and 'x64' in a['name']]
+              if n and w: open('tag','w').write(r['tag_name']); open('nom','w').write(n[0]); print('CHOIX',r['tag_name'],n,w); break
+          P
+          gh release download $(cat tag) -R ggml-org/llama.cpp -p "$(cat nom)"
           mkdir ll; for a in *.tar.gz; do tar xzf $a -C ll; done; for a in *.zip; do [ -f $a ] && unzip -q $a -d ll; done; true
       - run: |
           python - <<'P'
