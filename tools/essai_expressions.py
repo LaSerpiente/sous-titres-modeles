@@ -1,0 +1,76 @@
+"""Les expressions que le dictionnaire connaît et que MADLAD traduit autrement : le modèle de rédaction corrige-t-il le brouillon avec leurs sens ?
+Sur de vraies phrases de Tatoeba (CC BY), notées par COMET. Étapes : mt, llm, score, notes."""
+import sys, json, gzip, random, re, pickle, unicodedata, collections, math, time, urllib.request
+step = sys.argv[1]
+N = {'fr':'French','en':'English','es':'Spanish','de':'German'}
+def bare(t): return ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
+def toks(t): return re.findall(r"[a-z]+", bare(t))
+def madlad():
+    import ctranslate2, sentencepiece as spm
+    return spm.SentencePieceProcessor('m/spiece.model'), ctranslate2.Translator('m', inter_threads=1, intra_threads=4, compute_type='int8')
+def enc(sp, x, b): return ['▁', f'<2{b}>'] + sp.encode(x, out_type=str) + ['</s>']
+load = lambda: pickle.load(open('d.pkl', 'rb')); save = lambda d: pickle.dump(d, open('d.pkl', 'wb'))
+if step == 'mt':
+    import simplemma
+    random.seed(5); sp, t = madlad(); D = []
+    STOP = set("a an the of to in on at for and or be is it i you he she we they do not that this le la les de des du un une et a au aux en se ne pas que ce il elle on je tu nous vous".split())
+    for a, b, f in (('en','fr','en-fr'), ('fr','en','en-fr'), ('en','es','en-es'), ('en','de','de-en')):
+        dic = json.load(gzip.open(f'dico-{a}.json.gz')); tr = dic['tr'][b]
+        ent = {}
+        for k, v in tr.items():
+            w = k.split()
+            if 2 <= len(w) <= 5 and "'" not in k:
+                g = [re.sub(r'\s*\([^)]*\)', '', x[1]).strip() for x in v][:4]
+                g = [x for x in dict.fromkeys(g) if 2 < len(x) < 45]
+                if g: ent[tuple(bare(x) for x in w)] = (k, g)
+        A, B = [open(f'tato/{f}/Tatoeba.{f}.{l}', encoding='utf-8').read().split('\n') for l in (a, b)]
+        ks = [i for i in range(min(len(A), len(B))) if 4 <= len(A[i].split()) <= 14]; random.shuffle(ks)
+        used, n, seen = collections.Counter(), 0, 0
+        for i in ks:
+            w = [bare(x) for x in re.findall(r"[\w'’-]+", A[i])]; l = [bare(simplemma.lemmatize(x, lang=a)) for x in w]
+            hit = None
+            for m in (5, 4, 3, 2):
+                for s in range(len(w) - m + 1):
+                    for c in (tuple(w[s:s+m]), tuple([l[s]] + w[s+1:s+m])):
+                        if c in ent and sum(x not in STOP for x in c) >= 1: hit = hit or ent[c]
+                if hit: break
+            if not hit or used[hit[0]] >= 2: continue
+            seen += 1
+            d = sp.decode(t.translate_batch([enc(sp, A[i].strip(), b)], beam_size=2, repetition_penalty=1.05, max_decoding_length=120)[0].hypotheses[0])
+            have = {x[:5] for x in toks(d)}
+            # Le brouillon dit-il déjà un des sens ?
+            if any((q := [x[:5] for x in toks(g) if x not in STOP]) and sum(x in have for x in q) >= len(q) / 2 for g in hit[1]): continue
+            used[hit[0]] += 1; n += 1
+            D.append(dict(a=a, b=b, src=A[i].strip(), ref=B[i].strip(), mt=d, expr=hit[0], sens=hit[1]))
+            if n >= 60: break
+        print('PARTS', a, b, 'phrases avec expression', seen, 'sans son sens', n, flush=True)
+    save(D)
+elif step == 'llm':
+    def ask(turns, n=120):
+        q = urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions', json.dumps({'messages': [{'role': r, 'content': t} for r, t in turns], 'temperature': 0.1, 'max_tokens': n, 'chat_template_kwargs': {'enable_thinking': False}}).encode(), {'Content-Type':'application/json'})
+        return json.loads(urllib.request.urlopen(q, timeout=900).read())['choices'][0]['message']['content'].strip()
+    D = load(); t0 = time.time()
+    for x in D:
+        A, B = N[x['a']], N[x['b']]
+        x['g1'] = ask([('system', f'You correct subtitle translations from {A} to {B}. The line contains an expression that the translation program may have translated word for word. You get its possible meanings in {B}. If one of them fits the line and the draft misses it, rewrite the draft so that the expression has this meaning, conjugated and agreeing with the sentence. If the draft is already right, copy it unchanged. Keep the rest. Answer with the {B} translation only.'),
+            ('user', f"Line: {x['src']}\nExpression: {x['expr']} = {'; '.join(x['sens'])}\nDraft: {x['mt']}")])
+    print('TEMPS', (time.time() - t0) / len(D)); save(D)
+elif step == 'score':
+    D = load(); sp, t = madlad()
+    for x in D:
+        c = [x['mt'], x['g1']]
+        g = t.score_batch([enc(sp, y, x['a']) for y in c], [sp.encode(x['src'], out_type=str)] * 2); f = t.score_batch([enc(sp, x['src'], x['b'])] * 2, [sp.encode(y, out_type=str) for y in c])
+        x['back'] = [sum(s.log_probs) / len(s.log_probs) for s in g]; x['fwd'] = [sum(s.log_probs) / len(s.log_probs) for s in f]
+    save(D)
+else:
+    from comet import download_model, load_from_checkpoint
+    D = load(); cm = load_from_checkpoint(download_model('Unbabel/wmt22-comet-da'))
+    S = cm.predict([dict(src=x['src'], mt=y, ref=x['ref']) for x in D for y in (x['mt'], x['g1'])], batch_size=16, gpus=0, num_workers=1).scores
+    for i, x in enumerate(D): x['c'] = S[2*i:2*i+2]
+    for d in sorted({(x['a'], x['b']) for x in D}) + [None]:
+        T = [x for x in D if d in (None, (x['a'], x['b']))]
+        m = lambda f: 100 * sum(x['c'][f(x)] for x in T) / len(T)
+        print('RESULTAT', d or 'tout', len(T), f"madlad {m(lambda x: 0):.2f} corrigé {m(lambda x: 1):.2f}", *[f"retour>{k} {m(lambda x: int(x['back'][1] > x['back'][0] + k)):.2f}" for k in (-1, -.5, -.2, 0, .1)], *[f"r+a>{k} {m(lambda x: int(x['back'][1] + x['fwd'][1] > x['back'][0] + x['fwd'][0] + k)):.2f}" for k in (-1, -.3, 0)], 'changées', sum(x['mt'] != x['g1'] for x in T))
+    for x in sorted(D, key=lambda x: x['c'][1] - x['c'][0]):
+        e = x['c'][1] - x['c'][0]
+        if abs(e) > .03: print('ECART', f"{100*e:+.0f} r{x['back'][1]-x['back'][0]:+.2f} a{x['fwd'][1]-x['fwd'][0]:+.2f} | {x['src']} | {x['expr']} = {'; '.join(x['sens'])} | {x['mt']} | {x['g1']}")
