@@ -39,15 +39,15 @@ def ask(sys_, user, n=120):
     body = {'messages': [{'role':'system','content':sys_}, *ex, {'role':'user','content':user}], 'temperature': 0.2, 'max_tokens': n, 'chat_template_kwargs': {'enable_thinking': False}}
     r = urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions', json.dumps(body).encode(), {'Content-Type':'application/json'})
     t = time.time(); j = json.loads(urllib.request.urlopen(r, timeout=600).read()); return j['choices'][0]['message']['content'].strip(), time.time() - t, j.get('usage')
-for lang, q, w, lines in CAS:
-    a, t, u = ask(SYS.format(lang=NAMES[lang]), 'Lines:\n' + '\n'.join(lines) + '\nKey elements: ' + '; '.join(x + (' = ' + GL[x] if lang == 'fr' and x in GL else '') for x in w) + '\nQuestion: ' + q + '\nLanguage: ' + NAMES[lang])
-    print(f'REPONSE [{lang}] {q} -> {a}   ({t:.1f} s)', flush=True)
 T = ["We took the night train to the coast.", "Eleven hours, and nobody slept.", "My sister had packed nine sandwiches and one umbrella.", "When we arrived, the sea was grey but the market was already open.", "We bought oranges from an old sailor who had never learned to swim."]
-for lang in ('fr', 'en', 'de'):
-    L = 'Lines:\n' + '\n'.join(T); t0 = time.time(); N = NAMES[lang]
-    a = numbered(ask(TRUE_.format(lang=N, n=6), f'{L}\n\nThe 6 true statements, in {N}:', 500)[0])
-    b = numbered(ask(FALSE_.format(lang=N), '\n'.join(f'{i+1}. {x}' for i, x in enumerate(a[3:])) + f'\n\nThe false versions, in {N}:', 400)[0])
-    for x, v in [(x, 'TRUE') for x in a[:3]] + [(x, 'FALSE') for x in b]:
-        c = ask(CHECK_, f'{L}\n\nStatement: {x}', 4)[0]
-        print(f'VRAI-FAUX [{lang}] {v} (relu {c}) : {x}', flush=True)
-    print(f'VRAI-FAUX [{lang}] en {time.time()-t0:.1f} s', flush=True)
+T2 = ["The old boat was tied to the bridge near the river", "My brother bought bread and cheese at the market", "We heard the horse, the dog and the cat outside", "The boat was cold and the river was dark", "She closed the window because the night was cold", "The boat went down the river before the morning"]
+B = "You check a listening exercise. The statement may be in another language and use other words: only the meaning counts. If the lines say the same thing, answer TRUE. If a detail (person, place, number, time, action, quality) is different from the lines, answer FALSE. Answer with one word: TRUE or FALSE."
+C = "Compare a statement with the lines of a recording. The statement may be in another language and reworded. Does the statement contradict the lines on some detail (person, place, number, time, action, quality)? Answer with one word: YES or NO."
+for no, TT in ((1, T), (2, T2)):
+  for lang in ('fr', 'es', 'de'):
+    L = 'Lines:\n' + '\n'.join(TT); N = NAMES[lang]
+    a = numbered(ask(TRUE_.format(lang=N, n=8), f'{L}\n\nThe 8 true statements, in {N}:', 500)[0])
+    b = numbered(ask(FALSE_.format(lang=N), '\n'.join(f'{i+1}. {x}' for i, x in enumerate(a[4:])) + f'\n\nThe false versions, in {N}:', 400)[0])
+    for x, v in [(x, 'TRUE') for x in a[:4]] + [(x, 'FALSE') for x in b]:
+        r = [ask(c, f'{L}\n\nStatement: {x}', 4)[0] for c in (CHECK_, B, C)]
+        print(f'VF{no} [{lang}] {v} A={r[0]} B={r[1]} C={r[2]} : {x}', flush=True)
