@@ -2,27 +2,25 @@ name: Packs de lexique dans les nouvelles langues
 on:
   workflow_dispatch:
     inputs:
-      etape: {default: sonde}
+      publier: {default: 'non'}
 permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
 jobs:
-  sonde:
-    if: ${{ inputs.etape == 'sonde' }}
+  construire:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; pip install -q huggingface_hub pyarrow orjson opencc-python-reimplemented
       - run: |
-          pip install -q huggingface_hub pyarrow
-          python3 - <<'P'
-          from huggingface_hub import HfApi, hf_hub_download
-          import pyarrow.parquet as pq
-          a = HfApi().dataset_info('alvations/iate-2016', files_metadata=True)
-          print('SONDE', a.card_data.get('license') if a.card_data else None, a.sha)
-          fs = [f for f in a.siblings]
-          for f in fs: print('SONDE', f.rfilename, f.size)
-          m = [f.rfilename for f in fs if 'monoling' in f.rfilename and f.rfilename.endswith('.parquet')]
-          for x in m[:1]:
-              t = pq.read_table(hf_hub_download('alvations/iate-2016', x, repo_type='dataset'))
-              print('SONDE', t.schema); 
-              for r in t.slice(0, 40).to_pylist(): print('SONDE', r)
-          P
-          curl -sI https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz | sed 's/^/SONDE /'
-          curl -s https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz | gzip -dc 2>/dev/null | head -c 5000 | sed 's/^/SONDE /'
+          gh release download packs-v1 -p 'pack-*-en.tsv.gz' -D packs; ls packs | wc -l
+          python -c "from huggingface_hub import hf_hub_download as d; import shutil; shutil.copy(d('alvations/iate-2016','data/monolingual/train.parquet',repo_type='dataset',revision='619d4958d4e2f416d22bc8e4826eccaae4a7d8f3'),'iate.parquet')"
+          curl -sSfL --retry 3 -o sites.sql.gz https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz
+          curl -sSfL --retry 3 -o wikt.gz https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; ls -la
+      - run: python -u tools/packs_lexique_langues.py packs iate.parquet sites.sql.gz wikt.gz out
+      - uses: actions/upload-artifact@v4
+        with: {name: packs-langues, path: out, retention-days: 3}
+      - if: ${{ inputs.publier == 'oui' }}
+        run: gh release upload packs-v1 out/pack-*.tsv.gz --clobber
