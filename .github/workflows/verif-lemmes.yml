@@ -1,0 +1,22 @@
+name: Vérification des lemmes (arabe, hébreu, persan)
+on: {workflow_dispatch: {}}
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for l in fa ar he; do for f in lex-$l.json.gz freq-$l.txt.gz; do curl -sSfLO https://github.com/$GITHUB_REPOSITORY/releases/download/langues-v1/$f; done; done
+          python3 - <<'P'
+          import gzip, json
+          for l in ('fa','ar','he'):
+              d = json.load(gzip.open(f'lex-{l}.json.gz')); lem = d.get('lemma') or {}
+              fr = [x.split()[0] for x in gzip.open(f'freq-{l}.txt.gz','rt',encoding='utf-8') if x.strip()][:1500]
+              tolist = lambda v: v if isinstance(v, list) else str(v).split('|')
+              heads = {x for k, v in lem.items() for x in tolist(v) if x != k}
+              own = lambda k: any(k in (d.get(c) or {}) for c in ('syn','ant','field','cat'))
+              ch = [(w, tolist(lem[w])[:2]) for w in fr if w in lem and tolist(lem[w])[0] != w and not own(w)]
+              print('LEM', l, list(d)[:9], len(lem), 'changes', len(ch), 'gardes par la regle', sum(w in heads for w, _ in ch))
+              print('LEM', l, 'gardes', [(w, v) for w, v in ch if w in heads][:25])
+              print('LEM', l, 'encore changes', [(w, v) for w, v in ch if w not in heads][:40])
+          k='کتاب'; d=json.load(gzip.open('lex-fa.json.gz')); print('LEM kitab', d['lemma'].get(k), d['pos'].get(k))
+          P
