@@ -1,0 +1,36 @@
+name: Essai des réponses rédigées
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nom: '1.7B Q4', repo: ggml-org/Qwen3-1.7B-GGUF, f: Q4_K_M}
+          - {nom: '1.7B Q8', repo: Qwen/Qwen3-1.7B-GGUF, f: Q8_0}
+          - {nom: '4B Q4', repo: Qwen/Qwen3-4B-GGUF, f: Q4_K_M}
+    steps:
+      - uses: actions/checkout@v4
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          pip install -q huggingface_hub
+          gh api repos/ggml-org/llama.cpp/releases/latest -q '.tag_name, (.assets[]|"\(.name) \(.size)")' | grep -E "^b|win-cpu|ubuntu-x64"
+          TAG=$(gh api repos/ggml-org/llama.cpp/releases/latest -q .tag_name)
+          gh release download $TAG -R ggml-org/llama.cpp -p '*bin-ubuntu-x64*'
+          mkdir ll; for a in *.tar.gz; do tar xzf $a -C ll; done; for a in *.zip; do [ -f $a ] && unzip -q $a -d ll; done; true
+      - run: |
+          python - <<'P'
+          from huggingface_hub import HfApi, hf_hub_download
+          import os
+          r='${{ matrix.repo }}'
+          s={f.rfilename:f.size for f in HfApi().model_info(r,files_metadata=True).siblings if f.rfilename.endswith('.gguf')}
+          print('FICHIERS', r, s)
+          n=[x for x in s if '${{ matrix.f }}' in x][0]
+          os.symlink(hf_hub_download(r,n),'m.gguf')
+          P
+          S=$(find ll -name llama-server | head -1); chmod +x $S; export LD_LIBRARY_PATH=$(dirname $S)
+          $S -m m.gguf --host 127.0.0.1 --port 8099 -c 4096 -t 4 --jinja > srv.log 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
+          python tools/essai_llm.py || tail -40 srv.log

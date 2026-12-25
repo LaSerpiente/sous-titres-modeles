@@ -1,0 +1,15 @@
+name: Essai des modèles de reconnaissance vocale
+on: {workflow_dispatch: {}}
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {l: [ar, he, fa, zh, ja, ko, th, tr, ca]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q sherpa-onnx soundfile huggingface_hub numpy
+      - run: python tools/essai_asr.py ${{ matrix.l }} 60
