@@ -1,0 +1,29 @@
+name: Choisir la traduction avec le modèle de rédaction
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix: {m: [2B, 4B]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; pip install -q ctranslate2 sentencepiece huggingface_hub
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release download mt-v1 -p 'madlad-3b__*' -D m; (cd m; for f in madlad-3b__*; do mv "$f" "${f#madlad-3b__}"; done; cat model.bin.0* > model.bin; rm model.bin.0*)
+          gh release download b13708 -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.tar.gz'; mkdir ll; tar xzf *ubuntu-x64.tar.gz -C ll
+          python -c "from huggingface_hub import hf_hub_download as d; import os; os.symlink(d('unsloth/Qwen3.5-${{ matrix.m }}-GGUF','Qwen3.5-${{ matrix.m }}-Q4_K_M.gguf'),'q.gguf')"
+          for p in en-fr en-es de-en; do curl -sSfL -o t.zip https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/$p.txt.zip; mkdir -p tato/$p; unzip -q -o t.zip -d tato/$p; done
+      - run: python -u tools/essai_choix.py mt
+      - run: |
+          S=$(find ll -name llama-server | head -1); export LD_LIBRARY_PATH=$(dirname $S)
+          $S -m q.gguf --host 127.0.0.1 --port 8099 -c 4096 -np 1 -t 4 --jinja > srv.log 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
+          python -u tools/essai_choix.py llm || { tail -30 srv.log; exit 1; }
+          kill %1 || true
+      - run: python -u tools/essai_choix.py score
+      - run: pip install -q 'setuptools<81' unbabel-comet sacrebleu transformers tiktoken protobuf && python tools/essai_choix.py notes
