@@ -1,0 +1,28 @@
+name: Packs de lexique dans les nouvelles langues
+on:
+  workflow_dispatch:
+    inputs:
+      etape: {default: sonde}
+permissions: {contents: write}
+jobs:
+  sonde:
+    if: ${{ inputs.etape == 'sonde' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q huggingface_hub pyarrow
+          python3 - <<'P'
+          from huggingface_hub import HfApi, hf_hub_download
+          import pyarrow.parquet as pq
+          a = HfApi().dataset_info('alvations/iate-2016', files_metadata=True)
+          print('SONDE', a.card_data.get('license') if a.card_data else None, a.sha)
+          fs = [f for f in a.siblings]
+          for f in fs: print('SONDE', f.rfilename, f.size)
+          m = [f.rfilename for f in fs if 'monoling' in f.rfilename and f.rfilename.endswith('.parquet')]
+          for x in m[:1]:
+              t = pq.read_table(hf_hub_download('alvations/iate-2016', x, repo_type='dataset'))
+              print('SONDE', t.schema); 
+              for r in t.slice(0, 40).to_pylist(): print('SONDE', r)
+          P
+          curl -sI https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz | sed 's/^/SONDE /'
+          curl -s https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz | gzip -dc 2>/dev/null | head -c 5000 | sed 's/^/SONDE /'
