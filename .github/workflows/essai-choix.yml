@@ -26,4 +26,4 @@ jobs:
           python -u tools/essai_choix.py llm || { tail -30 srv.log; exit 1; }
           kill %1 || true
       - run: python -u tools/essai_choix.py score
-      - run: pip install -q 'setuptools<81' unbabel-comet sacrebleu transformers tiktoken protobuf && python tools/essai_choix.py notes
+      - run: pip install -q 'setuptools<81' unbabel-comet sacrebleu tiktoken protobuf sentencepiece 'transformers==4.46.3' && python -c 'import transformers, torch; print(transformers.__version__, torch.__version__); from transformers import DebertaV2ForSequenceClassification' && python tools/essai_choix.py notes

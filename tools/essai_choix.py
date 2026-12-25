@@ -46,7 +46,7 @@ if step == 'mt':
     for a, b, f in (('en','fr','en-fr'), ('fr','en','en-fr'), ('en','es','en-es'), ('en','de','de-en')):
         A, B = [open(f'tato/{f}/Tatoeba.{f}.{l}', encoding='utf-8').read().split('\n') for l in (a, b)]
         k = [i for i in range(min(len(A), len(B))) if 5 <= len(A[i].split()) <= 16]
-        D += [dict(set='tato', a=a, b=b, src=A[i].strip(), ref=B[i].strip()) for i in random.sample(k, 90)]
+        D += [dict(set='tato', a=a, b=b, src=A[i].strip(), ref=B[i].strip()) for i in random.sample(k, 60)]
     D += [dict(set='idiomes', a=a, b=b, src=s, ref=r, expr=e, sens=g) for a, b, s, r, e, g in IDIOMS]
     sp, t = madlad()
     for x in D:
@@ -96,12 +96,26 @@ One question per line, in this format: line number | question | exact words"""
     T1 = ["We took the night train to the coast.","Eleven hours, and nobody slept.","My sister had packed nine sandwiches and one umbrella.","When we arrived, the sea was grey and the hotel was closed.","So we ate on the beach and laughed until it rained."]
     T2 = ["Where have you been, Emma?","I'm beat. I was stuck at the garage all day.","Did they fix it?","They did, but it cost an arm and a leg.","You should have called me, you know.","I didn't want to put you out."]
     T3 = ["Ma tante tient une boulangerie dans le port.","Tous les matins, elle se lève à quatre heures.","Elle dit que le bruit des bateaux lui tient compagnie."]
+    QS = []
     for L, q, lv in ((T1,'English','A2'),(T1,'French','B1'),(T2,'English','B1'),(T2,'French','A2'),(T3,'French','A2'),(T3,'English','A2')):
         r = ask([('system', SY(4, q, lv)), ('user', EXL), ('assistant', EX[q]), ('system', SY(6, q, lv))][:3] + [('user', '\n'.join(f'{i+1}. {l}' for i, l in enumerate(L)) + f'\n\n{min(6, len(L)+1)} questions in {q}, level {lv}:')], 500)
         for l in r.split('\n'): print('QUESTION', l, flush=True)
+        if q == 'English': QS += [l.split('|')[1].strip() for l in r.split('\n') if l.count('|') == 2]
         print('QUESTION --')
+    # réponses dans une autre langue : directement, avec les répliques traduites, ou dans la langue des répliques puis traduites
+    AN = lambda l: f"You write the model answer of a listening exercise, for a language teacher.\nYou get the lines the students hear, the key elements the teacher picked in them, and the teacher's question.\nRules:\n- Answer the question directly, in ONE short, natural, grammatical sentence in {l}.\n- Use every key element, expressed in {l}; never leave a word in another language.\n- Say only what the lines say. If the speaker says \"I\", write about the speaker in the third person; follow the question for he/she.\n- Never repeat the question. No comment, no quotation marks."
+    U = lambda ls, k, q, l: 'Lines:\n' + '\n'.join(ls) + f'\nKey elements: {k}\nQuestion: {q}\nLanguage: {l}'
+    A = []
+    for ls, tr, k, q, qe in ((["I'm beat, I was stuck at the garage all day.","They fixed the brakes, but it cost me an arm and a leg."],["Je suis crevé, j'ai été coincé au garage toute la journée.","Ils ont réparé les freins, mais ça m'a coûté les yeux de la tête."],"stuck at the garage all day","Pourquoi est-il fatigué ?","Why is he tired?"),
+        (["She used to sail every summer with her grandfather.","Now the boat sleeps under a sheet, and nobody dares to touch it."],["Elle faisait de la voile tous les étés avec son grand-père.","Maintenant le bateau dort sous une bâche, et personne n'ose y toucher."],"sleeps under a sheet; nobody dares to touch it","Que devient le bateau aujourd'hui ?","What has become of the boat today?"),
+        (["We ran out of petrol ten miles from the harbour.","So my brother walked, and I slept on the back seat."],["Nous sommes tombés en panne d'essence à dix miles du port.","Alors mon frère a marché, et j'ai dormi sur la banquette arrière."],"ran out of petrol; my brother walked","Que s'est-il passé avant le port ?","What happened before the harbour?")):
+        print('REPONSE directe', q, '->', ask([('system', AN('French')), ('user', U(ls, k, q, 'French'))]), flush=True)
+        print('REPONSE aidée', q, '->', ask([('system', AN('French')), ('user', U([f'{a} (= {b})' for a, b in zip(ls, tr)], k, q, 'French'))]), flush=True)
+        A.append(ask([('system', AN('English')), ('user', U(ls, k, qe, 'English'))])); print('REPONSE anglaise', qe, '->', A[-1], flush=True)
+    pickle.dump(A + QS, open('a.pkl', 'wb'))
 elif step == 'score':
     D = load(); sp, t = madlad()
+    for a in pickle.load(open('a.pkl', 'rb')): print('TRADUITE', a, '->', sp.decode(t.translate_batch([enc(sp, a, 'fr')], beam_size=2, repetition_penalty=1.05)[0].hypotheses[0]), flush=True)
     for x in D:
         f = t.score_batch([enc(sp, x['src'], x['b'])] * len(x['cand']), [sp.encode(c, out_type=str) for c in x['cand']])
         g = t.score_batch([enc(sp, c, x['a']) for c in x['cand']], [sp.encode(x['src'], out_type=str)] * len(x['cand']))
