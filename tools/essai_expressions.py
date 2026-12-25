@@ -55,6 +55,7 @@ elif step == 'llm':
         x['g1'] = ask([('system', f'You correct subtitle translations from {A} to {B}. The line contains an expression that the translation program may have translated word for word. You get its possible meanings in {B}. If one of them fits the line and the draft misses it, rewrite the draft so that the expression has this meaning, conjugated and agreeing with the sentence. If the draft is already right, copy it unchanged. Keep the rest. Answer with the {B} translation only.'),
             ('user', f"Line: {x['src']}\nExpression: {x['expr']} = {'; '.join(x['sens'])}\nDraft: {x['mt']}")])
     print('TEMPS', (time.time() - t0) / len(D)); save(D)
+    for x in D[::4]: print('LIRE', x['src'], '|', x['expr'], '=', '; '.join(x['sens']), '|', x['mt'], '|', x['g1'], '| ref', x['ref'])
 elif step == 'score':
     D = load(); sp, t = madlad()
     for x in D:

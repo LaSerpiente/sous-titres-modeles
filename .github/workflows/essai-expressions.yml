@@ -26,4 +26,7 @@ jobs:
           python -u tools/essai_expressions.py llm || { tail -30 srv.log; exit 1; }
           kill %1 || true
       - run: python -u tools/essai_expressions.py score
-      - run: pip install -q 'setuptools<81' unbabel-comet sacrebleu tiktoken protobuf sentencepiece 'transformers==4.46.3' && python -c 'import transformers, torch; print(transformers.__version__, torch.__version__); from transformers import DebertaV2ForSequenceClassification' && python tools/essai_expressions.py notes
+      - run: |
+          pip install -q 'setuptools<81' 'torch==2.5.1' --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          pip install -q 'setuptools<81' unbabel-comet sacrebleu tiktoken protobuf sentencepiece 'transformers==4.46.3' 'torch==2.5.1'
+          python tools/essai_expressions.py notes
