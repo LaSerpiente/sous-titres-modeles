@@ -40,7 +40,7 @@ for name, make in M.items():
     r = make(); err = tot = 0; dur = el = 0.0
     for k, row in enumerate(rows):
         a, sr = sf.read(wav[row[1]], dtype='float32')
-        t0 = time.time(); s = r.create_stream(); s.accept_waveform(sr, a); r.decode_stream(s); el += time.time() - t0; dur += len(a) / sr
+        t0 = time.time(); s = r.create_stream(); (s.set_option('max_tokens_per_second', '30') if 'whisper' in name else None); s.accept_waveform(sr, a); r.decode_stream(s); el += time.time() - t0; dur += len(a) / sr
         ref, hyp = norm(row[2]), norm(s.result.text)
         d = dist(ref, hyp); err += d; tot += len(ref)
         if COURT and d > 0.25 * len(ref) and k < 25: print('ECART', name, '| REF', row[2], '| LU', s.result.text, flush=True)
