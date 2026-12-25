@@ -1,0 +1,11 @@
+name: Sources des packs de lexique
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+    steps:
+      - run: |
+          printf '%s\n' "Vocabulaire spécialisé (non courant) par domaine." "" "Six langues d'origine (en, fr, es, it, de, pt) : IATE (Union européenne), TERMIUM Plus® (Licence du gouvernement ouvert – Canada), MeSH (U.S. National Library of Medicine), noms Wikidata (CC0)." "" "Langues ajoutées (nl, sv, ru, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr) : IATE (Union européenne, état de 2016), Wikidata (CC0), Wiktionnaire anglais (CC BY-SA 4.0, extrait par kaikki.org) ; ces fichiers sont sous licence CC BY-SA 4.0." > n.md
+          gh release edit packs-v1 --notes-file n.md
