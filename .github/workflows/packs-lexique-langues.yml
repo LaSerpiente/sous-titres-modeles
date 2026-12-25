@@ -24,7 +24,7 @@ jobs:
           for w in en fr es it de pt; do for t in page redirect; do curl -sSfL --retry 5 --retry-delay 20 -o $w-$t.sql.gz https://dumps.wikimedia.org/${w}wiki/latest/${w}wiki-latest-$t.sql.gz; done; done
           for l in en fr es it de pt nl sv pl ro cs el; do
             curl -sSf --retry 5 -G https://publications.europa.eu/webapi/rdf/sparql --data-urlencode 'format=text/csv' --data-urlencode "query=PREFIX skos: <http://www.w3.org/2004/02/skos/core#> SELECT ?c ?l WHERE { ?c skos:inScheme <http://eurovoc.europa.eu/100141> . { ?c skos:prefLabel ?l } UNION { ?c skos:altLabel ?l } FILTER(lang(?l)='$l') }" -o eurovoc-$l.csv; wc -l eurovoc-$l.csv; done
-          curl -sSfL --retry 5 -o a.zip https://agrovoc.fao.org/latestAgrovoc/agrovoc_core.nt.zip; unzip -p a.zip | grep -F '/core#' | grep -E '#(pref|alt)Label> ' > agrovoc.nt; rm a.zip; wc -l agrovoc.nt; head -2 agrovoc.nt
+          curl -sSfL --retry 5 -o a.zip https://agrovoc.fao.org/latestAgrovoc/agrovoc_core.nt.zip; unzip -p a.zip | grep -E 'skos-xl#(prefLabel|altLabel|literalForm)> ' > agrovoc.nt; rm a.zip; wc -l agrovoc.nt; head -2 agrovoc.nt
           curl -sSfL --retry 5 -o JMdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz; ls -la; df -h .
       - run: python -u tools/packs_lexique_langues.py packs iate.parquet sites.sql.gz wikt.gz out plus
       - uses: actions/upload-artifact@v4

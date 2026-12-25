@@ -79,6 +79,9 @@ def add(src, k, l, w, low=False):
     w = clean(l, lower1(w) if low else w)
     if not w:
         return
+    # Un titre anglais gardé tel quel n'apprend rien
+    if ' ' in w and key(w) == k:
+        return
     ws = found[k][l]
     if len(ws) < 4 and all(key(x) != key(w) for x in ws):
         ws.append(w)
@@ -193,13 +196,22 @@ if plus:
             ev[r[0]][l].append(r[1])
     themes('eurovoc', ev, ['nl', 'sv', 'pl', 'ro', 'cs', 'el'], BASE[1:])
     print('EUROVOC', len(ev), flush=True)
-    ag, rx = collections.defaultdict(lambda: collections.defaultdict(list)), re.compile(r'<([^>]+)> <http://www\.w3\.org/2004/02/skos/core#(pref|alt)Label> "((?:[^"\\]|\\.)*)"@(en|fr|es|ar|ru|zh) ')
+    ag = collections.defaultdict(lambda: collections.defaultdict(list))
+    lab, rx = {}, re.compile(r'<([^>]+)> <http://www\.w3\.org/2008/05/skos-xl#(prefLabel|altLabel|literalForm)> (?:<([^>]+)>|"((?:[^"\\]|\\.)*)"@(en|fr|es|ar|ru|zh)\b)')
+    links = []
     for line in open(f'{plus}/agrovoc.nt', encoding='utf-8'):
         m = rx.match(line)
-        if m:
-            t = json.loads(f'"{m.group(3)}"') if '\\' in m.group(3) else m.group(3)
-            v = ag[m.group(1)][m.group(4)]
-            v.insert(0, t) if m.group(2) == 'pref' else v.append(t)
+        if not m:
+            continue
+        if m.group(2) == 'literalForm':
+            if m.group(5):
+                lab[m.group(1)] = (m.group(5), json.loads(f'"{m.group(4)}"') if '\\' in m.group(4) else m.group(4))
+        elif m.group(3):
+            links.append((m.group(1), m.group(2), m.group(3)))
+    for c, k, x in links:
+        if x in lab:
+            l, t = lab[x]
+            ag[c][l].insert(0, t) if k == 'prefLabel' else ag[c][l].append(t)
     # La FAO n'a les droits que sur ses six langues : ni l'allemand, ni l'italien, ni le portugais ne servent, même à vérifier
     themes('agrovoc', ag, ['ar', 'ru', 'zh'], ['fr', 'es'])
     print('AGROVOC', len(ag), flush=True)
