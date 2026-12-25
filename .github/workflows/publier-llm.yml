@@ -1,0 +1,16 @@
+name: Moteur des réponses rédigées
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ github.token }}', TAG: b13708}
+    steps:
+      - run: |
+          gh release download $TAG -R ggml-org/llama.cpp -p "llama-$TAG-bin-win-cpu-x64.zip"
+          unzip -l llama-$TAG-bin-win-cpu-x64.zip
+          curl -sSfL https://raw.githubusercontent.com/ggml-org/llama.cpp/$TAG/LICENSE -o LICENCE-llama.cpp.txt; head -5 LICENCE-llama.cpp.txt
+          for m in Qwen/Qwen3.5-2B Qwen/Qwen3.5-4B unsloth/Qwen3.5-2B-GGUF unsloth/Qwen3.5-4B-GGUF; do echo "LICENCE $m $(curl -sSfL https://huggingface.co/api/models/$m | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('sha'), [t for t in d['tags'] if 'license' in t])")"; done
+          mv llama-$TAG-bin-win-cpu-x64.zip moteur-redaction.zip
+          gh release view llm-v1 -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create llm-v1 -R $GITHUB_REPOSITORY --title "Rédaction des réponses v1" --notes "Moteur llama.cpp $TAG (MIT), version Windows sans carte graphique, tel que publié par ggml-org."
+          gh release upload llm-v1 moteur-redaction.zip LICENCE-llama.cpp.txt -R $GITHUB_REPOSITORY --clobber; stat -c 'TAILLE %n %s' *

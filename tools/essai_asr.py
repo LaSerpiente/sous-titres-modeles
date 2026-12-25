@@ -9,7 +9,8 @@ tsv = hf_hub_download('google/fleurs', f'data/{CODE}/test.tsv', repo_type='datas
 tar = hf_hub_download('google/fleurs', f'data/{CODE}/audio/test.tar.gz', repo_type='dataset')
 os.makedirs('son', exist_ok=True); tarfile.open(tar).extractall('son')
 wav = {os.path.basename(p): p for p in glob.glob('son/**/*.wav', recursive=True)}
-rows = [r for r in csv.reader(open(tsv, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if r[1] in wav][:N]
+COURT = len(sys.argv) > 3
+rows = [r for r in csv.reader(open(tsv, encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if r[1] in wav and (not COURT or sf.info(wav[r[1]]).duration < 9)][:N]
 def norm(s):
     s = unicodedata.normalize('NFKC', s.lower())
     s = re.sub('[\u064b-\u065f\u0670\u0591-\u05c7\u200c\u200d]', '', s)
@@ -41,6 +42,7 @@ for name, make in M.items():
         a, sr = sf.read(wav[row[1]], dtype='float32')
         t0 = time.time(); s = r.create_stream(); s.accept_waveform(sr, a); r.decode_stream(s); el += time.time() - t0; dur += len(a) / sr
         ref, hyp = norm(row[2]), norm(s.result.text)
-        err += dist(ref, hyp); tot += len(ref)
+        d = dist(ref, hyp); err += d; tot += len(ref)
+        if COURT and d > 0.25 * len(ref) and k < 25: print('ECART', name, '| REF', row[2], '| LU', s.result.text, flush=True)
         if k < 2: print('  ', name, '| REF', row[2], '| LU', s.result.text, *([list(s.result.tokens)[:8], list(s.result.timestamps)[:8]] if name == 'sensevoice' else []), flush=True)
     print(f'RESULTAT {L} {name} CER {100*err/tot:.1f} % ({len(rows)} extraits) vitesse {dur/el:.1f}x', flush=True)
