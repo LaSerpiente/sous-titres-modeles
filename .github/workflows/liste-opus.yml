@@ -1,0 +1,8 @@
+name: Modèles OPUS-MT disponibles
+on: {workflow_dispatch: {}}
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub && python tools/liste_opus.py
