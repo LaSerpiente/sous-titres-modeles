@@ -1,0 +1,14 @@
+name: Compréhension des réponses, toutes les langues
+on: {workflow_dispatch: {}}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android; pip install -q ctranslate2 sentencepiece onnxruntime 'transformers<5' tiktoken protobuf numpy
+          mkdir madlad; gh release download mt-v1 -p 'madlad-3b__*' -D madlad; gh release download nli-v1 -p nli.onnx; cd madlad; for f in *; do mv "$f" "${f#madlad-3b__}"; done; cat model.bin.0* > model.bin; rm model.bin.0*; cd ..
+          python tools/essai_nli_langues.py
