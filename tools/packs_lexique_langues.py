@@ -4,7 +4,8 @@ les six langues de base (tools/terminology/build_packs.py du logiciel).
 Point de départ : les termes anglais des packs publiés, avec leurs domaines et leurs traductions. Leur équivalent dans une nouvelle langue
 vient de trois sources, et n'est gardé que si la source donne aussi, pour une langue de base, la même traduction que le pack (un
 homonyme anglais n'y passe donc pas) :
-  - IATE (Union européenne ; état de 2016) : nl sv pl ro cs el ;
+  - IATE (Union européenne ; export du 26/12/2026, 3 et 4 étoiles, sans les termes obsolètes ni déconseillés) : nl sv pl ro cs el ; les douze autres
+    langues de l'Union (danois, finnois, hongrois…) ne servent qu'à reconnaître un sujet dans les autres sources ;
   - Wikidata (CC0), titres d'un même sujet : toutes ; le sujet se trouve aussi par les autres noms de l'article (redirections de Wikipédia) ;
   - EuroVoc (Office des publications de l'UE, réutilisation libre) : nl sv pl ro cs el ;
   - AGROVOC (FAO, CC BY 4.0) : ar ru zh seulement, les autres langues appartiennent à leurs auteurs ;
@@ -12,13 +13,14 @@ homonyme anglais n'y passe donc pas) :
   - Wiktionnaire anglais (CC BY-SA, kaikki.org) : tables de traduction, et mots dont la définition est ce terme.
 
 Usage : python packs_lexique_langues.py <packs> <iate.parquet> <wb_items_per_site.sql.gz> <raw-wiktextract.jsonl.gz> <sortie> [<dossier des ajouts>]"""
-import collections, glob, gzip, json, os, re, sys, unicodedata
+import random, collections, glob, gzip, json, os, re, sys, unicodedata
 import orjson
 import opencc
 import pyarrow.parquet as pq
 
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
 NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
+PONT = 'da fi ga lt sl mt sk hu et bg lv hr'.split()  # langues de l'Union que le logiciel n'a pas
 packs, iate, sites, wikt, out = sys.argv[1:6]
 plus = sys.argv[6] if len(sys.argv) > 6 else ''
 os.makedirs(out, exist_ok=True)
@@ -89,25 +91,72 @@ def add(src, k, l, w, low=False):
 
 
 # --- IATE
-want = set(BASE) | set(NEW)
-cur = collections.defaultdict(lambda: collections.defaultdict(list))
-for b in pq.ParquetFile(iate).iter_batches(500000):
+want = set(BASE) | set(NEW) | set(PONT)
+IATE_NEW = [l for l in NEW if l in 'nl sv pl ro cs el'.split()]
+
+
+def concepts(path):
+    c = collections.defaultdict(list)
+    for line in gzip.open(path, 'rt', encoding='utf-8'):
+        a = line.rstrip('\n').split('\t')
+        if a[0] == '#':
+            if c:
+                yield c
+            c = collections.defaultdict(list)
+        elif a[0] in want and a[1][0] in 'fvp' and len(a[2]) < 80:
+            # Quatre étoiles d'abord, puis le terme préféré
+            m = re.search(r'([-ap])(\d+)$', a[1])
+            c[a[0]].append((-int(m[2]), 'pa-'.index(m[1]), a[2]))
+    yield c
+
+
+now, pont = set(), collections.defaultdict(set)
+for c in concepts(f'{iate}/iate-2026-12-26.tsv.gz'):
+    if 'en' not in c:
+        continue
+    here = {(l, loose(t)) for l in BASE[1:] for *_, t in c.get(l, ())}
+    for *_, e in c['en']:
+        k = key(e)
+        if k not in terms:
+            continue
+        for l in IATE_NEW:
+            now.update((k, l, loose(t)) for *_, t in c.get(l, ()))
+        if here & LOOSE[k]:
+            for l in IATE_NEW:
+                for *_, t in sorted(c.get(l, ()))[:3]:
+                    add('iate', k, l, t)
+            # Un nom identique à l'anglais ne prouve rien
+            for l in PONT:
+                pont[k].update((l, x) for x in (loose(t) for *_, t in c.get(l, ())) if len(x) > 2 and x != loose(k))
+print('IATE', dict(count), 'PONT', len(pont), flush=True)
+# État de 2016 : ce que l'export d'aujourd'hui n'a plus est gardé, et signalé (le professeur décide)
+cur, left = collections.defaultdict(lambda: collections.defaultdict(list)), []
+for b in pq.ParquetFile(f'{iate}/iate.parquet').iter_batches(500000):
     d = b.to_pydict()
     for i, l, t, ty, r in zip(d['term_id'], d['lang'], d['term'], d['term_type'], d['reliability']):
         if l in want and t and (r or 0) >= 3 and ty in (None, 'fullForm', 'phraseologicalUnit', 'variant') and len(t) < 80:
             cur[i][l].append((-(r or 0), t))
 for c in cur.values():
-    if 'en' not in c or not any(l in c for l in NEW):
+    if 'en' not in c or not any(l in c for l in IATE_NEW):
         continue
     here = {(l, loose(t)) for l in BASE[1:] for _, t in c.get(l, ())}
     for _, e in c['en']:
         k = key(e)
         if k in terms and here & LOOSE[k]:
-            for l in NEW:
+            for l in IATE_NEW:
                 for _, t in sorted(c.get(l, ()), key=lambda x: x[0])[:3]:
-                    add('iate', k, l, t)
+                    if clean(l, t) and (k, l, loose(t)) not in now:
+                        left.append((k, l, t, ' | '.join(found[k][l])))
+                    add('iate-2016', k, l, t)
 del cur
-print('IATE', dict(count), flush=True)
+with open(f'{out}/iate-2016-restes.tsv', 'w', encoding='utf-8') as fh:
+    fh.writelines('\t'.join(x) + '\n' for x in sorted(set(left)))
+print('RESTES 2016', len(set(left)), collections.Counter(x[1] for x in set(left)), 'sans autre traduction', sum(not x[3] for x in set(left)), flush=True)
+random.seed(2)
+for x in random.sample(sorted(set(left)), min(40, len(set(left)))):
+    print('RESTE', x)
+for k, v in pont.items():
+    LOOSE[k] = LOOSE[k] | v
 
 # --- Wikidata : deux lectures (les sujets dont le titre anglais est un terme, puis leurs titres dans les autres langues)
 def rows(langs):
@@ -159,11 +208,11 @@ for q, _, t in rows(['en']):
         items[q] = ks
 print('SUJETS', len(items), flush=True)
 got = collections.defaultdict(dict)
-for q, l, t in rows(BASE[1:] + NEW):
+for q, l, t in rows(BASE[1:] + NEW + PONT):
     if q in items:
         got[q][l] = t.replace('_', ' ')
 for q, c in got.items():
-    names = {(l, loose(c[l])) for l in BASE[1:] if l in c}
+    names = {(l, loose(c[l])) for l in BASE[1:] + PONT if l in c}
     for l in BASE[1:]:
         if also and l in c:
             names |= {(l, x) for x in also[l].get(c[l], ())}
@@ -257,7 +306,7 @@ with gzip.open(wikt, 'rb') as fh:
                 if t.get('word') and c in want and not BAD & set(t.get('tags') or ()):
                     groups[t.get('sense') or ''].append((c, t['word']))
             for g in groups.values():
-                if {(c, loose(x)) for c, x in g if c in BASE} & LOOSE[k]:
+                if {(c, loose(x)) for c, x in g if c in BASE or c in PONT} & LOOSE[k]:
                     for c, x in g:
                         if c in NEW:
                             add('wikt', k, c, x)

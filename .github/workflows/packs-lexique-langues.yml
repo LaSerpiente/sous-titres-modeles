@@ -15,8 +15,9 @@ jobs:
         with: {python-version: '3.11'}
       - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; pip install -q huggingface_hub pyarrow orjson opencc-python-reimplemented
       - run: |
+          mkdir iate; git fetch -q --depth 1 origin iate-data; git show FETCH_HEAD:iate-2026-12-26.tsv.gz > iate/iate-2026-12-26.tsv.gz; ls -l iate
           gh release download packs-v1 -p 'pack-*-en.tsv.gz' -D packs; ls packs | wc -l
-          python -c "from huggingface_hub import hf_hub_download as d; import shutil; shutil.copy(d('alvations/iate-2016','data/monolingual/train.parquet',repo_type='dataset',revision='619d4958d4e2f416d22bc8e4826eccaae4a7d8f3'),'iate.parquet')"
+          python -c "from huggingface_hub import hf_hub_download as d; import shutil; shutil.copy(d('alvations/iate-2016','data/monolingual/train.parquet',repo_type='dataset',revision='619d4958d4e2f416d22bc8e4826eccaae4a7d8f3'),'iate/iate.parquet')"
           curl -sSfL --retry 3 -o sites.sql.gz https://dumps.wikimedia.org/wikidatawiki/latest/wikidatawiki-latest-wb_items_per_site.sql.gz
           curl -sSfL --retry 3 -o wikt.gz https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; ls -la
       - run: |
@@ -26,8 +27,11 @@ jobs:
             curl -sSf --retry 5 -G https://publications.europa.eu/webapi/rdf/sparql --data-urlencode 'format=text/csv' --data-urlencode "query=PREFIX skos: <http://www.w3.org/2004/02/skos/core#> SELECT ?c ?l WHERE { ?c skos:inScheme <http://eurovoc.europa.eu/100141> . { ?c skos:prefLabel ?l } UNION { ?c skos:altLabel ?l } FILTER(lang(?l)='$l') }" -o eurovoc-$l.csv; wc -l eurovoc-$l.csv; done
           curl -sSfL --retry 5 -o a.zip https://agrovoc.fao.org/latestAgrovoc/agrovoc_core.nt.zip; unzip -p a.zip | grep -E 'skos-xl#(prefLabel|altLabel|literalForm)> ' > agrovoc.nt; rm a.zip; wc -l agrovoc.nt; head -2 agrovoc.nt
           curl -sSfL --retry 5 -o JMdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz; ls -la; df -h .
-      - run: python -u tools/packs_lexique_langues.py packs iate.parquet sites.sql.gz wikt.gz out plus
+      - run: python -u tools/packs_lexique_langues.py packs iate sites.sql.gz wikt.gz out plus
       - uses: actions/upload-artifact@v4
         with: {name: packs-langues, path: out, retention-days: 3}
       - if: ${{ inputs.publier == 'oui' }}
         run: gh release upload packs-v1 out/pack-*.tsv.gz --clobber
+      - run: |
+          cp out/iate-2016-restes.tsv out/packs-langues.json /tmp/; git fetch -q --depth 1 origin iate-data; git checkout -q -f FETCH_HEAD; cp /tmp/iate-2016-restes.tsv /tmp/packs-langues.json .; git add iate-2016-restes.tsv packs-langues.json
+          git -c user.name=actions -c user.email=actions@users.noreply.github.com commit -qm "Restes de 2016, tailles des packs" && git push -q origin HEAD:iate-data || true
