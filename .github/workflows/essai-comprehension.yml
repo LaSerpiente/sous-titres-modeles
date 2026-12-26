@@ -24,7 +24,8 @@ jobs:
           g tos.srt https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt https://mango.blender.org/wp-content/content/subtitles/TOS-en.srt
           g tos.mov https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov https://download.blender.org/mango/download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov
           g sintel.srt https://download.blender.org/durian/subs/sintel_en.srt https://durian.blender.org/wp-content/content/subtitles/sintel_en.srt
-          g sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv https://download.blender.org/demo/movies/Sintel.2010.720p.mkv
+          g sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4 https://archive.org/download/Sintel/sintel-2048-surround.mp4
+          curl -sSL https://download.blender.org/durian/movies/ | grep -o 'href="[^"]*"' | head -20 || true
           ls -la; head -5 *.srt || true
       - run: |
           S=$(find ll -name llama-server | head -1); export LD_LIBRARY_PATH=$(dirname $S)

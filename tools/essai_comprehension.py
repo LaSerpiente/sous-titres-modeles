@@ -72,7 +72,7 @@ def go(name, lines, lv, n, scenes=None):
         print(f'  TEMPS notes {t1:.0f} questions {t2:.0f} contrôle {time.time()-t:.0f}', flush=True)
 films = [('sintel', 'sintel.srt', 100, 330), ('tos', 'tos.srt', 20, 260)]
 for f, s, a, b in films:
-    if not os.path.exists(s): print('ABSENT', s); continue
+    if not os.path.exists(s) or not [x for x in glob.glob(f + '.m*')]: print('ABSENT', s); continue
     cues = [c for c in srt(s) if a <= c[0] < b][:26]; sc, last = {}, -99; t = time.time()
     for i, (x, y, l) in enumerate(cues):
         if x - last < 5: continue
