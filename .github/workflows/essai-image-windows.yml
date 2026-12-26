@@ -1,0 +1,36 @@
+name: Lecture d'image, moteur Windows publié
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: windows-latest
+    steps:
+      - shell: bash
+        env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: '1'}
+        run: |
+          curl -sSfLO https://github.com/$GITHUB_REPOSITORY/releases/download/llm-v1/moteur-redaction.zip
+          mkdir moteur; "$SYSTEMROOT/System32/tar.exe" -xf moteur-redaction.zip -C moteur; ls moteur | head -60
+          U=https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523
+          curl -sSfL -o m.gguf $U/Qwen3.5-4B-Q4_K_M.gguf; curl -sSfL -o mm.gguf $U/mmproj-F16.gguf; ls -l *.gguf
+          pip install -q pillow psutil
+          cat > t.py <<'P'
+          import subprocess, time, json, base64, io, urllib.request, psutil
+          from PIL import Image, ImageDraw
+          im = Image.new('RGB', (512, 288), (120, 180, 240)); d = ImageDraw.Draw(im); d.rectangle((0, 200, 512, 288), fill=(60, 140, 60)); d.rectangle((180, 120, 330, 220), fill=(190, 40, 40)); d.polygon([(165, 120), (255, 50), (345, 120)], fill=(90, 60, 40)); d.ellipse((420, 20, 480, 80), fill=(250, 220, 40))
+          b = io.BytesIO(); im.save(b, 'PNG')
+          p = subprocess.Popen(['moteur/llama-server.exe', '-m', 'm.gguf', '-c', '8192', '-np', '1', '-t', '3', '--host', '127.0.0.1', '--port', '8099', '--no-webui', '--jinja', '--mmproj', 'mm.gguf'], stdout=open('o.txt', 'w'), stderr=subprocess.STDOUT)
+          t = time.time()
+          while time.time() - t < 180:
+              try: urllib.request.urlopen('http://127.0.0.1:8099/health'); break
+              except Exception: time.sleep(.5)
+          print('PRET', round(time.time() - t, 1))
+          def ask(c, **k):
+              t = time.time(); r = urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions', json.dumps({'messages': [{'role': 'user', 'content': c}], 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}, **k}).encode(), {'Content-Type': 'application/json'})
+              try: j = json.loads(urllib.request.urlopen(r, timeout=300).read())['choices'][0]
+              except urllib.error.HTTPError as e: j = e.read().decode()[:400]
+              print('REPONSE', round(time.time() - t, 1), 's', json.dumps(j, ensure_ascii=False)[:500])
+          ask([{'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()}}, {'type': 'text', 'text': 'Describe this picture in one sentence.'}], max_tokens=60)
+          ask('Line: We sailed to the island. Choose words, then ask.', max_tokens=60, grammar='root ::= span " | " q\nspan ::= "to the island" | "We sailed"\nq ::= [^|\\n?？؟]{6,140} ("?" | "？" | "؟")')
+          ask('Is the sky blue? Answer YES or NO.', max_tokens=1, logprobs=True, top_logprobs=12)
+          print('MEMOIRE', round(psutil.Process(p.pid).memory_info().rss / 1e9, 2), 'Go'); p.kill(); print(open('o.txt').read()[-1500:] if t else '')
+          P
+          python t.py
