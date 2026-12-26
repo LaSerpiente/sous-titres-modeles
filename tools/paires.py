@@ -8,11 +8,11 @@ A = {'en':'en eng','fr':'fr fra','es':'es spa','it':'it ita','de':'de deu','pt':
 F = dict(en='eng_Latn',fr='fra_Latn',es='spa_Latn',it='ita_Latn',de='deu_Latn',pt='por_Latn',nl='nld_Latn',ru='rus_Cyrl',sv='swe_Latn',uk='ukr_Cyrl',ca='cat_Latn',el='ell_Grek',pl='pol_Latn',ro='ron_Latn',cs='ces_Latn',ar='arb_Arab',he='heb_Hebr',fa='pes_Arab',zh='zho_Hans',ja='jpn_Jpan',ko='kor_Hang',th='tha_Thai',tr='tur_Latn')
 T = {'ro':['ron'],'ar':['ara','arb'],'fa':['pes','fas','fa','pes_Arab'],'zh':['cmn_Hans','zho_Hans','cmn','zho'],'ca':['cat'],'pt':['por','pob','pt_BR'],'uk':['ukr'],'ru':['rus'],'pl':['pol'],'cs':['ces'],'sv':['swe'],'nl':['nld'],'tr':['tur'],'th':['tha'],'ja':['jpn'],'ko':['kor'],'he':['heb'],'el':['ell']}
 G = {'ru':'zle sla','uk':'zle sla','pl':'zlw sla','cs':'zlw sla','sv':'gmq gem','nl':'gmw gem','de':'gmw gem','ro':'itc roa ROMANCE','ca':'itc roa ROMANCE','pt':'itc roa ROMANCE','fr':'itc roa','es':'itc roa','it':'itc roa','ar':'sem','he':'sem','fa':'iir ira','tr':'trk','ja':'jpx','th':'tai','ko':'kor','zh':'sit zho','el':'grk'}
-N = 200
+N = 100
 def flores(l):
     if not os.path.exists('flores200_dataset'):
         urllib.request.urlretrieve('https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz', 'f.tgz'); tarfile.open('f.tgz').extractall('.')
-    x = open(glob.glob(f'flores200_dataset/devtest/{F[l]}*')[0], encoding='utf-8').read().split('\n'); return x[3:3 + 5 * N:5]
+    x = open(glob.glob(f'flores200_dataset/devtest/{F[l]}*')[0], encoding='utf-8').read().split('\n'); return x[3:3 + 9 * N:9]
 def chrf(h, l):
     from sacrebleu.metrics import CHRF
     return round(CHRF().corpus_score(h, [flores(l)[:len(h)]]).score, 1)
@@ -39,7 +39,7 @@ class Tr:
         s.c = json.load(open(d + '/mt.json')); s.m = ctranslate2.Translator(d, 'cpu', compute_type='int8', intra_threads=4); s.a, s.b = sp.SentencePieceProcessor(d + '/' + s.c['source_spm']), sp.SentencePieceProcessor(d + '/' + s.c['target_spm'])
     def __call__(s, xs, a, b):
         k = s.c['kind']; dec = lambda t: s.b.decode([w for w in t if not re.match(r'^(<.*>|__\w+__)$', w)])
-        if k == 'madlad': src, pre = [[f'<2{b}>'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
+        if k == 'madlad': src, pre = [['▁', f'<2{b}>'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
         elif k == 'm2m': src, pre = [[f'__{a}__'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], [[f'__{b}__']] * len(xs)
         elif k == 'small': src, pre = [[f'__{b}__'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
         else: src, pre = [([s.c['prefix'][b]] if b in s.c['prefix'] else []) + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
@@ -96,7 +96,7 @@ if __name__ == '__main__':
                     shutil.rmtree(f'direct/opus-{a}-{x}', True)
             for k, m in multi.items():
                 try:
-                    n = 40 if k == 'madlad' else N; t0 = time.time(); e[k] = chrf(m(flores(a)[:n], a, x), x); e[k + '_s'] = round((time.time() - t0) / n, 2)
+                    n = N; t0 = time.time(); e[k] = chrf(m(flores(a)[:n], a, x), x); e[k + '_s'] = round((time.time() - t0) / n, 2)
                 except Exception as q: print('ECHEC', k, a, x, repr(q)[:200])
             print('PAIRE', a, x, json.dumps(e), flush=True)
         json.dump(R, open(f'out/vers-{x}.json', 'w'))
