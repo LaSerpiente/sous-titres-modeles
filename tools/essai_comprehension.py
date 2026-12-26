@@ -1,6 +1,6 @@
 """Listen Up! : des questions sur le sens mieux comprises. Compare la consigne actuelle et une lecture en trois temps (notes de lecture, questions en
 trop, contrôle), avec ou sans ce qu'on voit à l'image. Films : Sintel et Tears of Steel (Blender, CC BY 3.0) ; le reste est inventé."""
-import json, sys, time, re, base64, subprocess, urllib.request, math, os, glob
+import json, sys, time, re, base64, subprocess, urllib.request, urllib.error, math, os, glob
 def ask(sys_, user, n=300, ex=(), images=(), lp=False, temp=0.2, think=False):
     c = [{'type':'image_url','image_url':{'url':'data:image/jpeg;base64,' + base64.b64encode(open(i,'rb').read()).decode()}} for i in images] + [{'type':'text','text':user}] if images else user
     body = {'messages': [{'role':'system','content':sys_}, *[m for q, r in ex for m in ({'role':'user','content':q}, {'role':'assistant','content':r})], {'role':'user','content':c}], 'temperature': 0 if lp else temp, 'max_tokens': n, 'chat_template_kwargs': {'enable_thinking': think}}
