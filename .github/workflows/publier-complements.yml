@@ -1,0 +1,14 @@
+name: Publier l'export complété
+on: {workflow_dispatch: {inputs: {passage: {description: Passage du travail « Mots absents », required: true}}}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'cp-*', path: tout, merge-multiple: true, run-id: '${{ inputs.passage }}', github-token: '${{ github.token }}'}
+      - run: |
+          rm -f tout/freq-*; ls -l tout
+          gh release view complements-v1 >/dev/null 2>&1 || gh release create complements-v1 --title "Dictionnaire complété" --notes "Export complété du dictionnaire de la fiche vocabulaire (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), fréquences wordfreq (CC BY-SA 4.0). Le logiciel n'en prend que les mots qu'il n'avait pas."
+          gh release upload complements-v1 tout/* --clobber
