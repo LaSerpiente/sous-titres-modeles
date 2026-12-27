@@ -1,0 +1,15 @@
+name: Petites images par libmpv (Windows)
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          mkdir pk; curl -sSL https://pub.dev/api/archives/media_kit_libs_windows_video-1.0.11.tar.gz | tar xz -C pk; grep -nE "LIBMPV|URL|MD5" pk/windows/CMakeLists.txt | head -20
+          u=$(grep -oE 'https://github.com/[^" ]*' pk/windows/CMakeLists.txt | grep -iE "mpv" | head -1); n=$(grep -oE 'set\(LIBMPV "[^"]*"' pk/windows/CMakeLists.txt | cut -d'"' -f2); u=${u//\$\{LIBMPV\}/$n}; echo "URL $u"
+          curl -sSfL "$u" -o l.7z; 7z x -y l.7z -olib >/dev/null; find lib -name "*.dll"
+          curl -sSfL https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov -o tos.mov; ls -l tos.mov
+          python tools/essai_plans_mpv.py "$(find lib -name 'libmpv-2.dll' | head -1)" tos.mov
