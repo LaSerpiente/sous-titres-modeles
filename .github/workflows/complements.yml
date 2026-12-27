@@ -46,15 +46,13 @@ jobs:
           ls -l out
       - uses: actions/upload-artifact@v4
         with: {name: 'cp-${{ matrix.o }}', path: out, retention-days: 2}
-  diff:
+  publier:
     needs: export
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {pattern: 'cp-*', path: tout, merge-multiple: true}
       - run: |
-          for t in dico lex conj; do gh release download $t-v1 -p '*.json.gz' -D vieux; done
-          python3 tools/complements_diff.py tout vieux tout out
-          gh release view complements-v1 >/dev/null 2>&1 || gh release create complements-v1 --title "Mots ajoutés au dictionnaire" --notes "Mots courants que le dictionnaire de la fiche vocabulaire n'avait pas (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), fréquences wordfreq (CC BY-SA 4.0)."
-          gh release upload complements-v1 out/* --clobber
+          rm -f tout/freq-*; ls -l tout
+          gh release view complements-v1 -R ${{ github.repository }} >/dev/null 2>&1 || gh release create complements-v1 -R ${{ github.repository }} --title "Dictionnaire complété" --notes "Export complété du dictionnaire de la fiche vocabulaire (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), fréquences wordfreq (CC BY-SA 4.0). Le logiciel n'en prend que les mots qu'il n'avait pas."
+          gh release upload complements-v1 -R ${{ github.repository }} tout/* --clobber

@@ -22,11 +22,12 @@ def comet(rows, model=[]):
 def cf(h, ref):
     from sacrebleu.metrics import CHRF
     return round(CHRF().corpus_score(h, [ref]).score, 1)
+# Fichiers publiés, listés une fois par le travail « noms » (la limite d'appels de GitHub est vite atteinte à vingt-deux)
+NOMS = open('noms.txt').read().split()
 def pub(a, b):
     d = f'pub/opus-{a}-{b}'
     if not os.path.exists(d + '/mt.json'):
-        os.makedirs(d, exist_ok=True); r = subprocess.run(['gh', 'release', 'download', 'mt-v1', '-p', f'opus-{a}-{b}__*', '-D', d], capture_output=True, text=True)
-        for f in os.listdir(d): os.rename(f'{d}/{f}', f'{d}/{f.split("__")[-1]}')
+        os.makedirs(d, exist_ok=True); [subprocess.run(['curl', '-sfL', '--retry', '4', '-o', f'{d}/{n.split("__")[-1]}', f'https://github.com/LaSerpiente/sous-titres-modeles/releases/download/mt-v1/{n}']) for n in NOMS if n.startswith(f'opus-{a}-{b}__')]
         if not os.path.exists(d + '/mt.json'): shutil.rmtree(d); return None
     return d
 ids = [m.id for m in HfApi().list_models(author='Helsinki-NLP', limit=6000)]

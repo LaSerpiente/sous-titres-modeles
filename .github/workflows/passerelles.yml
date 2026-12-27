@@ -1,16 +1,29 @@
 name: Meilleurs chemins de traduction
-on: {workflow_dispatch: {}}
+on: {workflow_dispatch: {inputs: {l: {default: 'ru es sv uk el he de pt pl ar ca ro nl it fr'}}}}
 permissions: {contents: read}
 env: {GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
 jobs:
+  noms:
+    runs-on: ubuntu-latest
+    outputs: {l: '${{ steps.l.outputs.l }}'}
+    steps:
+      - id: l
+        run: |
+          gh release view mt-v1 -R ${{ github.repository }} --json assets --jq '.assets[].name' > noms.txt; wc -l noms.txt
+          echo "l=$(echo '${{ inputs.l }}' | tr ' ' '\n' | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with: {name: ps-noms, path: noms.txt, retention-days: 2}
   chemins:
+    needs: noms
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy: {fail-fast: false, max-parallel: 14, matrix: {l: [fa, ar, he, th, zh, ja, ko, tr, el, uk, ru, pl, cs, ro, ca, sv, nl, de, fr, es, it, pt]}}
+    strategy: {fail-fast: false, max-parallel: 14, matrix: {l: '${{ fromJson(needs.noms.outputs.l) }}'}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
+      - uses: actions/download-artifact@v4
+        with: {name: ps-noms}
       - run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 sentencepiece sacrebleu 'unbabel-comet>=2.2' huggingface_hub
