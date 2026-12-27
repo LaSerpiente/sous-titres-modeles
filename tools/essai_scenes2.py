@@ -5,7 +5,7 @@ exec(open('tools/essai_comprehension.py', encoding='utf-8').read().split("films 
 from scenes_video import frames, scenes, FPS
 from PIL import Image
 import io
-VIDEO_ONLY = os.environ.get('VIDEO_ONLY') == '1'
+VIDEO_ONLY = os.environ.get('VIDEO_ONLY') == '1'; COURT = os.environ.get('VIDEO_ONLY') == 'court'  # court : l'extrait d'un bloc et le texte seulement
 ONE = "You describe one picture of a video for someone who cannot see it, in one sentence of at most 25 words: who is there, what they do, how they look (happy, afraid, angry), where. Only what is clearly visible. No names, no guesses."
 OLD_S = "You help a language teacher. You get the numbered lines of a recording, and what is seen on the screen [between brackets]. Sum it up in English in 60 to 110 words: who the people are and how they are related, where they are, what happens and why, how they feel. Lines have no speaker names: when two people talk, work out who says what. A song uses images: say what they stand for. If something is not clear, say so; never invent."
 SC = "You help a language teacher follow a video, scene by scene. You get what happened before, then one scene: {what}. Say in English, in 1 to 3 short sentences (at most 55 words), what happens in this scene, from beginning to end: where it is, who is there, what they do or say, how they feel. The same person can look a little different from one picture to the next. Only what is seen or heard; if something is not clear, leave it out."
@@ -17,7 +17,7 @@ def video(sys_, user, path, n):
     try: j = json.loads(urllib.request.urlopen(r, timeout=1500).read()); return j['choices'][0]['message']['content'].strip(), j.get('usage')
     except urllib.error.HTTPError as e: return 'ERREUR ' + e.read()[:300].decode(errors='replace'), None
 flat = lambda t: re.sub(r'\s+', ' ', t)
-for f, end in (('sintel', 740), ('tos', 590)):
+for f, end in (os.environ.get('FILM') and [x for x in (('sintel', 740), ('tos', 590)) if x[0] == os.environ['FILM']] or (('sintel', 740), ('tos', 590))):
     m = glob.glob(f + '.m*')[0]; L = [x for x in srt(f + '.srt') if x[0] < end]
     t = time.time(); fs = frames(m, 0, end); t1 = time.time() - t; shots, cuts = scenes(fs); t2 = time.time() - t - t1
     print(f'\n######## {f} : {len(L)} répliques, {len(shots)} plans, {len(cuts)-1} scènes, images {t1:.0f}s calcul {t2:.0f}s', cuts, flush=True)
@@ -55,10 +55,10 @@ for f, end in (('sintel', 740), ('tos', 590)):
         story('TEXTE', text)
         def look(k, a, b, u):
             h = heard(a, b); return ask(SC.format(what='its pictures in order, and what is heard'), f"{u}\nThe {len(pics[k])} pictures are in order.\n" + ('Heard: ' + ' / '.join(h) if h else 'Nobody speaks.'), 110, images=[p for _, p in pics[k]])
-        story('IMAGES', look)
+        if not COURT: story('IMAGES', look)
     def clip(k, a, b, u):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(a), '-i', m, '-t', str(b - a), '-an', '-vf', 'scale=384:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', 'c.mp4'])
         h = heard(a, b); r, us = video(SC.format(what='the video itself, and what is heard'), u + '\n' + ('Heard: ' + ' / '.join(h) if h else 'Nobody speaks.'), 'c.mp4', 110)
         if k < 2 or r.startswith('ERREUR'): print('   usage', us, r[:300] if r.startswith('ERREUR') else '')
         return r
-    story('VIDEO', clip)
+    if not COURT: story('VIDEO', clip)
