@@ -42,10 +42,13 @@ with gzip.open(src, 'rb') as fh:
             for f in e.get('forms') or []:
                 x = norm(f.get('form') or '')
                 if WORD.match(x) and x != w: forms[w].add(x)
-z = lambda w: zipf_frequency(w, L, wordlist='best')  # noqa: E731
+# wordfreq ne connaît pas les mots à trait d'union : il les estime d'après leurs morceaux, bien trop haut
+z = lambda w: zipf_frequency(w, L, wordlist='best') - (2 if '-' in w else 0)  # noqa: E731
+# Mots demandés par le professeur, gardés quelle que soit leur fréquence
+VOULUS = {'fr': 'puer railler braiser empester refouler poquer cocoter médire dénigrer bastonner'.split()}.get(L, [])
 # Une forme qui est aussi un autre mot (« été ») ne dit rien de la fréquence du verbe rare
 score = {w: max([z(w), *(z(f) for f in forms[w] if f not in real and f not in have)]) for w in real - have}
-new = sorted((w for w, v in score.items() if v >= floor), key=lambda w: (-score[w], w))
+new = sorted((w for w, v in score.items() if v >= floor or w in VOULUS), key=lambda w: (w not in VOULUS, -score[w], w))
 print('AJOUTS', L, 'articles', len(real), 'déjà là', len(real & have), {t: sum(v >= t for v in score.values()) for t in (3, 2.5, 2.2, 2, 1.8, 1.5, 1.2, 1)}, 'gardés', min(top, len(new)), flush=True)
 new = new[:top]
 print('EX', L, new[:60], new[len(new) // 2:len(new) // 2 + 40], new[-40:])
