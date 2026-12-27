@@ -1,0 +1,60 @@
+name: Mots absents du dictionnaire
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  listes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{l: fr, n: 25000, z: 1.3}, {l: en, n: 10000, z: 1.8}, {l: es, n: 12000, z: 1.7}, {l: it, n: 12000, z: 1.7}, {l: de, n: 12000, z: 1.7}, {l: pt, n: 12000, z: 1.7}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wordfreq
+      - run: |
+          l=${{ matrix.l }}
+          gh release download freq-v1 -p freq-$l.txt.gz -D f; gh release download dico-v1 -p dico-$l.json.gz -D f
+          u=https://kaikki.org/dictionary/downloads/$l/$l-extract.jsonl.gz; [ $l = en ] && u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+          curl -sSfL --retry 3 $u -o e.gz
+          python tools/complements.py $l e.gz f/freq-$l.txt.gz f/dico-$l.json.gz out ${{ matrix.n }} ${{ matrix.z }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'cp-liste-${{ matrix.l }}', path: out, retention-days: 2}
+  export:
+    needs: listes
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy: {fail-fast: false, matrix: {o: [dico, lex, conj]}}
+    env: {DICO_TOP: '10000000', DICO_ALL: '60000', DICO_MAX_LEN: '200', CONJ_TOP: '10000000'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wn
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'cp-liste-*', path: freq, merge-multiple: true}
+      - run: |
+          set -o pipefail
+          mkdir natives; args=""
+          if [ ${{ matrix.o }} != conj ]; then for c in es it de pt fr; do curl -sSfL --retry 3 https://kaikki.org/dictionary/downloads/$c/$c-extract.jsonl.gz -o natives/$c.jsonl.gz; args="$args $c=natives/$c.jsonl.gz"; done; fi
+          gh release download -R globalwordnet/english-wordnet -p '*.xml.gz' -D wn || true
+          export WORDNET=$(ls wn/*.xml.gz 2>/dev/null | head -1)
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz | gzip -dc | python tools/export_${{ matrix.o }}.py freq out $args
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'cp-${{ matrix.o }}', path: out, retention-days: 2}
+  diff:
+    needs: export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'cp-*', path: tout, merge-multiple: true}
+      - run: |
+          for t in dico lex conj; do gh release download $t-v1 -p '*.json.gz' -D vieux; done
+          python3 tools/complements_diff.py tout vieux tout out
+          gh release view complements-v1 >/dev/null 2>&1 || gh release create complements-v1 --title "Mots ajoutés au dictionnaire" --notes "Mots courants que le dictionnaire de la fiche vocabulaire n'avait pas (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), fréquences wordfreq (CC BY-SA 4.0)."
+          gh release upload complements-v1 out/* --clobber

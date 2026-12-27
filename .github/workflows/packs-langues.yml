@@ -5,6 +5,9 @@ on:
       langues:
         description: Codes des langues
         default: 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'
+      version:
+        description: Publication
+        default: langues-v1
 permissions:
   contents: write
 env:
@@ -32,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th]
+        ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +44,9 @@ jobs:
       - run: |
           set -o pipefail
           e=${{ matrix.ed }}
+          case $e in sv|uk|ca|ro|ar|he|fa)
+            curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
+            python tools/wikt_natif.py $e /tmp/d.bz2 tri; ls -la tri; exit 0;; esac
           if [ $e = en ]; then u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; else u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; fi
           curl -sSfL --retry 3 $u | gzip -dc | python tools/tri_langues.py $e tri
           find tri -size -30c -delete; ls -la tri
@@ -78,6 +84,7 @@ jobs:
         with: {pattern: 'pl-pack-*', path: out, merge-multiple: true}
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          gh release view langues-v1 >/dev/null 2>&1 || gh release create langues-v1 --title "Packs de langues v1" --notes "Dictionnaires, lexiques, prononciations et listes de fréquence des langues ajoutées au logiciel (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), wordnets ouverts (Open Multilingual Wordnet), Leipzig Corpora Collection (CC BY 4.0). Sources détaillées : SOURCES-*."
-          gh release upload langues-v1 out/* --clobber
+          V=${{ inputs.version }}
+          gh release view $V >/dev/null 2>&1 || gh release create $V --title "Packs de langues v1" --notes "Dictionnaires, lexiques, prononciations et listes de fréquence des langues ajoutées au logiciel (CC BY-SA 4.0) : Wiktionnaires (kaikki.org), wordnets ouverts (Open Multilingual Wordnet), Leipzig Corpora Collection (CC BY 4.0). Sources détaillées : SOURCES-*."
+          gh release upload $V out/* --clobber
           cd out; for f in *; do echo "TAILLE $f $(stat -c %s "$f")"; done

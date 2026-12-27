@@ -99,7 +99,8 @@ ALL = {}
 def load_freq(d, lang):
     with gzip.open(os.path.join(d, f'freq-{lang}.txt.gz'), 'rt', encoding='utf-8') as f:
         words = [w.strip() for w in f if w.strip()]
-    ALL[lang] = set(words[:TOP * 2])
+    # DICO_ALL : une liste allongée (complements.py) ne change pas les expressions gardées
+    ALL[lang] = set(words[:int(os.environ.get('DICO_ALL', TOP * 2))])
     return {w: i + 1 for i, w in enumerate(words[:TOP])}
 
 

@@ -79,6 +79,16 @@ def clean(t):
 STRIP = re.compile('[\u064b-\u065f\u0670\u0591-\u05bd\u05bf\u05c1-\u05c7]')
 
 
+def nyms(t):
+    """Mots d'une ligne de synonymes : les liens, à défaut les mots entre virgules."""
+    t = re.sub(r'\([^()]*\)|<[^>]+>|\'\'+', '', t)
+    l = re.findall(r'\[\[:?(?:[^\]|]*\|)?([^\]|]+)\]\]', t) or re.split(r'[,;،]', re.sub(r'[{}\[\]*#:]', '', t))
+    return [x.strip() for x in l if 1 < len(x.strip()) < 40 and ':' not in x and '|' not in x][:10]
+
+
+SYN_HEAD = {'ca': ('{{-sin-}}', '{{-ant-}}'), 'ro': ('{{-sin-}}', '{{-ant-}}'), 'he': ('===מילים נרדפות===', '===ניגודים===')}.get(L)
+
+
 def head(line):
     h = re.sub(r'^=+|=+$', '', line.strip()).strip()
     h = re.sub(r'\[\[(?:file|تصویر|پرونده)[^\]]*\]\]|(?:تصویر|file):\S+\|\w+\]\]', '', h, flags=re.I)
@@ -106,7 +116,13 @@ def pos_of(line):
 def article(title, text):
     global forms
     lang, pos, word = ('he' if L == 'he' and re.search('[א-ת]', title) else None), None, title
-    groups, cur = [], None
+    groups, cur, want = [], None, None
+
+    def add(kind, words):
+        g = next((x for x in reversed(groups) if x[0] == lang and not x[2][0].get('form_of')), None) if groups else None
+        if g:
+            l = g[3][kind]
+            l.extend(w for w in words if w not in l and w != title)
     text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
     if L == 'ar' and not re.search(LANG_RE, text, re.M) and re.search('[\u0621-\u064a]', title): lang = 'ar'
     for line in text.split('\n'):
@@ -117,6 +133,14 @@ def article(title, text):
             lang, pos, cur = LANGS.get(k), None, None
             if L == 'ar' or not s.strip().startswith('==='): continue
         if L == 'he' and re.match(r'^==[^=].*==$', s): pos, cur = None, None; continue
+        if SYN_HEAD:
+            x = s.strip().replace(' ', '') if L != 'he' else s.strip()
+            if x in SYN_HEAD: want = SYN_HEAD.index(x); continue
+            if s.startswith('=') or s.startswith('{{-'): want = None
+            if want is not None:
+                add(want, nyms(s)); continue
+        if L == 'sv' and (y := re.match(r'^[#:*]*\{\{(synonymer|antonymer)\|(.*)\}\}', s)):
+            add(int(y[1] == 'antonymer'), nyms(y[2])); continue
         p = pos_of(s)
         if p:
             pos, cur = p, None; continue
@@ -140,13 +164,22 @@ def article(title, text):
         if '\x01' in g:
             b = re.search('\x01(.*?)\x02', g); forms += 1
             base = clean(b[1]) if b else ''
-            if base and cur is None and lang == L and base != title: groups.append((lang, pos or 'noun', [{'glosses': [base], 'form_of': [{'word': base}]}]))
+            if base and cur is None and lang == L and base != title: groups.append((lang, pos or 'noun', [{'glosses': [base], 'form_of': [{'word': base}]}], ([], [])))
             continue
+        if L == 'ro' and (y := re.match(r'^form[aeă] .{4,90}? (?:pentru|a (?:verbului|lui)|al) ([^\s.]+)\.?$', g)):
+            forms += 1
+            if cur is None and lang == L: groups.append((lang, pos or 'noun', [{'glosses': [y[1]], 'form_of': [{'word': y[1]}]}], ([], [])))
+            continue
+        if g.startswith('REDIRECT') or re.fullmatch(r'\([^()]*\)\.?', g): continue
         if len(g) < 3 or len(g) > 700 or not re.search(r'\w', g) or g.lower() == title.lower(): continue
         if cur is None or cur['p'] != (lang, pos):
-            cur = {'p': (lang, pos), 's': []}; groups.append((lang, pos or 'noun', cur['s']))
+            cur = {'p': (lang, pos), 's': []}; groups.append((lang, pos or 'noun', cur['s'], ([], [])))
         cur['s'].append({'glosses': [g]})
-    return [(l, 'noun' if p == '?' else p, s) for l, p, s in groups if s]
+        if L == 'uk':
+            for k, name in enumerate(('синоніми', 'антоніми')):
+                y = re.search(rf'семантика[^{{}}]*?{name}=([^|{{}}]*(?:\[\[[^\]]*\]\][^|{{}}]*)*)', m[3])
+                if y and y[1].strip(' —-'): add(k, nyms(y[1]))
+    return [(l, 'noun' if p == '?' else p, s, y) for l, p, s, y in groups if s]
 
 
 os.makedirs(out, exist_ok=True)
@@ -162,11 +195,12 @@ with gzip.open(f'{out}/{L}-{L}.jsonl.gz', 'wt', encoding='utf-8', compresslevel=
             on = False
             if ns != '0': continue
             x = html.unescape(re.sub(r'\s*<text[^>]*>|</text>', '', ''.join(page)))
-            for l, p, s in article(title, x):
+            if re.match(r'\s*#\s*(?:REDIRECT|הפניה|تحويل|تغییر|REDIRECȚIONEAZA|OMDIRIGERING|ПЕРЕНАПРАВЛЕННЯ)', x, re.I): continue
+            for l, p, s, y in article(title, x):
                 w = STRIP.sub('', title) if L in ('ar', 'he', 'fa') else title
-                fh.write(json.dumps({'word': w, 'lang_code': l, 'pos': p, 'senses': s}, ensure_ascii=False) + '\n')
+                fh.write(json.dumps({'word': w, 'lang_code': l, 'pos': p, 'senses': s, **{k: [{'word': z} for z in v] for k, v in zip(('synonyms', 'antonyms'), y) if v}}, ensure_ascii=False) + '\n')
                 real = [y for y in s if not y.get('form_of')]
-                n[l, 'articles'] += 1; n[l, 'sens'] += len(real)
+                n[l, 'syn'] += bool(y[0]); n[l, 'articles'] += 1; n[l, 'sens'] += len(real)
                 if l == L and real: words.add(w)
                 if l == L and real and hash(w) % 97 == 0 and len(samples) < 45: samples.append((w, p, [y['glosses'][0][:140] for y in real[:3]]))
 print('NATIF', L, 'mots définis', len(words), 'formes', forms, dict(n), flush=True)
