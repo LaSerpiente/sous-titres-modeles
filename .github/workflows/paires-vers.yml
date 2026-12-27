@@ -1,0 +1,21 @@
+name: Traduction par paires, vers chaque langue
+on: {workflow_dispatch: {}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
+jobs:
+  vers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {l: [en, fr, es, it, de, pt, nl, ru, sv, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 'transformers<5' sentencepiece huggingface_hub safetensors protobuf sacrebleu
+          gh run download 52024112760 -n multi -D .
+          mkdir -p hyp en; for l in fr es it de pt nl ru sv uk ca el pl ro cs ar he fa zh ja ko th tr; do mkdir a; gh run download 52024112760 -n en-$l -D a || true; cp a/hyp-*.json hyp/ || true; [ $l = ${{ matrix.l }} ] && mv a/opus-en-$l en/; rm -rf a; done; ls hyp en
+          python tools/paires.py vers ${{ matrix.l }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'vers-${{ matrix.l }}', path: out, retention-days: 5}
