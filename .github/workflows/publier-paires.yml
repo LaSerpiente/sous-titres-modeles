@@ -1,0 +1,37 @@
+name: Publier les paires de langues
+on: {workflow_dispatch: {}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, max-parallel: 6, matrix: {l: [nl, ru, sv, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q ctranslate2 sentencepiece
+          l=${{ matrix.l }}; gh run download 52024112760 -n en-$l -D a
+          mkdir m; mv a/opus-* m/
+          if [ $l = ca ]; then gh run download 52029832187 -n vers-es -D v; mv v/opus-ca-es m/; fi
+          # OPUS-MT n'a pas de modèle qui marche de l'anglais au coréen : SMaLL-100 (MIT), avec son jeton de langue
+          if [ $l = ko ]; then
+            gh run download 52024112760 -n multi -D b; rm -rf m/opus-en-ko; mv b/small m/opus-en-ko
+            python - <<'P'
+          import json
+          p = 'm/opus-en-ko/mt.json'; c = json.load(open(p)); c.update(kind='marian', prefix={'ko': '__ko__'}); json.dump(c, open(p, 'w'), indent=1)
+          P
+          fi
+          python - <<'P'
+          import subprocess, sys, json, glob, os
+          S = {'en': 'I walked home because the van broke down.', 'nl': 'Ik ging naar huis omdat het regende.', 'ru': 'Я пошёл домой, потому что шёл дождь.', 'sv': 'Jag gick hem eftersom det regnade.', 'uk': 'Я пішов додому, бо йшов дощ.', 'ca': 'Vaig anar a casa perquè plovia.', 'el': 'Πήγα σπίτι γιατί έβρεχε.', 'pl': 'Poszedłem do domu, bo padał deszcz.', 'ro': 'Am mers acasă pentru că ploua.', 'cs': 'Šel jsem domů, protože pršelo.', 'ar': 'ذهبت إلى المنزل لأن السماء كانت تمطر.', 'he': 'הלכתי הביתה כי ירד גשם.', 'fa': 'به خانه رفتم چون باران می‌بارید.', 'zh': '我回家了，因为下雨了。', 'ja': '雨が降っていたので、家に帰りました。', 'ko': '비가 와서 집에 갔어요.', 'th': 'ฉันกลับบ้านเพราะฝนตก', 'tr': 'Yağmur yağdığı için eve gittim.'}
+          for d in sorted(glob.glob('m/*')):
+              a, b = d.split('-')[1:]
+              q = json.dumps({'id': 1, 'text': S[a], 'src': a, 'tgt': b}) + '\n'
+              r = subprocess.run([sys.executable, 'tools/mt_runtime/mt_server.py', d], input=q, capture_output=True, text=True)
+              t = r.stdout.strip().split('\n')[-1]; print('SERVEUR', d, json.loads(t), json.load(open(d + '/mt.json')).get('model'), json.load(open(d + '/mt.json')).get('licence'), sum(os.path.getsize(f) for f in glob.glob(d + '/*')) // 10**6, 'Mo', r.stderr[-200:])
+              assert json.loads(t).get('text')
+          P
+          for d in m/*; do n=$(basename $d); for f in $d/*; do mv "$f" "$d/${n}__$(basename $f)"; done; for k in 1 2 3; do gh release upload mt-v1 $d/* --clobber && break; sleep 20; done; done
