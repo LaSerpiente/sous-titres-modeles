@@ -1,0 +1,19 @@
+name: Vers le thaï par le suédois
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 sentencepiece sacrebleu 'unbabel-comet>=2.2' huggingface_hub
+          gh release view mt-v1 --json assets --jq '.assets[].name' > noms.txt
+          python tools/detour_thai.py
+          echo '{"id":1,"text":"Jag gick hem eftersom det regnade.","src":"sv","tgt":"th"}' | python tools/mt_runtime/mt_server.py pubth/opus-sv-th | tail -1
+          cd pubth/opus-sv-th; ls -l; for f in *; do mv "$f" "opus-sv-th__$f"; done; gh release upload mt-v1 * --clobber -R ${{ github.repository }}
