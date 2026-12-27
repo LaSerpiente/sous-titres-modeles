@@ -1,0 +1,14 @@
+name: Définitions natives, essai
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  natif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {PYTHONHASHSEED: '1'}
+    strategy: {fail-fast: false, matrix: {l: [sv, uk, ca, ro, ar, he, fa]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${{ matrix.l }}wiktionary/latest/${{ matrix.l }}wiktionary-latest-pages-articles.xml.bz2 -o d.bz2
+          python3 tools/wikt_natif.py ${{ matrix.l }} d.bz2 out; ls -l out
