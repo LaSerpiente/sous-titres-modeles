@@ -18,10 +18,31 @@ def run(name, opts, a, b):
         if e.id == 7: break
     m.mpv_terminate_destroy(h); d = time.time() - t
     print(name, f'{d:.1f}s', len(logs), 'lignes', logs[:6], logs[-3:], flush=True); return d
+
 os.makedirs('img', exist_ok=True)
-F = 'lavfi=[fps=2,scale=32:18:flags=area]'
-for lab, x in (('complet', {}), ('nonref', {'vd-lavc-skipframe': 'nonref', 'vd-lavc-skiploopfilter': 'all', 'vd-lavc-fast': 'yes'}), ('cles', {'vd-lavc-skipframe': 'nonkey', 'vd-lavc-skiploopfilter': 'all'})):
-    r = f'{lab}.raw'; run('ENCODE ' + lab, {'o': r, 'of': 'rawvideo', 'ovc': 'rawvideo', 'vf': F + ',format=rgb24', **x}, 60, 260); print('   taille', os.path.getsize(r) if os.path.exists(r) else None, 'images', (os.path.getsize(r) if os.path.exists(r) else 0) / (32 * 18 * 3))
-    d = 'img/' + lab; os.makedirs(d, exist_ok=True); run('IMAGE ' + lab, {'vo': 'image', 'vo-image-format': 'png', 'vo-image-outdir': d, 'vo-image-png-compression': '1', 'vf': F, **x}, 60, 260); g = glob.glob(d + '/*'); print('   fichiers', len(g), os.path.getsize(g[0]) if g else None)
-run('SCDET', {'vo': 'null', 'vf': 'lavfi=[scdet=t=12]'}, 60, 260)
-run('SHOWINFO', {'vo': 'null', 'vf': "lavfi=[select='gt(scene,0.3)',showinfo]"}, 60, 260)
+def img(lab, x):
+    d = 'img/' + lab; os.makedirs(d, exist_ok=True); run('IMAGE ' + lab, {'vo': 'image', 'vo-image-format': 'jpg', 'vo-image-outdir': d, **x}, 60, 160); g = glob.glob(d + '/*'); print('   fichiers', len(g), os.path.getsize(g[0]) if g else None)
+S = {'vd-lavc-skipframe': 'nonref', 'vd-lavc-skiploopfilter': 'all', 'vd-lavc-fast': 'yes'}
+for k, f in (('fps', 'fps=fps=2'), ('framestep', 'framestep=step=12'), ('framestep1', 'framestep=12'), ('framerate', 'framerate=fps=2'), ('scale', 'scale=w=32:h=18'), ('scale2', 'scale=32:18'), ('select', "select=expr='not(mod(n\\,12))'"), ('thumbnail', 'thumbnail=n=12'), ('zscale', 'zscale=w=32:h=18')):
+    img(k, {'vf': f'lavfi=[{f}]'})
+img('sstep', {'sstep': '0.5'}); img('sstepnonref', {'sstep': '0.5', **S}); img('sstepcles', {'sstep': '0.5', 'hr-seek': 'no'})
+# Rendu logiciel : mpv écrit lui-même l'image réduite en mémoire
+class Par(C.Structure): _fields_ = [('type', C.c_int), ('data', C.c_void_p)]
+m.mpv_render_context_create.argtypes = [C.POINTER(C.c_void_p), C.c_void_p, C.POINTER(Par)]
+m.mpv_render_context_render.argtypes = [C.c_void_p, C.POINTER(Par)]; m.mpv_render_context_update.argtypes = [C.c_void_p]; m.mpv_render_context_update.restype = C.c_uint64; m.mpv_render_context_free.argtypes = [C.c_void_p]
+m.mpv_get_property.argtypes = [C.c_void_p, C.c_char_p, C.c_int, C.c_void_p]
+def sw(lab, x):
+    h = m.mpv_create(); base = {'config': 'no', 'terminal': 'no', 'load-scripts': 'no', 'idle': 'yes', 'aid': 'no', 'sid': 'no', 'hwdec': 'no', 'untimed': 'yes', 'start': '60', 'end': '160', 'vo': 'libmpv', 'framedrop': 'no', 'video-timing-offset': '0', 'sws-scaler': 'area', 'sws-fast': 'yes', **x}
+    for k, v in base.items(): m.mpv_set_option_string(h, k.encode(), v.encode())
+    m.mpv_initialize(h); r = C.c_void_p(); api = C.c_char_p(b'sw'); p = (Par * 2)(Par(1, C.cast(api, C.c_void_p)), Par(0, None))
+    print(lab, 'rendu', m.mpv_render_context_create(C.byref(r), h, p)); size = (C.c_int * 2)(32, 18); fmt = C.c_char_p(b'rgb0'); st = C.c_size_t(128); buf = C.create_string_buffer(128 * 18 + 64); zero = C.c_int(0)
+    q = (Par * 6)(Par(17, C.cast(size, C.c_void_p)), Par(18, C.cast(fmt, C.c_void_p)), Par(19, C.cast(C.pointer(st), C.c_void_p)), Par(20, C.cast(buf, C.c_void_p)), Par(12, C.cast(C.pointer(zero), C.c_void_p)), Par(0, None))
+    t = time.time(); m.mpv_command(h, (C.c_char_p * 3)(b'loadfile', video.encode(), None)); n = 0; seen = []; pos = C.c_double()
+    while time.time() - t < 200:
+        e = m.mpv_wait_event(h, 0).contents
+        if e.id == 7: break
+        if m.mpv_render_context_update(r) & 1:
+            rc = m.mpv_render_context_render(r, q); n += 1; m.mpv_get_property(h, b'time-pos', 5, C.byref(pos)); seen.append((round(pos.value, 2), rc, sum(buf.raw[:2304]) // 2304))
+        else: time.sleep(.0005)
+    d = time.time() - t; m.mpv_render_context_free(r); m.mpv_terminate_destroy(h); print(lab, f'{d:.1f}s', n, 'images', seen[:8], seen[-3:], flush=True)
+sw('SW complet', {}); sw('SW nonref', S); sw('SW sstep', {'sstep': '0.5'}); sw('SW sstep nonref', {'sstep': '0.5', **S}); sw('SW clés', {'vd-lavc-skipframe': 'nonkey'})
