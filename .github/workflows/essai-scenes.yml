@@ -1,10 +1,10 @@
 name: Vidéo scène par scène
-on: {workflow_dispatch: {}}
+on: {workflow_dispatch: {inputs: {m: {default: '[{"r":"tencent/WeMM-Video-4B-GGUF","q":"-","v":"1"}]'}}}}
 jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 340
-    strategy: {fail-fast: false, matrix: {include: [{r: unsloth/Qwen3.5-4B-GGUF, q: Q4_K_M, v: '0'}, {r: tencent/WeMM-Video-4B-GGUF, q: Q4_K_M, v: '1'}]}}
+    strategy: {fail-fast: false, matrix: {include: '${{ fromJson(inputs.m) }}'}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +18,7 @@ jobs:
           r='${{ matrix.r }}'; i=HfApi().model_info(r, files_metadata=True); print('DEPOT', r, i.sha, [t for t in i.tags if 'license' in t])
           fs=[(s.rfilename, s.size or 0) for s in i.siblings if s.rfilename.endswith('.gguf')]
           for x in fs: print('FICHIER', *x)
-          mm=sorted((n for n,_ in fs if 'mmproj' in n.lower()), key=lambda n: 'F16' not in n.upper()); q=[n for n,_ in fs if 'mmproj' not in n.lower()]
+          mm=sorted((n for n,_ in fs if 'mmproj' in n.lower()), key=lambda n: 'F16' not in n.upper()); q=[n for n,_ in fs if 'mmproj' not in n.lower() and 'audio' not in n.lower()]
           q=[n for n in q if 'Q4_K_M' in n.upper()] or [n for n in q if 'Q4' in n.upper()] or [n for n in q if 'Q8' in n.upper()] or q
           os.symlink(d(r,q[0]),'q.gguf'); os.symlink(d(r,mm[0]),'mm.gguf'); print('PRIS', q[0], mm[0])
           P
