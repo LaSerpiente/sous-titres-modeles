@@ -116,11 +116,36 @@ shutil.copy(f'tmp/lex/lex-{L}.json.gz', f'{out}/lex-{L}.json.gz')
 shutil.copy('tmp/lex/SOURCES-LEX.txt', f'{out}/SOURCES-LEX-{L}.txt')
 shutil.copy('tmp/dico/SOURCES-DICO.txt', f'{out}/SOURCES-DICO-{L}.txt')
 sh('tools/export_wikt_pack.py', freq, out, *[f'{e}=tmp/{e}.jsonl.gz' for e in eds], env=dict(env, LANGUES=L))
+# Petits mots colles devant (hébreu « בבית » : dans la maison ; arabe « والمدينة » ; catalan « l'any ») : la forme mène au mot du dictionnaire
+COLLES = {'he': r'(?:ו?(?:כש|ש|מ|ל|ב|כ)?ה?)', 'ar': r'(?:[وف]?(?:[بلك]?ال|لل|[بلك])?|س)', 'ca': r"(?:[dlsnmt]')"}.get(L)
+if COLLES:
+    with gzip.open(f'{out}/lex-{L}.json.gz', 'rt', encoding='utf-8') as fh:
+        x = json.load(fh)
+    colles, avant = 0, set(x['pos'])
+    for w in gzip.open(f'{freq}/freq-{L}.txt.gz', 'rt', encoding='utf-8').read().split('\n'):
+        if w in d['def'] or w in x['lemma'] or w in avant:
+            continue
+        # Le moins possible retiré : le mot le plus long qui reste
+        for k in range(1, min(6, len(w) - 1)):
+            rest = w[k:]
+            if len(rest) >= (2 if L == 'ca' else 3) and re.fullmatch(COLLES, w[:k]):
+                b = rest if rest in d['def'] else next((y for y in x['lemma'].get(rest, []) if y in d['def']), None)
+                if b:
+                    x['lemma'][w] = [b]
+                    if x['pos'].get(b):
+                        x['pos'][w] = x['pos'][b]
+                    colles += 1
+                    break
+    print('COLLES', L, colles, flush=True)
+    with gzip.open(f'{out}/lex-{L}.json.gz', 'wt', encoding='utf-8', compresslevel=9) as fh:
+        json.dump(x, fh, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
 top = gzip.open(f'{freq}/freq-{L}.txt.gz', 'rt', encoding='utf-8').read().split('\n')[:3000]
 with gzip.open(f'{out}/lex-{L}.json.gz', 'rt', encoding='utf-8') as fh:
     x = json.load(fh)
 base = lambda w: [w, *x['lemma'].get(w, [])]  # noqa: E731
 cov = lambda m: sum(any(b in m for b in base(w)) for w in top) * 100 // len(top)  # noqa: E731
+propre = {w for w in d['def'] if w not in d['autre']}
+print('PROPRE', L, len(propre), cov(propre), '%', flush=True)
 print('PACK', L, 'éditions', ' '.join(eds), '| définitions', len(d['def']), 'dont en autre langue', len(d['autre']), '| synonymes', len(d['syn']),
       '| antonymes', len(d['ant']), '| sons', len(d['ipa']), '| formes', len(x['lemma']), '| vers les langues :',
       {t: len(v) for t, v in d['tr'].items()}, '| depuis :', {b: len(v) for b, v in vers.items()},

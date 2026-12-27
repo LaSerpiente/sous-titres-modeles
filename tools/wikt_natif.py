@@ -163,7 +163,9 @@ def article(title, text):
                 x = clean(m[3])
                 if 3 < len(x) < 300 and len(cur['s'][-1].setdefault('examples', [])) < 3: cur['s'][-1]['examples'].append({'text': x})
             continue
-        g = clean(m[3])
+        g = clean(m[3]).lstrip(':،؛-–. ')
+        # Arabe : la ligne de conjugaison mise devant les sens
+        if L == 'ar' and re.search(r'فهو\s+م|والمفعول', STRIP.sub('', g)): continue
         if '\x01' in g:
             b = re.search('\x01(.*?)\x02', g); forms += 1
             base = clean(b[1]) if b else ''
