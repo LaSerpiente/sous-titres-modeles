@@ -1,0 +1,29 @@
+name: Inspecter des Wiktionnaires
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  voir:
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {l: [sv, uk, ca, ro, ar, he, fa]}}
+    steps:
+      - run: |
+          curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${{ matrix.l }}wiktionary/latest/${{ matrix.l }}wiktionary-latest-pages-articles.xml.bz2 -o d.bz2; ls -l d.bz2
+          cat > i.py <<'P'
+          import bz2, re, sys, collections, html
+          l = sys.argv[1]; H = collections.Counter(); T = collections.Counter(); n = 0; S = []
+          want = {'sv': ['hus', 'springa', 'vacker'], 'uk': ['дім', 'бігти', 'гарний'], 'ca': ['casa', 'córrer', 'bonic'], 'ro': ['casă', 'alerga', 'frumos'], 'ar': ['بيت', 'كتب', 'جميل'], 'he': ['בית', 'כתב', 'יפה'], 'fa': ['خانه', 'نوشتن', 'زیبا']}[l]
+          page = []; title = ''
+          for line in bz2.open('d.bz2', 'rt', encoding='utf-8'):
+              if '<title>' in line: title = html.unescape(re.search('<title>(.*?)</title>', line)[1])
+              if '<text' in line: page = []
+              page.append(line)
+              if '</text>' in line:
+                  x = html.unescape(re.sub(r'<text[^>]*>|</text>', '', ''.join(page))); n += 1
+                  if ':' in title: continue
+                  for h in re.findall(r'^(=+[^=\n].*?=+)\s*$', x, re.M): H[h.strip()] += 1
+                  for h in re.findall(r'^\s*(\{\{[^}|\n]*)[^\n]*$', x, re.M): T[h] += 1
+                  if title in want: S.append((title, x[:2600]))
+          print(n); print('TITRES', H.most_common(70)); print('MODELES', T.most_common(60))
+          for t, x in S: print('PAGE', t, '\n', x)
+          P
+          python3 i.py ${{ matrix.l }}
