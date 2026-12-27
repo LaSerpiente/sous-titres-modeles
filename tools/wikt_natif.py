@@ -116,7 +116,7 @@ def pos_of(line):
 def article(title, text):
     global forms
     lang, pos, word = ('he' if L == 'he' and re.search('[א-ת]', title) else None), None, title
-    groups, cur, want = [], None, None
+    groups, cur, want, list_ = [], None, None, -1  # list_ : sous-section ukrainienne (-1 : les définitions)
 
     def add(kind, words):
         g = next((x for x in reversed(groups) if x[0] == lang and not x[2][0].get('form_of')), None) if groups else None
@@ -130,7 +130,7 @@ def article(title, text):
         m = re.match(LANG_RE, s.strip())
         if m:
             k = next(x for x in m.groups() if x).strip().lower() if m.groups() else ''
-            lang, pos, cur = LANGS.get(k), None, None
+            lang, pos, cur, list_ = LANGS.get(k), None, None, -1
             if L == 'ar' or not s.strip().startswith('==='): continue
         if L == 'he' and re.match(r'^==[^=].*==$', s): pos, cur = None, None; continue
         if SYN_HEAD:
@@ -148,11 +148,14 @@ def article(title, text):
             # Une autre section : synonymes, traductions, étymologie…
             if L not in ('uk', 'he'): pos = None
             cur = None; sect = head(s)
-            if L == 'uk': blocked = 'значення' not in sect and s.startswith('====')
+            if L == 'uk' and s.startswith('===='): list_ = 0 if 'синонім' in sect else 1 if 'антонім' in sect else -1 if 'значення' in sect else 2
             continue
         if not lang or not s.startswith('#'): 
             if L == 'ar' and pos == '?':
                 w = STRIP.sub('', clean(s)); pos = next((v for k, v in POS.items() if re.search(rf'(?:^|\s){k}(?:\s|،|\.|:|$)', w)), '?')
+            continue
+        if L == 'uk' and list_ >= 0:
+            if list_ < 2: add(list_, nyms(s))
             continue
         m = re.match(r'^(#+)([:*]*)\s*(.*)$', s)
         if m[2]:
