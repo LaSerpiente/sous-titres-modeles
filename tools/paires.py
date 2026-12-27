@@ -38,7 +38,7 @@ class Tr:
         import ctranslate2, sentencepiece as sp
         s.c = json.load(open(d + '/mt.json')); s.m = ctranslate2.Translator(d, 'cpu', compute_type='int8', intra_threads=4); s.a, s.b = sp.SentencePieceProcessor(d + '/' + s.c['source_spm']), sp.SentencePieceProcessor(d + '/' + s.c['target_spm'])
     def __call__(s, xs, a, b):
-        k = s.c['kind']; dec = lambda t: s.b.decode([w for w in t if not re.match(r'^(<.*>|__\w+__)$', w)])
+        k = s.c['kind']; dec = lambda t: s.b.decode([w for w in t if not re.match(r'^(<(?!unk).*>|__\w+__)$', w)])
         if k == 'madlad': src, pre = [['▁', f'<2{b}>'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
         elif k == 'm2m': src, pre = [[f'__{a}__'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], [[f'__{b}__']] * len(xs)
         elif k == 'small': src, pre = [[f'__{b}__'] + s.a.encode(x, out_type=str) + ['</s>'] for x in xs], None
