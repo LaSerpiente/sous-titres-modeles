@@ -17,6 +17,8 @@ import random, collections, glob, gzip, json, os, re, sys, unicodedata
 import orjson
 import opencc
 import pyarrow.parquet as pq
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from retraits import RETRAITS
 
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
 NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
@@ -80,6 +82,8 @@ count = collections.Counter()
 def add(src, k, l, w, low=False):
     w = clean(l, lower1(w) if low else w)
     if not w:
+        return
+    if RETRAITS.get(l, {}).get(key(w)) == k:
         return
     # Un titre anglais gardé tel quel n'apprend rien
     if ' ' in w and key(w) == k:

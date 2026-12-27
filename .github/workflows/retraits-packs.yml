@@ -1,0 +1,12 @@
+name: Retirer des termes des packs
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  retirer:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir p; for l in el nl pl sv; do gh release download packs-v1 -p "pack-*-$l.tsv.gz" -D p; done
+          python3 tools/retraits.py p; ls p; gh release upload packs-v1 p/* --clobber
