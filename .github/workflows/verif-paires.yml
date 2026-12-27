@@ -1,0 +1,33 @@
+name: Vérifier les paires de langues
+on: {workflow_dispatch: {}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {l: [nl, ru, sv, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 'transformers<5' sentencepiece huggingface_hub safetensors protobuf sacrebleu
+          l=${{ matrix.l }}; mkdir m; for n in opus-en-$l opus-$l-en; do mkdir m/$n; gh release download mt-v1 -p "${n}__*" -D m/$n; for f in m/$n/*; do mv $f m/$n/${f##*__}; done; done
+          cat > v.py <<'P'
+          import sys, glob, os, json, shutil; sys.path.insert(0, 'tools')
+          from paires import *
+          l = sys.argv[1]
+          def see(d, a, b):
+              h = Tr(d)(flores(a), a, b); print('VERIF', d, 'chrF', chrf(h, b), 'inconnus', sum('⁇' in x for x in h), 'vides', sum(not x.strip() for x in h), flush=True); return h
+          if l == 'ro':
+              convert('Helsinki-NLP/opus-mt-tc-bible-big-deu_eng_fra_por_spa-itc', 'r'); print(json.load(open('r/mt.json')))
+              h = see('r', 'en', 'ro'); g = see('m/opus-en-ro', 'en', 'ro')
+              if sum('⁇' in x for x in h) < sum('⁇' in x for x in g):
+                  os.makedirs('u')
+                  for f in os.listdir('r'): shutil.copy('r/' + f, 'u/opus-en-ro__' + f)
+                  os.system('gh release upload mt-v1 u/* --clobber'); print('VERIF remplacé')
+          else: see(f'm/opus-en-{l}', 'en', l)
+          see(f'm/opus-{l}-en', l, 'en')
+          P
+          python v.py $l
