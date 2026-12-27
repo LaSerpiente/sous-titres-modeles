@@ -1,0 +1,16 @@
+name: Essai du téléchargement des ressources
+on: {workflow_dispatch: {}}
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $d = "D:\Idées test\Ressources du logiciel"; New-Item -ItemType Directory -Force "$d\_Outils" | Out-Null
+          Copy-Item tools/dossier/telecharger.ps1 "$d\_Outils\"; Copy-Item tools/dossier/dl.bat "$d\Télécharger les derniers modèles.bat"
+          # Les gros déjà là, comme sur l'ordinateur du professeur
+          foreach ($f in 'Reconnaissance vocale\Parakeet v3 complet (recommandé)\encoder.weights','Rédaction des réponses\Qwen3.5 4B\Qwen3.5-4B-Q4_K_M.gguf','Reconnaissance vocale\Calage des paroles (anglais)\model_int8.onnx_data') { New-Item -Force "$d\$f" | Out-Null }
+          cmd /c "echo. | `"$d\Télécharger les derniers modèles.bat`" 2>nul"
+          Get-ChildItem -Recurse -File $d | ForEach-Object { "FICHIER $($_.Length) $($_.FullName)" }
