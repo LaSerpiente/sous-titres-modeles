@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{l: fr, n: 25000, z: 1.3}, {l: en, n: 10000, z: 1.8}, {l: es, n: 12000, z: 1.7}, {l: it, n: 12000, z: 1.7}, {l: de, n: 12000, z: 1.7}, {l: pt, n: 12000, z: 1.7}]
+        include: [{l: fr, n: 25000, z: 1.3}, {l: en, n: 12000, z: 1.8}, {l: es, n: 20000, z: 1.7}, {l: it, n: 20000, z: 1.7}, {l: de, n: 25000, z: 1.7}, {l: pt, n: 20000, z: 1.7}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

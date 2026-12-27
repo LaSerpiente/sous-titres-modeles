@@ -1,24 +1,26 @@
-name: Scènes, une ou trois images
+name: Vidéo scène par scène
 on: {workflow_dispatch: {}}
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    strategy: {fail-fast: false, matrix: {m: [4B]}}
+    timeout-minutes: 340
+    strategy: {fail-fast: false, matrix: {include: [{r: unsloth/Qwen3.5-4B-GGUF, q: Q4_K_M, v: '0'}, {r: tencent/WeMM-Video-4B-GGUF, q: Q4_K_M, v: '1'}]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          sudo apt-get install -y -q ffmpeg >/dev/null; pip install -q huggingface_hub
+          sudo apt-get install -y -q ffmpeg >/dev/null; pip install -q huggingface_hub pillow
           gh release download b13708 -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.tar.gz'; mkdir ll; tar xzf *ubuntu-x64.tar.gz -C ll
           python - <<'P'
           from huggingface_hub import HfApi, hf_hub_download as d; import os
-          r='unsloth/Qwen3.5-${{ matrix.m }}-GGUF'; i=HfApi().model_info(r, files_metadata=True); print('DEPOT', r, i.sha, [t for t in i.tags if 'license' in t])
-          for s in i.siblings:
-              if 'mmproj' in s.rfilename or 'Q4_K_M' in s.rfilename: print('FICHIER', s.rfilename, s.size)
-          os.symlink(d(r,'Qwen3.5-${{ matrix.m }}-Q4_K_M.gguf'),'q.gguf'); os.symlink(d(r,'mmproj-F16.gguf'),'mm.gguf')
+          r='${{ matrix.r }}'; i=HfApi().model_info(r, files_metadata=True); print('DEPOT', r, i.sha, [t for t in i.tags if 'license' in t])
+          fs=[(s.rfilename, s.size or 0) for s in i.siblings if s.rfilename.endswith('.gguf')]
+          for x in fs: print('FICHIER', *x)
+          mm=sorted((n for n,_ in fs if 'mmproj' in n.lower()), key=lambda n: 'F16' not in n.upper()); q=[n for n,_ in fs if 'mmproj' not in n.lower()]
+          q=[n for n in q if 'Q4_K_M' in n.upper()] or [n for n in q if 'Q4' in n.upper()] or [n for n in q if 'Q8' in n.upper()] or q
+          os.symlink(d(r,q[0]),'q.gguf'); os.symlink(d(r,mm[0]),'mm.gguf'); print('PRIS', q[0], mm[0])
           P
           g() { for u in "${@:2}"; do curl -sSfL --retry 3 -o "$1" "$u" && { echo "RECU $1 $u"; return; }; done; echo "RATE $1"; }
           g tos.srt https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt https://mango.blender.org/wp-content/content/subtitles/TOS-en.srt
@@ -27,8 +29,9 @@ jobs:
           g sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4 https://archive.org/download/Sintel/sintel-2048-surround.mp4
           curl -sSL https://download.blender.org/durian/movies/ | grep -o 'href="[^"]*"' | head -20 || true
           ls -la; head -5 *.srt || true
-      - run: |
+      - env: {VIDEO_ONLY: '${{ matrix.v }}'}
+        run: |
           S=$(find ll -name llama-server | head -1); export LD_LIBRARY_PATH=$(dirname $S)
-          $S -m q.gguf --mmproj mm.gguf --host 127.0.0.1 --port 8099 -c 8192 -np 1 -t 4 --jinja > srv.log 2>&1 &
+          $S -m q.gguf --mmproj mm.gguf --host 127.0.0.1 --port 8099 -c 16384 -np 1 -t 4 --jinja --video-fps 1 > srv.log 2>&1 &
           for i in $(seq 120); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
-          python -u tools/essai_scenes.py || { tail -40 srv.log; exit 1; }; free -m
+          python -u tools/essai_scenes2.py || { tail -40 srv.log; exit 1; }; grep -iE "video|error" srv.log | tail -15; free -m
