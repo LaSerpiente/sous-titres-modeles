@@ -1,0 +1,57 @@
+name: Compréhension de la vidéo, modèle et outil
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          curl -sSfL --retry 4 https://github.com/ggml-org/llama.cpp/releases/download/b13708/llama-b13708-bin-ubuntu-x64.tar.gz | (mkdir ll; tar xz -C ll)
+          export LD_LIBRARY_PATH=$(dirname $(find ll -name llama-server | head -1)); mkdir out
+          U=https://huggingface.co/tencent/WeMM-Video-4B-GGUF/resolve/0104b562555132575e0a967a873717778cd99dee
+          curl -sSfL --retry 4 -o l.gguf $U/language.gguf; curl -sSfL --retry 4 -o out/WeMM-Video-4B-mmproj.gguf $U/mmproj.gguf
+          $LD_LIBRARY_PATH/llama-quantize --allow-requantize l.gguf q.gguf Q4_K_M 4 | tail -3; rm l.gguf
+          $LD_LIBRARY_PATH/llama-gguf-split --split --split-max-size 1800M q.gguf out/WeMM-Video-4B-Q4_K_M
+          # Outil vidéo : FFmpeg en version LGPL (programme séparé). Lancé par le moteur sans fenêtre de console : sous-système 3 -> 2
+          curl -sSfL --retry 4 https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest -H "Authorization: Bearer $GH_TOKEN" | grep -oE 'https://[^"]*win64-lgpl-shared-[0-9.]*\.zip' | sort -V | tee liste | tail -5
+          z=$(tail -1 liste); echo "FFMPEG $z"; curl -sSfL --retry 4 -o f.zip "$z"; mkdir f; unzip -q f.zip -d f; d=$(dirname $(find f -name ffmpeg.exe | head -1)); ls -l $d
+          mkdir outil; cp $d/ffmpeg.exe $d/ffprobe.exe $d/*.dll outil/; cp $(find f -iname "LICENSE*" | head -1) outil/LICENCE-FFmpeg.txt
+          printf 'FFmpeg, licence LGPL (texte joint), programme separe du logiciel.\r\nVersion : %s\r\nSource : https://github.com/FFmpeg/FFmpeg et https://github.com/BtbN/FFmpeg-Builds\r\nSeul changement : le programme demarre sans fenetre de console.\r\n' "$z" > outil/SOURCE-FFmpeg.txt
+          python3 - <<'P'
+          import struct
+          for n in ('ffmpeg.exe', 'ffprobe.exe'):
+              b = bytearray(open('outil/' + n,'rb').read()); pe = struct.unpack_from('<I', b, 60)[0]; o = pe + 24 + 68
+              assert struct.unpack_from('<H', b, o)[0] == 3; struct.pack_into('<H', b, o, 2); open('outil/' + n,'wb').write(b)
+          P
+          (cd outil; zip -q -9 ../out/outil-video.zip *)
+          gh release view video-v1 >/dev/null 2>&1 || gh release create video-v1 --title "Compréhension de la vidéo v1" --notes "WeMM-Video-4B (Tencent, Apache 2.0), réduit à 4 bits (Q4_K_M) avec llama.cpp ; FFmpeg pour Windows, version LGPL de BtbN, programme séparé."
+          gh release upload video-v1 out/* --clobber; stat -c 'TAILLE %n %s' out/*
+  essai:
+    needs: publier
+    runs-on: windows-latest
+    steps:
+      - shell: bash
+        env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: '1'}
+        run: |
+          B=https://github.com/$GITHUB_REPOSITORY/releases/download
+          curl -sSfLO $B/llm-v1/moteur-redaction.zip; curl -sSfLO $B/video-v1/outil-video.zip; for z in moteur-redaction outil-video; do mkdir $z; "$SYSTEMROOT/System32/tar.exe" -xf $z.zip -C $z; done
+          for i in 1 2; do curl -sSfLO $B/video-v1/WeMM-Video-4B-Q4_K_M-0000$i-of-00002.gguf; done; curl -sSfL -o mm.gguf $B/video-v1/WeMM-Video-4B-mmproj.gguf; ls -l *.gguf
+          curl -sSfL -o tos.mov https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov
+          outil-video/ffmpeg.exe -v error -y -ss 22 -i tos.mov -t 12 -an -vf fps=4,scale=384:-2 -c:v mpeg4 -q:v 4 c.mp4; ls -l c.mp4
+          cat > t.py <<'P'
+          import subprocess, time, json, base64, os, urllib.request
+          p = subprocess.Popen(['moteur-redaction/llama-server.exe', '-m', 'WeMM-Video-4B-Q4_K_M-00001-of-00002.gguf', '-c', '8192', '-np', '1', '-t', '3', '--host', '127.0.0.1', '--port', '8099', '--no-webui', '--jinja', '--mmproj', 'mm.gguf', '--video-fps', '1', '--video-ffmpeg-dir', os.path.abspath('outil-video')], stdout=open('o.txt', 'w'), stderr=subprocess.STDOUT)
+          t = time.time()
+          while time.time() - t < 240:
+              try: urllib.request.urlopen('http://127.0.0.1:8099/health'); break
+              except Exception: time.sleep(.5)
+          print('PRET', round(time.time() - t, 1)); t = time.time()
+          c = [{'type': 'input_video', 'input_video': {'data': base64.b64encode(open('c.mp4', 'rb').read()).decode()}}, {'type': 'text', 'text': 'What happens in this video? Two sentences.'}]
+          r = urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions', json.dumps({'messages': [{'role': 'user', 'content': c}], 'temperature': 0, 'max_tokens': 90, 'chat_template_kwargs': {'enable_thinking': False}}).encode(), {'Content-Type': 'application/json'})
+          try: j = json.loads(urllib.request.urlopen(r, timeout=900).read()); print('REPONSE', round(time.time() - t), 's', j['choices'][0]['message']['content'], j['usage'])
+          except urllib.error.HTTPError as e: print('REPONSE ERREUR', e.read()[:500])
+          p.kill(); print(open('o.txt', errors='replace').read()[-1500:])
+          P
+          python t.py
