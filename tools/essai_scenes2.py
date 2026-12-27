@@ -52,7 +52,19 @@ for f, end in (os.environ.get('FILM') and [x for x in (('sintel', 740), ('tos', 
         def text(k, a, b, u):
             ev = sorted([(q, f'[On screen: {d}]') for q, d in D[k]] + [((x + y) / 2, f'Heard: {l}') for x, y, l in L if a <= (x + y) / 2 < b])
             return ask(SC.format(what='what is seen on the screen [between brackets] and what is heard, in order'), u + '\n' + '\n'.join(x for _, x in ev), 110)
-        story('TEXTE', text)
+        if not COURT: story('TEXTE', text)
+        # Deuxième consigne : les mêmes personnes gardent leur nom d'une scène à l'autre, et le récit final a aussi les répliques
+        SC2 = SC + ' A video usually follows the same few people: when someone looks like a person of the scenes before, it is the same person, so call them the same way ("the red-haired girl"). Use a name only if somebody is called by it. Do not comment on the video ("the scene opens", "the mood"): tell what happens.'
+        ALL2 = "You help a language teacher. You get the scenes of a video in order: what was understood of each one, and the words heard in it. Tell the whole story in English in 90 to 150 words, as you would tell it to a friend: who the main people are and how they are related, what they want, what happens from beginning to end and why, how it ends. The same people come back from scene to scene, even when they are described a little differently. The words heard are the surest. Follow the order of the scenes. If the link between two scenes is not clear, just tell them one after the other; never invent."
+        def two(lab, sc_, with_lines):
+            t = time.time(); out = []
+            for k, (a, b) in enumerate(sc):
+                ev = sorted([(q, f'[On screen: {d}]') for q, d in D[k]] + [((x + y) / 2, f'Heard: {l}') for x, y, l in L if a <= (x + y) / 2 < b])
+                before = ' '.join(out[-3:]); r_ = flat(ask(sc_.format(what='what is seen on the screen [between brackets] and what is heard, in order'), f"Before: {before or 'nothing yet, this is the beginning.'}\nScene {k+1} of {len(sc)}.\n" + '\n'.join(x for _, x in ev), 110)); out.append(r_); print(f'  {lab} scène {k+1} : {r_}', flush=True)
+            for v in (0, 1):
+                body = '\n'.join(f'Scene {i+1}: {x}' + ('\nHeard: ' + ' / '.join(heard(*sc[i])) if with_lines and heard(*sc[i]) else '') for i, x in enumerate(out))
+                print(f'  HISTOIRE {f} {lab} {time.time()-t:.0f}s :', flat(ask(ALL2, body, 320)), flush=True)
+        two('DEUX', SC2, True)
         def look(k, a, b, u):
             h = heard(a, b); return ask(SC.format(what='its pictures in order, and what is heard'), f"{u}\nThe {len(pics[k])} pictures are in order.\n" + ('Heard: ' + ' / '.join(h) if h else 'Nobody speaks.'), 110, images=[p for _, p in pics[k]])
         if not COURT: story('IMAGES', look)
