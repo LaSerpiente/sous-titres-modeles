@@ -46,14 +46,10 @@ SKINS = {
     'Sora': ('sora/Sora[wght].ttf', [400, 600, 800]),
     'Nunito': ('nunito/Nunito[wght].ttf', [600, 800, 900]),
     'HankenGrotesk': ('hankengrotesk/HankenGrotesk[wght].ttf', [400, 600, 800]),
-    'JosefinSans': ('josefinsans/JosefinSans[wght].ttf', [400, 600, 700]),
-    'Limelight': ('limelight/Limelight-Regular.ttf', [400]),
-    'Andika': ({400: 'andika/Andika-Regular.ttf', 700: 'andika/Andika-Bold.ttf'}, [400, 700]),
     'PatrickHand': ('patrickhand/PatrickHand-Regular.ttf', [400]),
     'PlaywriteFRModerne': ('playwritefrmoderne/PlaywriteFRModerne[wght].ttf', [400]),
     'AtkinsonHyperlegibleNext': ('atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf', [400, 600, 800]),
     'Exo2': ('exo2/Exo2[wght].ttf', [400, 600, 800]),
-    'Audiowide': ('audiowide/Audiowide-Regular.ttf', [400]),
     'BarlowSemiCondensed': ({400: 'barlowsemicondensed/BarlowSemiCondensed-Regular.ttf', 600: 'barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf', 700: 'barlowsemicondensed/BarlowSemiCondensed-Bold.ttf'}, [400, 600, 700]),
 }
 for fam, (path, ws) in SKINS.items():
@@ -63,6 +59,20 @@ for fam, (path, ws) in SKINS.items():
         cut(f, LATIN + GREEK_CYR)
         save(f, f'{fam}-{w}.ttf')
     open(os.path.join(OUT, f'OFL-{fam}.txt'), 'wb').write(get((path if isinstance(path, str) else path[400]).split('/')[0] + '/OFL.txt'))
+
+# Polices au nom réservé (« Reserved Font Name » de l'OFL) : une version modifiée, même réduite, ne pourrait pas garder ce nom. Fichiers d'origine.
+JOSEFIN = 'https://raw.githubusercontent.com/ThomasJockin/JosefinSansFont-master/master/fonts/ttf/JosefinSans-%s.ttf'
+for name, path, lic in (
+    ('JosefinSans-400', JOSEFIN % 'Regular', 'josefinsans'), ('JosefinSans-600', JOSEFIN % 'SemiBold', 'josefinsans'), ('JosefinSans-700', JOSEFIN % 'Bold', 'josefinsans'),
+    ('Limelight-400', 'limelight/Limelight-Regular.ttf', 'limelight'), ('Audiowide-400', 'audiowide/Audiowide-Regular.ttf', 'audiowide'),
+    ('Andika-400', 'andika/Andika-Regular.ttf', 'andika'), ('Andika-700', 'andika/Andika-Bold.ttf', 'andika'),
+):
+    data = urllib.request.urlopen(path).read() if path.startswith('http') else get(path)
+    assert 'glyf' in TTFont(io.BytesIO(data)), name
+    open(os.path.join(OUT, name + '.ttf'), 'wb').write(data)
+    open(os.path.join(OUT, f"OFL-{name.split('-')[0]}.txt"), 'wb').write(get(lic + '/OFL.txt'))
+    print(name, len(data), 'originale')
+
 
 def charset(enc, rows, cols):
     out = set()
