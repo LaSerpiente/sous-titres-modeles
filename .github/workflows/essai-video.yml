@@ -5,7 +5,7 @@ jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    strategy: {fail-fast: false, matrix: {m: [qwen, wemm], f: [sintel, tos], r: ['1 384', '0.5 384', '0.5 256']}}
+    strategy: {fail-fast: false, matrix: {m: [qwen, wemm], f: [sintel, tos], r: ['1 384', '2 384']}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +26,7 @@ jobs:
           g sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4 https://archive.org/download/Sintel/sintel-2048-surround.mp4
       - env: {FILM: '${{ matrix.f }}', NOM: '${{ matrix.m }}', R: '${{ matrix.r }}'}
         run: |
-          export FPS=${R% *} LARGEUR=${R#* } LD_LIBRARY_PATH=$(dirname $(find ll -name llama-server | head -1))
+          export FPS=1 VITE=${R% *} LARGEUR=${R#* } LD_LIBRARY_PATH=$(dirname $(find ll -name llama-server | head -1))
           $LD_LIBRARY_PATH/llama-server -m q.gguf --mmproj mm.gguf --host 127.0.0.1 --port 8099 -c 16384 -np 1 -t 4 --jinja --video-fps $FPS > srv.log 2>&1 &
           for i in $(seq 120); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
           python -u tools/essai_video.py || { tail -40 srv.log; exit 1; }; free -m
