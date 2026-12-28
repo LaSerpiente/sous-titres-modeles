@@ -6,31 +6,32 @@ jobs:
     timeout-minutes: 90
     steps:
       - run: |
-          pip install -q openpyxl orjson 2>&1 | tail -1
+          pip install -q openpyxl orjson huggingface_hub pyarrow 2>&1 | tail -1
           mkdir s; cd s
-          g(){ curl -sSL --retry 2 --max-time 1500 -A "$3" "$2" -o "$1" 2>&1 | tail -1; echo "SRC $1 $(stat -c %s "$1") $(file -b "$1" | cut -c1-80)"; }
-          g v1.xlsx "https://downloads.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx" curl/8
-          g v2.xlsx "https://master.dl.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx?viasf=1" "Wget/1.21"
-          g v3.html "https://belisan-volubilis.blogspot.com/" "Mozilla/5.0"
-          grep -oiE '.{120}(creative commons|licen[sc]e|copyright|free ).{160}' v3.html | head -6 | sed 's/^/LIC vol /'
-          g da.zip https://codeload.github.com/ambs/Dicionario-Aberto/zip/refs/heads/master curl
-          mkdir da; cd da; unzip -q ../da.zip; cd */; ls | tr '\n' ' ' | sed 's/^/DA /'; echo; cat README* LICENSE* 2>/dev/null | head -60 | sed 's/^/DA /'; unzip -l Resources/xmls.zip | head -6 | sed 's/^/DA /'; mkdir x; unzip -q Resources/xmls.zip -d x; f=$(find x -name '*.xml' | head -1); head -c 2500 $f | tr '\n' ' ' | sed 's/^/DA /'; echo; grep -rho '<entry' x | wc -l | sed 's/^/DA entrées /'; cat $(find x -type f | sort | head -1) | head -40 | sed 's/^/DA1 /'; xzcat SQL/*.xz | grep -E "CREATE TABLE" -A14 | head -80 | sed 's/^/DAS /'; xzcat SQL/*.xz | grep -E "^INSERT INTO .(word|revision)" | cut -c1-900 | head -3 | sed 's/^/DAS /'; cd ../..
-          for r in alpheios-project/sal alpheios-project/lan alpheios-project/ls alpheios-project/stg PerseusDL/canonical-pdlrefwk laneslexicon/lexicon OpenITI/dictionaries; do echo "GH $r $(curl -s -o /dev/null -w %{http_code} https://codeload.github.com/$r/zip/refs/heads/master)"; done
-          for r in sal stg; do g $r.zip https://codeload.github.com/alpheios-project/$r/zip/refs/heads/master curl; unzip -l $r.zip | sort -k1 -nr | head -8 | sed "s/^/AL $r /"; unzip -p $r.zip '*README*' '*LICENSE*' '*license*' | head -20 | sed "s/^/AL $r /"; for z in $(unzip -Z1 $r.zip | grep -E 'dat$|idx' | head -4); do echo "AL $z"; unzip -p $r.zip $z | sed -n '2000,2003p' | cut -c1-500 | sed 's/^/AL /'; done; done
-          curl -sL https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz | gzip -dc | python3 -c "
-          import sys,orjson,collections
-          L=dict(Q1860='en',Q150='fr',Q1321='es',Q652='it',Q188='de',Q5146='pt',Q7411='nl',Q9027='sv',Q7737='ru',Q8798='uk',Q7026='ca',Q9129='el',Q809='pl',Q7913='ro',Q9056='cs',Q13955='ar',Q9288='he',Q9168='fa',Q7850='zh',Q5287='ja',Q9176='ko',Q9217='th',Q256='tr')
-          a=collections.Counter();b=collections.Counter();c=collections.Counter();d=collections.Counter();ex={}
-          for x in sys.stdin.buffer:
-            x=x.strip().rstrip(b',')
-            if len(x)<5: continue
-            e=orjson.loads(x); l=L.get(e.get('language'))
-            if not l: continue
-            a[l]+=1
-            gs=set()
-            for s in e.get('senses') or []: gs|=set((s.get('glosses') or {}).keys())
-            if e.get('senses'): b[l]+=1
-            if gs: c[l]+=1
-            if gs & {'en','fr','es','it','de','pt',l}: d[l]+=1
-          for l in a: print('WDL',l,a[l],'sens',b[l],'gloses',c[l],'utiles',d[l])
-          "
+          for r in sal stg; do curl -sL https://codeload.github.com/alpheios-project/$r/zip/refs/heads/master -o $r.zip; for z in $(unzip -Z1 $r.zip | grep -E 'usalmone.xml|ustg.xml'); do unzip -p $r.zip $z > $r.xml; head -c 4500 $r.xml | sed "s/^/H $r /"; echo; sed -n '9000,9060p' $r.xml | cut -c1-700 | sed "s/^/M $r /"; grep -iE -o '.{80}(licen|copyright|creative|availab).{200}' $r.xml | head -5 | sed "s/^/L $r /"; done; done
+          curl -sL "https://master.dl.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx?viasf=1" -A Wget/1.21 -o v.xlsx
+          curl -sL https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml | sed -n '200,216p' | cut -c1-600 | sed 's/^/F /'
+          curl -sL https://svn.spraakdata.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml | sed -n '4000,4045p' | cut -c1-200 | sed 's/^/S /'
+          curl -sL https://codeload.github.com/Badestrand/russian-dictionary/zip/refs/heads/master -o o.zip; for x in nouns verbs others; do unzip -p o.zip "*/$x.csv" | sed -n '1p;200,201p' | cut -c1-500 | sed 's/^/O /'; done
+          python3 - <<'P'
+          import openpyxl
+          wb=openpyxl.load_workbook('v.xlsx',read_only=True)
+          for s in wb:
+            print('V feuille',s.title,s.max_row,s.max_column)
+            for i,r in enumerate(s.iter_rows(values_only=True)):
+              if i<4 or i in (30000,30001,60000): print('V',i,[str(x)[:60] for x in r])
+              if i<40:
+                for x in r:
+                  if x and any(k in str(x).lower() for k in ('licen','creative','copyright')): print('V LIC',str(x)[:300])
+              if i>60000: break
+          import pyarrow.parquet as pq,collections
+          from huggingface_hub import hf_hub_download
+          t=pq.read_table(hf_hub_download('hac541309/woori_spring_dict','data/train-00000-of-00002-50936618007f5b8d.parquet',repo_type='dataset')).to_pylist()
+          for i in (5000,90000,200000,300000,400000,500000): print('K',t[i]['text'][:500].replace('\n',' // '))
+          c=collections.Counter(); import re
+          for x in t:
+            for k in re.findall(r'(?:^|, )([가-힣 ]{2,9}): ',x['text'][:300]): c[k]+=1
+          print('K',c.most_common(25))
+          c=collections.Counter(re.search(r'구성 단위: ([^,]*)',x['text']).group(1) for x in t if '구성 단위' in x['text']); print('K',c)
+          c=collections.Counter((re.search(r'범주: ([^,]*)',x['text']) or [0,'-'])[1] for x in t); print('K',c.most_common(12))
+          P
