@@ -3,7 +3,7 @@ Dictionnaires complets de Sous-titres interactifs, un fichier par langue (format
 Licence : **CC BY-SA 4.0**. Chaque fichier réunit, pour les mots de sa langue :
 
 - toutes les langues : les vingt-trois Wiktionnaires (contributeurs du Wiktionary, CC BY-SA 4.0 ; extraits par wiktextract, T. Ylonen, et kaikki.org, ou directement des dumps de Wikimedia), les lexèmes de Wikidata (CC0), et, quand il existe, le wordnet ouvert de la langue (Open Multilingual Wordnet ; Open English WordNet, CC BY 4.0 ; OdeNet, CC BY-SA 4.0) ;
-- arabe : H. A. Salmoné, *An Advanced Learner's Arabic-English Dictionary*, 1889 (domaine public, texte du projet Perseus) ;
+- arabe : H. A. Salmoné, *An Advanced Learner's Arabic-English Dictionary*, 1889, et E. W. Lane, *An Arabic-English Lexicon*, 1863-1893 (domaine public, textes du projet Perseus) ;
 - persan : F. J. Steingass, *A Comprehensive Persian-English Dictionary*, 1892 (domaine public, texte du projet Alpheios) ;
 - portugais : Cândido de Figueiredo, *Novo Dicionário da Língua Portuguesa*, 1913 (domaine public, texte de Dicionário Aberto) ;
 - thaï : VOLUBILIS Mundo, Belisan (CC BY-SA 4.0) ;

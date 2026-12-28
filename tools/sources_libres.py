@@ -3,6 +3,7 @@ prononciation, {langue: [traductions]}).
 
   fa  Steingass, A Comprehensive Persian-English Dictionary, 1892 (domaine public ; texte du projet Alpheios)
   ar  Salmoné, An Advanced Learner's Arabic-English Dictionary, 1889 (domaine public ; texte du projet Perseus)
+      Lane, An Arabic-English Lexicon, 1863-1893 (domaine public ; texte du projet Perseus)
   pt  Cândido de Figueiredo, Novo Dicionário da Língua Portuguesa, 1913 (domaine public ; texte de Dicionário Aberto)
   th  VOLUBILIS Mundo, Belisan (CC BY-SA 4.0)
   ko  우리말샘, 국립국어원 (CC BY-SA 2.0 KR)
@@ -65,6 +66,33 @@ def ar():
         if out:
             verb = re.search(r'<itype type="(?:vowel|conj)">', m[0].split('<sense')[0])
             yield m[1], 'v' if verb else 'n', 'en', out[:10], None, {}
+
+
+def lane():
+    z = gh('alpheios-project/lan')
+    for n in z.namelist():
+        if not re.search(r'lexica/ara/lan/u[^/]*\.xml$', n):
+            continue
+        for m in re.finditer(r'<entryFree id="[^"]*" key="([^"]+)" type="main">(.*?)</entryFree>', z.read(n).decode(), re.S):
+            t = re.split(r'<milestone unit="sense"', m[2])[0]
+            form = re.search(r'<form>.*?</form>', t, re.S)
+            verb = bool(re.search(r'<itype>\s*(?:\d|Q)', form[0])) if form else False
+            t = sq(re.sub(r'<[^>]+>', ' ', t.replace(form[0], ' ') if form else t))
+            # Les sigles de ses sources (« (S, K, TA) »), les renvois et les tirets
+            t = re.sub(r"\((?:[A-Z][A-Za-z'’&]{0,8}[.*]? ?[,;:]? ?(?:and )?)+\*? ?\)", '', t)
+            t = re.sub(r'\s+([.,;:)\]])', r'\1', re.sub(r'[―↓]|-[a-z]\d-', '', t))
+            t = re.sub(r'([.,;:])(?:\s*[.,;:])+', r'\1', t)
+            t = re.sub(r'\s+', ' ', t).strip(' ,;:-')
+            if len(re.findall(r'[A-Za-z]{2,}', t)) < 2 or re.match(r'(?:See|see) ', t):
+                continue
+            if len(t) > 320:
+                t = t[:320].rsplit(' ', 1)[0] + '…'
+            yield m[1], 'v' if verb else 'n', 'en', [cap(t) + ' [Lane, 1863]'], None, {}
+
+
+def ar_tous():
+    yield from ar()
+    yield from lane()
 
 
 PTPOS = [(r'^(?:v\.)', 'v'), (r'^(?:adj|Adj)', 'a'), (r'^(?:adv|loc\. adv)', 'r'), (r'^(?:prep)', 's'), (r'^(?:conj)', 'c'), (r'^(?:interj)', 'i'), (r'^(?:pron)', 'o')]
@@ -245,7 +273,7 @@ def ru():
                 yield r['bare'], p, None, [], None, tr
 
 
-PAR_LANGUE = {'fa': fa, 'ar': ar, 'pt': pt, 'th': th, 'ko': ko, 'ja': ja, 'zh': zh, 'sv': sv, 'ru': ru}
+PAR_LANGUE = {'fa': fa, 'ar': ar_tous, 'pt': pt, 'th': th, 'ko': ko, 'ja': ja, 'zh': zh, 'sv': sv, 'ru': ru}
 Q = dict(Q1860='en', Q150='fr', Q1321='es', Q652='it', Q188='de', Q5146='pt', Q7411='nl', Q9027='sv', Q7737='ru', Q8798='uk', Q7026='ca', Q9129='el', Q809='pl', Q7913='ro',
          Q9056='cs', Q13955='ar', Q9288='he', Q9168='fa', Q7850='zh', Q5287='ja', Q9176='ko', Q9217='th', Q256='tr')
 WDPOS = {'Q1084': 'n', 'Q24905': 'v', 'Q34698': 'a', 'Q380057': 'r', 'Q147276': 'p', 'Q36224': 'o', 'Q4833830': 's', 'Q36484': 'c', 'Q83034': 'i', 'Q63116': 'u'}
