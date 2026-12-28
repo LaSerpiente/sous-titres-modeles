@@ -139,7 +139,7 @@ must = [c + m + n for c in CONS for m in SIGNS for n in (('',) if m == '\u094D' 
 must += [chr(c) + n for c in range(0x905, 0x915) for n in ('', '\u0902', '\u0901', '\u0903')]
 groups = list(dict.fromkeys(must + [c for c, _ in seen.most_common()]))[:6300]
 print('HINDI mots', len(words), 'groupes vus', len(seen), 'gardés', len(groups), 'couverture', round(100 * sum(n for c, n in seen.items() if c in set(groups)) / sum(seen.values()), 3))
-gs, order = f.getGlyphSet(), f.getGlyphOrder()
+gs, order = f.getGlyphSet(), list(f.getGlyphOrder())
 made, bad = {}, []
 for i, c in enumerate(groups):
     b = hb.Buffer(); b.add_str(c); b.guess_segment_properties(); hb.shape(hf, b)
@@ -154,7 +154,7 @@ print('HINDI groupes mal formés', len(bad), bad[:20])
 for n, (g, x) in made.items():
     f['glyf'][n] = g
     f['hmtx'][n] = (x, g.xMin if hasattr(g, 'xMin') else 0)
-f.setGlyphOrder([*order, *made])
+f.setGlyphOrder([*order, *made]); f['glyf'].glyphOrder = [*order, *made]
 for t in f['cmap'].tables:
     if t.isUnicode():
         for i, n in enumerate(made): t.cmap[0xE000 + i] = n
