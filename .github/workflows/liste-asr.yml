@@ -1,0 +1,8 @@
+name: Modèles vocaux d'une langue
+on: {workflow_dispatch: {inputs: {mots: {default: 'whisper-hindi indicconformer indic-conformer stt_hi hindi-asr wav2vec2-hindi omnilingual sherpa-onnx-nemo'}}}}
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub && python tools/liste_asr.py ${{ inputs.mots }}
