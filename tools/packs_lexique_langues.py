@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from retraits import RETRAITS
 
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
-NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
+NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'.split()
 PONT = 'da fi ga lt sl mt sk hu et bg lv hr'.split()  # langues de l'Union que le logiciel n'a pas
 packs, iate, sites, wikt, out = sys.argv[1:6]
 plus = sys.argv[6] if len(sys.argv) > 6 else ''
@@ -52,7 +52,7 @@ def clean(l, w):
         return ''
     # Écriture attendue
     rng = {'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff',
-           'he': '\u0590-\u05ff', 'zh': '\u3400-\u9fff', 'ja': '\u3040-\u30ff\u3400-\u9fff', 'ko': '\uac00-\ud7a3', 'th': '\u0e00-\u0e7f'}.get(l)
+           'he': '\u0590-\u05ff', 'zh': '\u3400-\u9fff', 'ja': '\u3040-\u30ff\u3400-\u9fff', 'ko': '\uac00-\ud7a3', 'th': '\u0e00-\u0e7f', 'hi': '\u0900-\u097f'}.get(l)
     return w if not rng or re.search(f'[{rng}]', w) else ''
 
 

@@ -4,7 +4,7 @@ import csv, glob, os, re, sys, tarfile, time, unicodedata
 import numpy as np, sherpa_onnx, soundfile as sf
 from huggingface_hub import hf_hub_download, HfApi
 L, N = sys.argv[1], int(sys.argv[2])
-CODE = {'ar':'ar_eg','he':'he_il','fa':'fa_ir','zh':'cmn_hans_cn','ja':'ja_jp','ko':'ko_kr','th':'th_th','tr':'tr_tr','ca':'ca_es'}[L]
+CODE = {'hi':'hi_in','ar':'ar_eg','he':'he_il','fa':'fa_ir','zh':'cmn_hans_cn','ja':'ja_jp','ko':'ko_kr','th':'th_th','tr':'tr_tr','ca':'ca_es'}[L]
 tsv = hf_hub_download('google/fleurs', f'data/{CODE}/test.tsv', repo_type='dataset')
 tar = hf_hub_download('google/fleurs', f'data/{CODE}/audio/test.tar.gz', repo_type='dataset')
 os.makedirs('son', exist_ok=True); tarfile.open(tar).extractall('son')

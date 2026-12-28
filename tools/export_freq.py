@@ -22,10 +22,10 @@ REPO = 'cluesurf/leipzig-frequency'
 TOUTES = {'en': ['eng'], 'es': ['spa'], 'it': ['ita'], 'de': ['deu'], 'pt': ['por', 'por-br', 'por-pt'], 'fr': ['fra'],
          'nl': ['nld'], 'sv': ['swe'], 'ru': ['rus'], 'uk': ['ukr'], 'ca': ['cat'], 'el': ['ell'], 'pl': ['pol'], 'ro': ['ron'],
          'cs': ['ces'], 'ar': ['ara'], 'he': ['heb'], 'fa': ['fas', 'pes'], 'zh': ['zho', 'cmn'], 'ja': ['jpn'], 'ko': ['kor'],
-         'th': ['tha'], 'tr': ['tur']}
+         'th': ['tha'], 'tr': ['tur'], 'hi': ['hin']}
 LANGS = {k: v for k, v in TOUTES.items() if k in os.environ.get('LANGUES', 'en es it de pt fr').split()}
 # Lettres, et signes de voyelles (arabe, hébreu, thaï)
-L_ = r"(?:[^\W\d_]|[\u0591-\u05C7\u064B-\u065F\u0670\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+"
+L_ = r"(?:[^\W\d_]|[\u0591-\u05C7\u064B-\u065F\u0670\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+"
 WORD = re.compile(rf"^{L_}(?:['’-]{L_})*$")
 NAME = re.compile(r'^(?P<src>[a-z-]+?)-(?P<year>\d{4})-(?P<size>\d+[KM])$')
 

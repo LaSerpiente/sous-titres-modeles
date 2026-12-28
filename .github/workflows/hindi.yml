@@ -1,0 +1,54 @@
+name: Hindi, premiers essais
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+env: {PYTHONUNBUFFERED: '1'}
+jobs:
+  wikt:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/hiwiktionary/latest/hiwiktionary-latest-pages-articles.xml.bz2 -o d.bz2; ls -l d.bz2
+          cat > i.py <<'P'
+          import bz2, re, collections, html, random
+          H = collections.Counter(); T = collections.Counter(); D = collections.Counter(); n = 0; S = []; R = []; random.seed(5)
+          want = ['घर', 'दौड़ना', 'सुंदर', 'पानी', 'अभ्यास', 'तेज']; page = []; title = ''
+          for line in bz2.open('d.bz2', 'rt', encoding='utf-8'):
+              if '<title>' in line: title = html.unescape(re.search('<title>(.*?)</title>', line)[1])
+              if '<text' in line: page = []
+              page.append(line)
+              if '</text>' in line:
+                  x = html.unescape(re.sub(r'<text[^>]*>|</text>', '', ''.join(page))); n += 1
+                  if ':' in title: continue
+                  for h in re.findall(r'^\s*(=+[^=\n].*?=+)\s*$', x, re.M): H[h.strip()] += 1
+                  for h in re.findall(r'(\{\{[^}|\n]*)', x): T[h] += 1
+                  D['deva' if re.search('[\u0900-\u097f]', title) else 'autre'] += 1
+                  if title in want: S.append((title, x[:2600]))
+                  elif re.search('[\u0900-\u097f]', title) and random.random() < .0002: R.append((title, x[:900]))
+          print('N', n, dict(D)); print('TITRES', H.most_common(60)); print('MODELES', T.most_common(50))
+          for t, x in S + R[:22]:
+              for l in f'{t}\n{x}'.split('\n'): print('P', l)
+              print('P ----')
+          P
+          python3 i.py
+  traduction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q ctranslate2 'transformers<5' sentencepiece huggingface_hub safetensors protobuf sacrebleu
+          python tools/paires.py anglais hi
+      - uses: actions/upload-artifact@v4
+        with: {name: en-hi, path: out, retention-days: 5}
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q sherpa-onnx soundfile huggingface_hub numpy
+      - run: sed -n 1,30p tools/essai_asr.py; python tools/essai_asr.py hi 60
