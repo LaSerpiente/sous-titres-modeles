@@ -1,0 +1,11 @@
+name: Reconnaissance vocale en hindi
+on: {workflow_dispatch: {}}
+jobs:
+  mesure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q sherpa-onnx soundfile huggingface_hub numpy onnx && python tools/essai_asr_hindi.py
