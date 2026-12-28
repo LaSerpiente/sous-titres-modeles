@@ -1,0 +1,54 @@
+name: Sonde des sources libres
+on: {workflow_dispatch: {}}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: |
+          pip install -q wn openpyxl huggingface_hub pyarrow orjson 2>&1 | tail -1
+          mkdir s; cd s
+          g(){ curl -sSL --retry 2 --max-time 500 -A "Mozilla/5.0 sous-titres-modeles CI" "$2" -o "$1" 2>&1 | tail -1; echo "SRC $1 $(stat -c %s "$1") $(file -b "$1" | cut -c1-80)"; }
+          g cedict.gz https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz
+          g cfdict.zip https://chine.in/mandarin/dictionnaire/CFDICT/cfdict.zip
+          g cfdict.xml https://chine.in/mandarin/dictionnaire/CFDICT/cfdict_xml.zip
+          g handedict.u8 https://raw.githubusercontent.com/gugray/HanDeDict/master/handedict.u8
+          g jmdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz
+          g vol.xlsx "https://sourceforge.net/projects/belisan/files/VOLUBILIS%20Mundo.xlsx/download"
+          g folkets.xml https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml
+          g saldo.xml https://svn.spraakdata.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml
+          g saldo2.xml https://svn.spraakbanken.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml
+          g openru.zip https://codeload.github.com/Badestrand/russian-dictionary/zip/refs/heads/master
+          g rown.zip https://codeload.github.com/dumitrescustefan/RoWordNet/zip/refs/heads/master
+          g da.zip https://codeload.github.com/ambs/Dicionario-Aberto/zip/refs/heads/master
+          g da2.html https://dicionario-aberto.net/
+          g da3 "https://natura.di.uminho.pt/download/sources/Dictionaries/dicionario-aberto/"
+          g plwn "https://clarin-pl.eu/dspace/handle/11321/834"
+          g plwn2 "http://plwordnet.pwr.wroc.pl/wordnet/download"
+          g lex.html https://dumps.wikimedia.org/wikidatawiki/entities/
+          for u in openru.zip rown.zip da.zip; do unzip -l $u 2>/dev/null | sort -k1 -n -r | head -8 | sed "s/^/ZIP $u /"; unzip -p $u '*LICENSE*' '*README*' 2>/dev/null | grep -iE "licen|creative|CC.BY" | head -6 | sed "s/^/LIC $u /"; done
+          for u in da2.html da3 plwn plwn2; do grep -oiE 'href="[^"]+"' $u | grep -iE "zip|xml|gz|down|lmf|bitstream" | head -15 | sed "s/^/LIEN $u /"; done
+          grep -o 'latest-lexemes[^"<]*' lex.html | sort -u | sed 's/^/LEX /'
+          zcat cedict.gz | tail -2 | cut -c1-200 | sed 's/^/EX /'; head -c 1500 folkets.xml | tr '\n' ' ' | sed 's/^/EX /'; echo; zcat jmdict.gz | tail -25 | tr -d '\n' | sed 's/^/EX /'; echo; head -c 2500 saldo.xml | tr '\n' ' ' | sed 's/^/EX /'; echo; tail -1 handedict.u8 | sed 's/^/EX /'; unzip -l cfdict.zip | sed 's/^/EX cf /'
+          python3 - <<'P'
+          import json
+          try:
+            import openpyxl
+            ws=openpyxl.load_workbook('vol.xlsx',read_only=True)
+            for s in ws:
+              for i,r in enumerate(s.iter_rows(values_only=True)):
+                if i in (0,1,2,500,501): print('VOL',s.title,i,[str(x)[:40] for x in r])
+                if i>501: break
+          except Exception as e: print('VOL err',e)
+          from huggingface_hub import HfApi, hf_hub_download
+          for d in ('hac541309/woori_spring_dict','hac541309/stdict_kor','J-Seo/kocca-ontology-tierB','binhvq/dict'):
+            try:
+              fs=HfApi().list_repo_files(d,repo_type='dataset'); print('HF',d,fs[:20])
+              p=[f for f in fs if f.endswith('.parquet')]
+              if p:
+                import pyarrow.parquet as pq
+                t=pq.ParquetFile(hf_hub_download(d,p[0],repo_type='dataset')); b=next(t.iter_batches(3)).to_pylist(); print('HF',d,t.metadata.num_rows,json.dumps(b,ensure_ascii=False)[:1800])
+            except Exception as e: print('HF err',d,str(e)[:200])
+          import wn
+          for p in wn.projects(): print('WN',p['id'],p['version'],p.get('language'),p.get('license'),p.get('label'))
+          P
