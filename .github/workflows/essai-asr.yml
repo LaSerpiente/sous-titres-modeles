@@ -1,12 +1,13 @@
 name: Essai des modèles de reconnaissance vocale
-on: {workflow_dispatch: {}}
+on: {workflow_dispatch: {inputs: {langues: {default: '["hi"]'}}}}
 jobs:
   mesure:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: {l: [ar, he, fa, zh, ja, ko, th, tr, ca, hi]}
+      matrix: 
+        l: "${{ fromJSON(inputs.langues) }}"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -37,12 +37,12 @@ if L in ('zh', 'ja', 'ko'):
     m, t = get(repo, 'model.int8.onnx', 'tokens.txt')
     M['sensevoice'] = lambda: sherpa_onnx.OfflineRecognizer.from_sense_voice(model=m, tokens=t, language=L, use_itn=True, num_threads=4)
 for name, make in M.items():
-    r = make(); err = tot = 0; dur = el = 0.0
+    r = make(); err = tot = 0; each = []; loops = 0; dur = el = 0.0
     for k, row in enumerate(rows):
         a, sr = sf.read(wav[row[1]], dtype='float32')
         t0 = time.time(); s = r.create_stream(); (s.set_option('max_tokens_per_second', '30') if 'whisper' in name else None); s.accept_waveform(sr, a); r.decode_stream(s); el += time.time() - t0; dur += len(a) / sr
-        ref, hyp = norm(row[2]), norm(s.result.text)
-        d = dist(ref, hyp); err += d; tot += len(ref)
+        ref, hyp = norm(row[2]), norm(re.sub(r'(.{2,40}?)\1{5,}', r'\1', s.result.text, flags=re.S)); loops += re.search(r'(.{2,40}?)\1{5,}', s.result.text, re.S) is not None
+        d = dist(ref, hyp); err += d; tot += len(ref); each.append(d / len(ref))
         if COURT and d > 0.25 * len(ref) and k < 25: print('ECART', name, '| REF', row[2], '| LU', s.result.text, flush=True)
-        if k < 2: print('  ', name, '| REF', row[2], '| LU', s.result.text, *([list(s.result.tokens)[:8], list(s.result.timestamps)[:8]] if name == 'sensevoice' else []), flush=True)
-    print(f'RESULTAT {L} {name} CER {100*err/tot:.1f} % ({len(rows)} extraits) vitesse {dur/el:.1f}x', flush=True)
+        if k < 2 or (L == 'hi' and d > .5 * len(ref)): print('  ', name, '| REF', row[2], '| LU', s.result.text, *([list(s.result.tokens)[:8], list(s.result.timestamps)[:8]] if name == 'sensevoice' else []), flush=True)
+    print(f'RESULTAT {L} {name} CER {100*err/tot:.1f} % ({len(rows)} extraits, médian {100*sorted(each)[len(each)//2]:.1f} %, {loops} en boucle, {sum(x > .5 for x in each)} ratés) vitesse {dur/el:.1f}x', flush=True)
