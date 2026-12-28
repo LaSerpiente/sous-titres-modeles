@@ -3,52 +3,34 @@ on: {workflow_dispatch: {}}
 jobs:
   s:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - run: |
-          pip install -q wn openpyxl huggingface_hub pyarrow orjson 2>&1 | tail -1
+          pip install -q openpyxl orjson 2>&1 | tail -1
           mkdir s; cd s
-          g(){ curl -sSL --retry 2 --max-time 500 -A "Mozilla/5.0 sous-titres-modeles CI" "$2" -o "$1" 2>&1 | tail -1; echo "SRC $1 $(stat -c %s "$1") $(file -b "$1" | cut -c1-80)"; }
-          g cedict.gz https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz
-          g cfdict.zip https://chine.in/mandarin/dictionnaire/CFDICT/cfdict.zip
-          g cfdict.xml https://chine.in/mandarin/dictionnaire/CFDICT/cfdict_xml.zip
-          g handedict.u8 https://raw.githubusercontent.com/gugray/HanDeDict/master/handedict.u8
-          g jmdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz
-          g vol.xlsx "https://sourceforge.net/projects/belisan/files/VOLUBILIS%20Mundo.xlsx/download"
-          g folkets.xml https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml
-          g saldo.xml https://svn.spraakdata.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml
-          g saldo2.xml https://svn.spraakbanken.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml
-          g openru.zip https://codeload.github.com/Badestrand/russian-dictionary/zip/refs/heads/master
-          g rown.zip https://codeload.github.com/dumitrescustefan/RoWordNet/zip/refs/heads/master
-          g da.zip https://codeload.github.com/ambs/Dicionario-Aberto/zip/refs/heads/master
-          g da2.html https://dicionario-aberto.net/
-          g da3 "https://natura.di.uminho.pt/download/sources/Dictionaries/dicionario-aberto/"
-          g plwn "https://clarin-pl.eu/dspace/handle/11321/834"
-          g plwn2 "http://plwordnet.pwr.wroc.pl/wordnet/download"
-          g lex.html https://dumps.wikimedia.org/wikidatawiki/entities/
-          for u in openru.zip rown.zip da.zip; do unzip -l $u 2>/dev/null | sort -k1 -n -r | head -8 | sed "s/^/ZIP $u /"; unzip -p $u '*LICENSE*' '*README*' 2>/dev/null | grep -iE "licen|creative|CC.BY" | head -6 | sed "s/^/LIC $u /"; done
-          for u in da2.html da3 plwn plwn2; do grep -oiE 'href="[^"]+"' $u | grep -iE "zip|xml|gz|down|lmf|bitstream" | head -15 | sed "s/^/LIEN $u /"; done
-          grep -o 'latest-lexemes[^"<]*' lex.html | sort -u | sed 's/^/LEX /'
-          zcat cedict.gz | tail -2 | cut -c1-200 | sed 's/^/EX /'; head -c 1500 folkets.xml | tr '\n' ' ' | sed 's/^/EX /'; echo; zcat jmdict.gz | tail -25 | tr -d '\n' | sed 's/^/EX /'; echo; head -c 2500 saldo.xml | tr '\n' ' ' | sed 's/^/EX /'; echo; tail -1 handedict.u8 | sed 's/^/EX /'; unzip -l cfdict.zip | sed 's/^/EX cf /'
-          python3 - <<'P'
-          import json
-          try:
-            import openpyxl
-            ws=openpyxl.load_workbook('vol.xlsx',read_only=True)
-            for s in ws:
-              for i,r in enumerate(s.iter_rows(values_only=True)):
-                if i in (0,1,2,500,501): print('VOL',s.title,i,[str(x)[:40] for x in r])
-                if i>501: break
-          except Exception as e: print('VOL err',e)
-          from huggingface_hub import HfApi, hf_hub_download
-          for d in ('hac541309/woori_spring_dict','hac541309/stdict_kor','J-Seo/kocca-ontology-tierB','binhvq/dict'):
-            try:
-              fs=HfApi().list_repo_files(d,repo_type='dataset'); print('HF',d,fs[:20])
-              p=[f for f in fs if f.endswith('.parquet')]
-              if p:
-                import pyarrow.parquet as pq
-                t=pq.ParquetFile(hf_hub_download(d,p[0],repo_type='dataset')); b=next(t.iter_batches(3)).to_pylist(); print('HF',d,t.metadata.num_rows,json.dumps(b,ensure_ascii=False)[:1800])
-            except Exception as e: print('HF err',d,str(e)[:200])
-          import wn
-          for p in wn.projects(): print('WN',p['id'],p['version'],p.get('language'),p.get('license'),p.get('label'))
-          P
+          g(){ curl -sSL --retry 2 --max-time 1500 -A "$3" "$2" -o "$1" 2>&1 | tail -1; echo "SRC $1 $(stat -c %s "$1") $(file -b "$1" | cut -c1-80)"; }
+          g v1.xlsx "https://downloads.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx" curl/8
+          g v2.xlsx "https://master.dl.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx?viasf=1" "Wget/1.21"
+          g v3.html "https://belisan-volubilis.blogspot.com/" "Mozilla/5.0"
+          grep -oiE '.{120}(creative commons|licen[sc]e|copyright|free ).{160}' v3.html | head -6 | sed 's/^/LIC vol /'
+          g da.zip https://codeload.github.com/ambs/Dicionario-Aberto/zip/refs/heads/master curl
+          mkdir da; cd da; unzip -q ../da.zip; cd */; ls | tr '\n' ' ' | sed 's/^/DA /'; echo; cat README* LICENSE* 2>/dev/null | head -60 | sed 's/^/DA /'; unzip -l Resources/xmls.zip | head -6 | sed 's/^/DA /'; mkdir x; unzip -q Resources/xmls.zip -d x; f=$(find x -name '*.xml' | head -1); head -c 2500 $f | tr '\n' ' ' | sed 's/^/DA /'; echo; grep -rho '<entry' x | wc -l | sed 's/^/DA entrées /'; cat $(find x -type f | sort | head -1) | head -40 | sed 's/^/DA1 /'; xzcat SQL/*.xz | grep -E "CREATE TABLE" -A14 | head -80 | sed 's/^/DAS /'; xzcat SQL/*.xz | grep -E "^INSERT INTO .(word|revision)" | cut -c1-900 | head -3 | sed 's/^/DAS /'; cd ../..
+          for r in alpheios-project/sal alpheios-project/lan alpheios-project/ls alpheios-project/stg PerseusDL/canonical-pdlrefwk laneslexicon/lexicon OpenITI/dictionaries; do echo "GH $r $(curl -s -o /dev/null -w %{http_code} https://codeload.github.com/$r/zip/refs/heads/master)"; done
+          for r in sal stg; do g $r.zip https://codeload.github.com/alpheios-project/$r/zip/refs/heads/master curl; unzip -l $r.zip | sort -k1 -nr | head -8 | sed "s/^/AL $r /"; unzip -p $r.zip '*README*' '*LICENSE*' '*license*' | head -20 | sed "s/^/AL $r /"; for z in $(unzip -Z1 $r.zip | grep -E 'dat$|idx' | head -4); do echo "AL $z"; unzip -p $r.zip $z | sed -n '2000,2003p' | cut -c1-500 | sed 's/^/AL /'; done; done
+          curl -sL https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz | gzip -dc | python3 -c "
+          import sys,orjson,collections
+          L=dict(Q1860='en',Q150='fr',Q1321='es',Q652='it',Q188='de',Q5146='pt',Q7411='nl',Q9027='sv',Q7737='ru',Q8798='uk',Q7026='ca',Q9129='el',Q809='pl',Q7913='ro',Q9056='cs',Q13955='ar',Q9288='he',Q9168='fa',Q7850='zh',Q5287='ja',Q9176='ko',Q9217='th',Q256='tr')
+          a=collections.Counter();b=collections.Counter();c=collections.Counter();d=collections.Counter();ex={}
+          for x in sys.stdin.buffer:
+            x=x.strip().rstrip(b',')
+            if len(x)<5: continue
+            e=orjson.loads(x); l=L.get(e.get('language'))
+            if not l: continue
+            a[l]+=1
+            gs=set()
+            for s in e.get('senses') or []: gs|=set((s.get('glosses') or {}).keys())
+            if e.get('senses'): b[l]+=1
+            if gs: c[l]+=1
+            if gs & {'en','fr','es','it','de','pt',l}: d[l]+=1
+          for l in a: print('WDL',l,a[l],'sens',b[l],'gloses',c[l],'utiles',d[l])
+          "
