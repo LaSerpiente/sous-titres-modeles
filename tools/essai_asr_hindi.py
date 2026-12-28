@@ -31,6 +31,17 @@ M = {}
 for repo, name in (('OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-hi-onnx', 'indic'), ('meetsync/indic-conformer-onnx-sherpa', 'indic-multi')):
     try:
         d, f, t = prepared(repo, name)
+        if name == 'indic':
+            # Les renseignements que sherpa-onnx attend dans le modèle, et sa liste de morceaux de mots
+            m = onnx.load(f); have = {q.key for q in m.metadata_props}
+            for k, v in (('vocab_size', '257'), ('normalize_type', 'per_feature'), ('subsampling_factor', '4'), ('model_type', 'EncDecCTCModelBPE'), ('version', '1'), ('model_author', 'ai4bharat'), ('url', 'https://huggingface.co/ai4bharat/indicconformer_stt_hi_hybrid_ctc_rnnt_large')):
+                if k not in have: q = m.metadata_props.add(); q.key = k; q.value = v
+            f = d + '/pret.onnx'; onnx.save(m, f)
+            v = [l.rstrip('\n') for l in open(d + '/vocab.txt', encoding='utf-8')]
+            if len(v[0].split(' ')) < 2: v = [f'{x} {i}' for i, x in enumerate(v)]
+            v = [re.sub(r'^<blank>|^<blk>', '<blk>', x) for x in v]
+            if len(v) < 257: v.append(f'<blk> {len(v)}')
+            print('MORCEAUX', len(v), v[:6], v[-4:]); open(d + '/tokens.txt', 'w', encoding='utf-8').write('\n'.join(v) + '\n'); t = [d + '/tokens.txt']
         M[name] = lambda f=f, t=t: sherpa_onnx.OfflineRecognizer.from_nemo_ctc(model=f, tokens=[x for x in t if x.endswith('.txt')][0], num_threads=4)
     except Exception: traceback.print_exc()
 try:
