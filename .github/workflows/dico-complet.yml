@@ -1,8 +1,13 @@
 name: Dictionnaires complets
-on: {workflow_dispatch: {}}
-permissions: {contents: write}
+on:
+  workflow_dispatch:
+    inputs:
+      tri: {description: 'Tri déjà fait (numéro de la passe)', default: ''}
+      publier: {description: Publier, type: boolean, default: false}
+permissions: {contents: write, actions: read}
 jobs:
   tri:
+    if: ${{ !inputs.tri }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy: {fail-fast: false, matrix: {ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa]}}
@@ -22,13 +27,47 @@ jobs:
           find tri -size -30c -delete; du -sh tri
       - uses: actions/upload-artifact@v4
         with: {name: 'dc-tri-${{ matrix.ed }}', path: tri, retention-days: 5}
-  compte:
-    needs: tri
+  wikidata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q orjson && python3 tools/sources_libres.py tri
+      - uses: actions/upload-artifact@v4
+        with: {name: dc-tri-wikidata, path: tri, retention-days: 5}
+  complet:
+    needs: [tri, wikidata]
     if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {l: [en, fr, es, it, de, pt, nl, sv, ru, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wn openpyxl huggingface_hub pyarrow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'dc-tri-*'
+          path: tri
+          merge-multiple: true
+          run-id: ${{ inputs.tri || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: python tools/dico_complet.py ${{ matrix.l }} tri out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dc-complet-${{ matrix.l }}', path: out, retention-days: 5}
+  publier:
+    needs: complet
+    if: ${{ !cancelled() && inputs.publier }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q orjson
       - uses: actions/download-artifact@v4
-        with: {pattern: 'dc-tri-*', path: tri, merge-multiple: true}
-      - run: du -sh tri; python3 tools/compte_tout.py tri
+        with: {pattern: 'dc-complet-*', path: out, merge-multiple: true}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          V=complets-v1
+          gh release view $V >/dev/null 2>&1 || gh release create $V --title "Dictionnaires complets" --notes-file tools/COMPLETS.md
+          gh release edit $V --notes-file tools/COMPLETS.md
+          gh release upload $V out/*.wkp --clobber
+          cd out; for f in *; do echo "TAILLE $f $(stat -c %s "$f") $(sha256sum "$f" | cut -c1-64)"; done
