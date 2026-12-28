@@ -49,7 +49,12 @@ FORMES = {'tr': re.compile(r"^(?:\([^)]*\) *)?(\S+) (?:fiilinin|sözcüğünün|
 ECRIT = {'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff', 'he': '\u0590-\u05ff', 'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'th': '\u0e00-\u0e7f',
          'zh': '\u3400-\u9fff\U00020000-\U0003ffff', 'ja': '\u3040-\u30ff\u3400-\u9fff\U00020000-\U0003ffff', 'ko': '\uac00-\ud7a3\u3130-\u318f\u3400-\u9fff'}.get(L)
 ECRIT = ECRIT and re.compile(f'[{ECRIT}]')
-NOMF = re.compile('Επώνυμο|soyad|^Nazwisko|^Фамилия')
+NOMF = re.compile('Επώνυμο|soyad|^Nazwisko|[Фф]амилия')
+# Ce qu'un Wiktionnaire écrit à la place d'une définition qui manque
+VIDE = re.compile(r"Définition manquante ou à compléter\.? ?(?:\(Ajouter\))?…?|(?:\([^)]*\) *)?definizione mancante; se vuoi, aggiungila tu\.?|Bu tanımın Türkçe çevirisi şimdilik.*"
+                  r"|\(?หน่วยข้อมูลนี้เป็นศูนย์กลางของคำแปล\)?|\(?(?:This term needs a (?:definition|translation)|Please add a definition)[^)]*\)?\.?|^(?:In)?[Tt]ransitiv:?$|^And--$", re.I)
+# Dans ces langues, un nom qui prend toujours une majuscule est un nom propre (« Ока » : rivière de Russie)
+PROPRES = L in ('ru', 'uk', 'cs', 'es', 'pt', 'it', 'sv', 'nl', 'ca', 'ro', 'pl', 'el', 'tr')
 W = {}  # clé -> article en construction
 who = defaultdict(set)
 cap = lambda s: s[:1].upper() + s[1:]  # noqa: E731
@@ -76,7 +81,7 @@ def addd(r, lang, p, g, ex=None, limit=12):
 
 
 def addt(r, lang, p, t, limit=6):
-    t = re.sub(r'\s+', ' ', t).strip(' .;,')
+    t = re.sub(r'\s*\[(?:[mfn]|la|el|il|lo|le|der|die|das|l.)(?:[ ./]*(?:pl|sg|[mf]))*\.?\]$', '', re.sub(r'\s+', ' ', t).strip(' .;,'))
     if not t or len(t) > 70:
         return
     l = r['t'].setdefault(lang, [])
@@ -97,7 +102,13 @@ for ed in [L, *[e for e in L23 if e != L]]:
             x = x.strip('/[]\\ ')
             if x and x != '…' and x not in r['i'] and len(r['i']) < 2:
                 r['i'].append(x)
+        if PROPRES and p == 'n' and a['w'][:1].isupper() and not a['w'].isupper():
+            p = 'p'
         for n, s in enumerate(a['s']):
+            if VIDE.search(s[0]):
+                s[0] = VIDE.sub('', s[0]).strip(' …')
+                if len(s[0]) < 3:
+                    continue
             if (ed != L or L in ('en', 'fr')) and ed in ('en', 'fr') and (m := FORME.match(s[0])):
                 b = key(m[1] or m[2]).strip('.')
                 # (la même initiale : « A present state of affairs » définit bien un mot)
