@@ -48,14 +48,21 @@ SKINS = {
     'HankenGrotesk': ('hankengrotesk/HankenGrotesk[wght].ttf', [400, 600, 800]),
     'JosefinSans': ('josefinsans/JosefinSans[wght].ttf', [400, 600, 700]),
     'Limelight': ('limelight/Limelight-Regular.ttf', [400]),
+    'Andika': ({400: 'andika/Andika-Regular.ttf', 700: 'andika/Andika-Bold.ttf'}, [400, 700]),
+    'PatrickHand': ('patrickhand/PatrickHand-Regular.ttf', [400]),
+    'PlaywriteFRModerne': ('playwritefrmoderne/PlaywriteFRModerne[wght].ttf', [400]),
+    'AtkinsonHyperlegibleNext': ('atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf', [400, 600, 800]),
+    'Exo2': ('exo2/Exo2[wght].ttf', [400, 600, 800]),
+    'Audiowide': ('audiowide/Audiowide-Regular.ttf', [400]),
+    'BarlowSemiCondensed': ({400: 'barlowsemicondensed/BarlowSemiCondensed-Regular.ttf', 600: 'barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf', 700: 'barlowsemicondensed/BarlowSemiCondensed-Bold.ttf'}, [400, 600, 700]),
 }
 for fam, (path, ws) in SKINS.items():
-    src = get(path)
+    src = None if isinstance(path, dict) else get(path)
     for w in ws:
-        f = static(src, fam, w)
+        f = static(src or get(path[w]), fam, w)
         cut(f, LATIN + GREEK_CYR)
         save(f, f'{fam}-{w}.ttf')
-    open(os.path.join(OUT, f'OFL-{fam}.txt'), 'wb').write(get(path.split('/')[0] + '/OFL.txt'))
+    open(os.path.join(OUT, f'OFL-{fam}.txt'), 'wb').write(get((path if isinstance(path, str) else path[400]).split('/')[0] + '/OFL.txt'))
 
 def charset(enc, rows, cols):
     out = set()
@@ -106,3 +113,56 @@ for name, path, chars in (
     save(f, f'{name}-Regular.ttf')
     open(os.path.join(OUT, f'OFL-{name}.txt'), 'wb').write(get(path.split('/')[0] + '/OFL.txt'))
 open(os.path.join(OUT, 'OFL-NotoSans.txt'), 'wb').write(get('notosans/OFL.txt'))
+
+# Hindi : les fiches PDF dessinent un caractère après l'autre, sans assembler les lettres. Chaque groupe (consonnes liées et leur voyelle, tel
+# que HarfBuzz le met en forme) devient ici un seul dessin, rangé dans la zone d'usage privé (U+E000…) ; devanagari.txt donne ces groupes dans
+# l'ordre. Noto Sans Devanagari (SIL OFL 1.1, sans nom réservé) ; mots de wordfreq.
+import collections, re
+import uharfbuzz as hb
+import wordfreq
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+f = static(get('notosansdevanagari/NotoSansDevanagari[wdth,wght].ttf'), 'NotoSansDevanagari', 400)
+tmp = io.BytesIO(); f.save(tmp)
+face = hb.Face(tmp.getvalue()); hf = hb.Font(face)
+GROUP = re.compile('(?:[\u0915-\u0939]\u093C?\u094D[\u200C\u200D]?)*(?:[\u0915-\u0939]\u093C?|[\u0904-\u0914])[\u0900-\u0903\u093E-\u094D\u0962\u0963]*')
+seen = collections.Counter()
+words = wordfreq.top_n_list('hi', 200000)
+for i, w in enumerate(words):
+    for c in GROUP.findall(w):
+        seen[c] += 1 + 1000 // (i + 1)
+CONS = [chr(c) for c in range(0x915, 0x93A) if c not in (0x929, 0x931, 0x934)] + [chr(c) + '\u093C' for c in (0x915, 0x916, 0x917, 0x91C, 0x921, 0x922, 0x92B)]
+SIGNS = ['', *(chr(c) for c in (0x93E, 0x93F, 0x940, 0x941, 0x942, 0x943, 0x945, 0x947, 0x948, 0x949, 0x94B, 0x94C, 0x94D))]
+must = [c + m + n for c in CONS for m in SIGNS for n in (('',) if m == '\u094D' else ('', '\u0902', '\u0901'))]
+must += [chr(c) + n for c in range(0x905, 0x915) for n in ('', '\u0902', '\u0901', '\u0903')]
+groups = list(dict.fromkeys(must + [c for c, _ in seen.most_common()]))[:6300]
+print('HINDI mots', len(words), 'groupes vus', len(seen), 'gardés', len(groups), 'couverture', round(100 * sum(n for c, n in seen.items() if c in set(groups)) / sum(seen.values()), 3))
+gs, order = f.getGlyphSet(), f.getGlyphOrder()
+made, bad = {}, []
+for i, c in enumerate(groups):
+    b = hb.Buffer(); b.add_str(c); b.guess_segment_properties(); hb.shape(hf, b)
+    pen, x = TTGlyphPen(None), 0
+    if any(g.codepoint == 0 or order[g.codepoint] == 'dottedcircle' for g in b.glyph_infos): bad.append(c)
+    for g, p in zip(b.glyph_infos, b.glyph_positions):
+        r = DecomposingRecordingPen(gs); gs[order[g.codepoint]].draw(r)
+        r.replay(TransformPen(pen, (1, 0, 0, 1, x + p.x_offset, p.y_offset)))
+        x += p.x_advance
+    made[f'deva{i:04d}'] = (pen.glyph(), x)
+print('HINDI groupes mal formés', len(bad), bad[:20])
+for n, (g, x) in made.items():
+    f['glyf'][n] = g
+    f['hmtx'][n] = (x, g.xMin if hasattr(g, 'xMin') else 0)
+f.setGlyphOrder([*order, *made])
+for t in f['cmap'].tables:
+    if t.isUnicode():
+        for i, n in enumerate(made): t.cmap[0xE000 + i] = n
+for t in ('GSUB', 'GPOS', 'GDEF'):
+    if t in f: del f[t]
+for g in made: f['glyf'][g].recalcBounds(f['glyf'])
+f['maxp'].numGlyphs = len(f.getGlyphOrder())
+cut(f, [0x20, *range(0x900, 0x980), 0x200C, 0x200D, *(0xE000 + i for i in range(len(groups)))], False)
+save(f, 'NotoSansDevanagari-Regular.ttf')
+open(os.path.join(OUT, 'NotoSansDevanagari-groupes.txt'), 'w', encoding='utf-8').write('\n'.join(groups))
+open(os.path.join(OUT, 'OFL-NotoSansDevanagari.txt'), 'wb').write(get('notosansdevanagari/OFL.txt'))

@@ -1,0 +1,63 @@
+{
+ "format": 1,
+ "id": "contraste",
+ "name": "Contraste maximal",
+ "dark": true,
+ "layout": "game",
+ "font": "AtkinsonHyperlegibleNext",
+ "files": [
+  "AtkinsonHyperlegibleNext-400.ttf",
+  "AtkinsonHyperlegibleNext-600.ttf",
+  "AtkinsonHyperlegibleNext-800.ttf"
+ ],
+ "radius": 6,
+ "button": 6,
+ "colors": {
+  "bg": "#000000",
+  "onBg": "#FFFFFF",
+  "onBgSoft": "#F2F2F2",
+  "surface": "#000000",
+  "field": "#262626",
+  "text": "#FFFFFF",
+  "muted": "#F2F2F2",
+  "line": "#FFFFFF",
+  "primary": "#FFE600",
+  "onPrimary": "#000000",
+  "accent": "#FFE600",
+  "onAccent": "#000000"
+ },
+ "answers": [
+  [
+   "#FFE600",
+   "#000000",
+   "#FFFFFF"
+  ],
+  [
+   "#FFFFFF",
+   "#000000",
+   "#8C8C8C"
+  ],
+  [
+   "#5CE1FF",
+   "#000000",
+   "#FFFFFF"
+  ],
+  [
+   "#FF9F5C",
+   "#000000",
+   "#FFFFFF"
+  ]
+ ],
+ "stage": {
+  "colors": [
+   "#000000",
+   "#000000"
+  ],
+  "text": "#FFFFFF",
+  "rest": "#FFFFFF",
+  "sung": "#FFE600",
+  "next": "#F2F2F2",
+  "videoSung": "#FFE600",
+  "art": ""
+ }
+}

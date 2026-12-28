@@ -1,0 +1,45 @@
+{
+ "format": 1,
+ "id": "tableau-noir",
+ "name": "Tableau noir",
+ "dark": true,
+ "layout": "screen",
+ "font": "Andika",
+ "titleFont": "PatrickHand",
+ "lyricFont": "PatrickHand",
+ "files": [
+  "Andika-400.ttf",
+  "Andika-700.ttf",
+  "PatrickHand-400.ttf"
+ ],
+ "radius": 10,
+ "button": 10,
+ "colors": {
+  "bg": "#22312B",
+  "onBg": "#F4F1E6",
+  "onBgSoft": "#C6D1C6",
+  "surface": "#2B3D35",
+  "field": "#3A5046",
+  "text": "#F4F1E6",
+  "muted": "#C6D1C6",
+  "line": "#7C9486",
+  "primary": "#F7D774",
+  "onPrimary": "#2A2300",
+  "accent": "#F7D774",
+  "onAccent": "#2A2300"
+ },
+ "stage": {
+  "colors": [
+   "#1F3A30",
+   "#1A3129"
+  ],
+  "text": "#F6F3E8",
+  "rest": "#F6F3E8",
+  "sung": "#FFE08A",
+  "next": "#C9D8CC",
+  "videoSung": "#FFE08A",
+  "art": "craie",
+  "frame": true,
+  "frameColor": "#B98955"
+ }
+}

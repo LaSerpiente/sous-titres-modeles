@@ -1,0 +1,42 @@
+{
+ "format": 1,
+ "id": "cahier",
+ "name": "Cahier d'écolier",
+ "dark": false,
+ "layout": "rail",
+ "font": "Andika",
+ "titleFont": "PlaywriteFRModerne",
+ "files": [
+  "Andika-400.ttf",
+  "Andika-700.ttf",
+  "PlaywriteFRModerne-400.ttf"
+ ],
+ "radius": 8,
+ "button": 8,
+ "colors": {
+  "bg": "#EDE7D6",
+  "onBg": "#1E2A44",
+  "onBgSoft": "#4D5873",
+  "surface": "#FFFDF6",
+  "field": "#EEF1F8",
+  "text": "#1E2A44",
+  "muted": "#4D5873",
+  "line": "#A9B5D3",
+  "primary": "#1F4AA8",
+  "onPrimary": "#FFFFFF",
+  "accent": "#B3261E",
+  "onAccent": "#FFFFFF"
+ },
+ "stage": {
+  "colors": [
+   "#FFFDF6",
+   "#FFFDF6"
+  ],
+  "text": "#1E2A44",
+  "rest": "#1E2A44",
+  "sung": "#B3261E",
+  "next": "#56617D",
+  "videoSung": "#FFD54A",
+  "art": "cahier"
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "id": "atelier",
+ "name": "Atelier",
+ "dark": true,
+ "layout": "tiles",
+ "font": "BarlowSemiCondensed",
+ "files": [
+  "BarlowSemiCondensed-400.ttf",
+  "BarlowSemiCondensed-600.ttf",
+  "BarlowSemiCondensed-700.ttf"
+ ],
+ "radius": 4,
+ "button": 4,
+ "colors": {
+  "bg": "#1D2023",
+  "onBg": "#F1F2F3",
+  "onBgSoft": "#B7BDC3",
+  "surface": "#2A2E32",
+  "field": "#3A4046",
+  "text": "#F1F2F3",
+  "muted": "#B7BDC3",
+  "line": "#69727B",
+  "primary": "#FF9A3D",
+  "onPrimary": "#2B1400",
+  "accent": "#FFC400",
+  "onAccent": "#241B00"
+ },
+ "stage": {
+  "colors": [
+   "#30353A",
+   "#1A1D20"
+  ],
+  "text": "#F4F5F6",
+  "rest": "#F4F5F6",
+  "sung": "#FFC400",
+  "next": "#C2C8CE",
+  "videoSung": "#FFC400",
+  "art": "atelier"
+ }
+}

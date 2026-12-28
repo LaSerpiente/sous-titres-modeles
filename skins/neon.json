@@ -1,0 +1,44 @@
+{
+ "format": 1,
+ "id": "neon",
+ "name": "Néon",
+ "dark": true,
+ "layout": "rail",
+ "font": "Exo2",
+ "titleFont": "Audiowide",
+ "lyricFont": "Exo2",
+ "files": [
+  "Exo2-400.ttf",
+  "Exo2-600.ttf",
+  "Exo2-800.ttf",
+  "Audiowide-400.ttf"
+ ],
+ "radius": 14,
+ "button": 14,
+ "colors": {
+  "bg": "#120B2E",
+  "onBg": "#F5EEFF",
+  "onBgSoft": "#C5B6E8",
+  "surface": "#1C1244",
+  "field": "#2C1E63",
+  "text": "#F5EEFF",
+  "muted": "#C5B6E8",
+  "line": "#6B54B5",
+  "primary": "#FF7AD9",
+  "onPrimary": "#33002A",
+  "accent": "#41E8FF",
+  "onAccent": "#00262E"
+ },
+ "stage": {
+  "colors": [
+   "#2A0F55",
+   "#0D0722"
+  ],
+  "text": "#FFFFFF",
+  "rest": "#FFFFFF",
+  "sung": "#41E8FF",
+  "next": "#D8C8FF",
+  "videoSung": "#FF7AD9",
+  "art": "soleil"
+ }
+}
