@@ -1,0 +1,34 @@
+name: Dictionnaires complets
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  tri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy: {fail-fast: false, matrix: {ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson
+      - run: |
+          set -o pipefail
+          e=${{ matrix.ed }}
+          case $e in sv|uk|ca|ro|ar|he|fa)
+            curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
+            python tools/wikt_natif.py $e /tmp/d.bz2 nat; gzip -dc nat/$e-$e.jsonl.gz | python tools/tri_tout.py $e tri;;
+          *) u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; [ $e = en ] && u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+            curl -sSfL --retry 3 $u | gzip -dc | python tools/tri_tout.py $e tri;; esac
+          find tri -size -30c -delete; du -sh tri
+      - uses: actions/upload-artifact@v4
+        with: {name: 'dc-tri-${{ matrix.ed }}', path: tri, retention-days: 5}
+  compte:
+    needs: tri
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q orjson
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'dc-tri-*', path: tri, merge-multiple: true}
+      - run: du -sh tri; python3 tools/compte_tout.py tri
