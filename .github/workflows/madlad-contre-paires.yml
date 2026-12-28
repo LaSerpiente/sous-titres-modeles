@@ -6,7 +6,7 @@ jobs:
   vers:
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    strategy: {fail-fast: false, matrix: {l: [zh, ja, ko, th, fr, es, it, de, pt, nl, ru, sv, uk, ca, el, pl, ro, cs, ar, he, fa, tr]}}
+    strategy: {fail-fast: false, matrix: {l: [hi]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

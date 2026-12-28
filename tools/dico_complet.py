@@ -15,7 +15,7 @@ from nettoie import nu
 from sources_libres import PAR_LANGUE
 
 L, src, out = sys.argv[1:4]
-L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
+L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'.split()
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
 POS = {'noun': 'n', 'verb': 'v', 'adj': 'a', 'adv': 'r', 'pron': 'o', 'det': 'd', 'article': 't', 'prep': 's', 'postp': 's', 'conj': 'c', 'num': 'u', 'intj': 'i',
        'phrase': 'x', 'prep_phrase': 'x', 'name': 'p', 'proverb': 'x', 'particle': 'r', 'contraction': 'x', 'abbrev': 'b', 'classifier': 'n', 'counter': 'n'}
@@ -46,7 +46,7 @@ FORME = re.compile(
 # Les mêmes, dites en turc (« Gençleşmek fiilinin … çekimi ») et en russe (« Действ. прич. наст. вр. от недопекаться »)
 FORMES = {'tr': re.compile(r"^(?:\([^)]*\) *)?(\S+) (?:fiilinin|sözcüğünün|sözcüğü|adının|kelimesinin)\b.*(?:çekimi|hâli|hali|biçimi)\.?$", re.I),
           'ru': re.compile(r"^.*\b(?:прич|дееприч|форма|мн\. ч|ед\. ч|род\. п|страд|действ)\b.* (?:от|гл\.|глагола|слова|прил\.|сущ\.) ([\w-]+)\.?$", re.I)}
-ECRIT = {'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff', 'he': '\u0590-\u05ff', 'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'th': '\u0e00-\u0e7f',
+ECRIT = {'hi': '\u0900-\u097f', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff', 'he': '\u0590-\u05ff', 'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'th': '\u0e00-\u0e7f',
          'zh': '\u3400-\u9fff\U00020000-\U0003ffff', 'ja': '\u3040-\u30ff\u3400-\u9fff\U00020000-\U0003ffff', 'ko': '\uac00-\ud7a3\u3130-\u318f\u3400-\u9fff'}.get(L)
 ECRIT = ECRIT and re.compile(f'[{ECRIT}]')
 NOMF = re.compile('Επώνυμο|soyad|^Nazwisko|[Фф]амилия')

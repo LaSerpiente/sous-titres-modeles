@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tri: {description: 'Tri déjà fait (numéro de la passe)', default: ''}
+      langues: {description: Langues à refaire, default: '["hi"]'}
       publier: {description: Publier, type: boolean, default: false}
 permissions: {contents: write, actions: read}
 jobs:
@@ -10,7 +11,7 @@ jobs:
     if: ${{ !inputs.tri }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    strategy: {fail-fast: false, matrix: {ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa]}}
+    strategy: {fail-fast: false, matrix: {ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa, hi]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +20,7 @@ jobs:
       - run: |
           set -o pipefail
           e=${{ matrix.ed }}
-          case $e in sv|uk|ca|ro|ar|he|fa)
+          case $e in sv|uk|ca|ro|ar|he|fa|hi)
             curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
             python tools/wikt_natif.py $e /tmp/d.bz2 nat; gzip -dc nat/$e-$e.jsonl.gz | python tools/tri_tout.py $e tri;;
           *) u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; [ $e = en ] && u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
@@ -40,7 +41,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    strategy: {fail-fast: false, matrix: {l: [en, fr, es, it, de, pt, nl, sv, ru, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr]}}
+    strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

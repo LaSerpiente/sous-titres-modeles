@@ -4,7 +4,7 @@ on:
     inputs:
       langues:
         description: Codes des langues
-        default: 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'
+        default: 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'
       version:
         description: Publication
         default: langues-v1
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa]
+        ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa, hi]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,7 +44,7 @@ jobs:
       - run: |
           set -o pipefail
           e=${{ matrix.ed }}
-          case $e in sv|uk|ca|ro|ar|he|fa)
+          case $e in sv|uk|ca|ro|ar|he|fa|hi)
             curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
             python tools/wikt_natif.py $e /tmp/d.bz2 tri; ls -la tri; exit 0;; esac
           if [ $e = en ]; then u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; else u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; fi

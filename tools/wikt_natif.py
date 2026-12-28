@@ -12,11 +12,11 @@ LANGS = {
     'ro': {'ron': 'ro', 'eng': 'en', 'fra': 'fr', 'spa': 'es', 'ita': 'it', 'deu': 'de', 'por': 'pt'},
     'ar': {'عربية': 'ar', 'العربية': 'ar', 'إنجليزية': 'en', 'إنكليزية': 'en', 'فرنسية': 'fr', 'إسبانية': 'es', 'إيطالية': 'it', 'ألمانية': 'de', 'برتغالية': 'pt'},
     'fa': {'فارسی': 'fa', 'انگلیسی': 'en', 'فرانسوی': 'fr', 'اسپانیایی': 'es', 'ایتالیایی': 'it', 'آلمانی': 'de', 'پرتغالی': 'pt'},
-    'he': {},
+    'he': {}, 'hi': {},
 }[L]
 LANG_RE = {
     'sv': r'^==\s*([^=]+?)\s*==$', 'uk': r'^\{\{=(\w+)=(?:\||\}\})', 'ca': r'^==\s*\{\{-(\S+?)-\}\}', 'ro': r'^=+\s*\{\{limba\|(\w+)', 'fa': r'^==\s*([^=]+?)\s*==$',
-    'ar': r'^=+\s*(?:\{\{اللغة\|([^}|]+)|(?:اللغة\s*)?(?:\[\[)?(?:عربية\|)?((?:ال)?عربية|إنجليزية|إنكليزية|فرنسية)(?:\]\])?\s*=)', 'he': r'(?!)',
+    'ar': r'^=+\s*(?:\{\{اللغة\|([^}|]+)|(?:اللغة\s*)?(?:\[\[)?(?:عربية\|)?((?:ال)?عربية|إنجليزية|إنكليزية|فرنسية)(?:\]\])?\s*=)', 'he': r'(?!)', 'hi': r'(?!)',
 }[L]
 # Titre ou modèle de nature -> nature
 POS = {
@@ -34,11 +34,13 @@ POS = {
            'צרף': 'phrase', 'צירוף': 'phrase', 'ביטוי': 'phrase', 'שם־מספר': 'num', 'שם מספר': 'num', 'שם־פרטי': 'name', 'שם פרטי': 'name'},
     'fa': {'اسم': 'noun', 'اسم مرکب': 'noun', 'اسم مصدر': 'noun', 'فعل': 'verb', 'مصدر لازم': 'verb', 'مصدر متعدی': 'verb', 'مصدر': 'verb', 'صفت': 'adj', 'صفت مرکب': 'adj',
            'صفت فاعلی': 'adj', 'صفت مفعولی': 'adj', 'قید': 'adv', 'حرف اضافه': 'prep', 'حرف ربط': 'conj', 'ضمیر': 'pron', 'صوت': 'intj', 'عدد': 'num', 'اسم خاص': 'name', 'نام\u200cجا': 'name'},
+    'hi': {'संज्ञा': 'noun', 'नामवाचक संज्ञा': 'noun', 'जातिवाचक संज्ञा': 'noun', 'भाववाचक संज्ञा': 'noun', 'व्यक्तिवाचक संज्ञा': 'name', 'क्रिया': 'verb', 'सकर्मक क्रिया': 'verb', 'अकर्मक क्रिया': 'verb',
+           'विशेषण': 'adj', 'क्रिया विशेषण': 'adv', 'क्रियाविशेषण': 'adv', 'सर्वनाम': 'pron', 'अव्यय': 'adv', 'संबंधबोधक': 'prep', 'समुच्चयबोधक': 'conj', 'विस्मयादिबोधक': 'intj', 'मुहावरा': 'phrase', 'मुहावरे': 'phrase'},
 }[L]
 # Modèles de forme fléchie : (nom, rang du mot de base)
-FORMS = {'sv': r'böjning|avledning', 'ca': r'forma-?\w*|ca-\w+-forma|\w+-forma|forma-conj|f\.s\.|plural', 'uk': r'форма.*', 'ro': r'flex.*|forma.*', 'ar': r'صيغة فعل', 'he': r'(?!)', 'fa': r'شکل.*'}[L]
+FORMS = {'sv': r'böjning|avledning', 'ca': r'forma-?\w*|ca-\w+-forma|\w+-forma|forma-conj|f\.s\.|plural', 'uk': r'форма.*', 'ro': r'flex.*|forma.*', 'ar': r'صيغة فعل', 'he': r'(?!)', 'fa': r'شکل.*', 'hi': r'(?!)'}[L]
 # Modèles qui précisent l'usage : leur texte entre parenthèses
-LABELS = {'sv': r'tagg', 'ca': r'marca(?:-nocat)?|q', 'uk': r'.*\.', 'ro': r'registru|reg|q', 'ar': r'علمي|مجاز', 'he': r'רובד|משלב|הקשר', 'fa': r'برچسب|بر'}[L]
+LABELS = {'sv': r'tagg', 'ca': r'marca(?:-nocat)?|q', 'uk': r'.*\.', 'ro': r'registru|reg|q', 'ar': r'علمي|مجاز', 'he': r'רובד|משלב|הקשר', 'fa': r'برچسب|بر', 'hi': r'लेबल|संदर्भ'}[L]
 KEEP_ARG = re.compile(r'^(?:l|m|w|W|lnk|link|länk|enlace|e|a|terme|ll|cuv|t|nobr|unicode|ل|и|позначка|прийнятне|יוניקוד)$')
 stat, forms = collections.Counter(), 0
 
@@ -113,8 +115,54 @@ def pos_of(line):
     return None
 
 
+HI_TPL = {'noun': 'noun', 'संज्ञा': 'noun', 'adj': 'adj', 'विशेषण': 'adj', 'verb': 'verb', 'क्रिया': 'verb', 'adv': 'adv', 'pronoun': 'pron', 'proper noun': 'name'}
+
+
+def hindi(title, text):
+    """Wiktionnaire hindi : seulement ce que ses contributeurs ont écrit (« परिभाषा », « # … », la phrase sous le titre). Les articles recopiés du
+    Hindi Shabdasagara (édition revue de 1965-1975, droits incertains) sont laissés de côté."""
+    if not re.search('[\u0900-\u097f]', title): return []
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    if re.search(r'^=+\s*(?:\{\{)?(?:मराठी|संस्कृत|नेपाली|भोजपुरी|मैथिली|कोंकणी|डोगरी|बोडो)', text, re.M) and not re.search(r'हिन्दी|हिंदी|-hi-', text): return []
+    groups, pos, on, sect, first = [], None, True, '', False
+
+    def new(g):
+        g = clean(g).strip(' :।-–—*').strip()
+        if len(g) < 6 or len(g) > 400 or not re.search('[\u0900-\u097f]', g) or re.search('[।॰]\\s*(?:उ॰|दे॰)|॰', g) or g == title: return
+        if not groups or groups[-1][1] != pos: groups.append(('hi', pos or 'noun', [], ([], [])))
+        if all(x['glosses'][0] != g for x in groups[-1][2]): groups[-1][2].append({'glosses': [g]})
+    for s in text.split('\n'):
+        s = s.strip()
+        if re.search('शब्दसागर|प्रकाशितकोश', s): on = False; continue
+        m = re.match(r'^(=+)\s*(.*?)\s*=+$', s) or re.match(r'^(\{\{)-(.*?)-\}\}$', s)
+        if m:
+            h = re.sub(r"[{}\[\]']|-hi-", '', m[2]).strip()
+            if h in POS or h.lower() in HI_TPL: pos, sect, on, first = POS.get(h) or HI_TPL[h.lower()], 'def', True, True
+            elif h in ('अर्थ', 'परिभाषा'): sect, on, first = 'def', True, True
+            elif h.startswith('पर्याय') or h.startswith('समानार्थ'): sect, on = 'syn', True
+            elif h.startswith('विलोम') or h.startswith('विपरीत'): sect, on = 'ant', True
+            elif re.search('हिन्दी|हिंदी', h): sect, on = '', True
+            elif re.search('भाषा$|उर्दू|मराठी|नेपाली|संस्कृत|गुजराती|बंगाली|पंजाबी', h): sect, on = 'autre', False
+            else: sect = 'autre'
+            continue
+        if not on: continue
+        y = re.match(r"^[#*:]*\s*'''\s*(परिभाषा|उदाहरण|अर्थ|पर्यायवाची|विलोम)\s*:?\s*'''\s*[:-]?\s*(.+)$", s)
+        if y:
+            if y[1] in ('परिभाषा', 'अर्थ'): new(y[2])
+            elif y[1] == 'उदाहरण' and groups and groups[-1][2]:
+                x = clean(y[2])
+                if 5 < len(x) < 300: groups[-1][2][-1].setdefault('examples', []).append({'text': x})
+            elif groups: groups[-1][3][int(y[1] == 'विलोम')].extend(nyms(y[2]))
+            first = False; continue
+        if sect in ('syn', 'ant') and groups and s: groups[-1][3][int(sect == 'ant')].extend(w for w in nyms(s) if w != title); continue
+        if sect == 'def' and re.match(r'^#(?![#:*])', s): new(re.sub(r'^#+', '', s)); first = False
+        elif sect == 'def' and first and re.match('[\u0900-\u097f]', s) and len(s.split()) > 2: new(s); first = False
+    return [g for g in groups if g[2]]
+
+
 def article(title, text):
     global forms
+    if L == 'hi': return hindi(title, text)
     lang, pos, word = ('he' if L == 'he' and re.search('[א-ת]', title) else None), None, title
     groups, cur, want, list_ = [], None, None, -1  # list_ : sous-section ukrainienne (-1 : les définitions)
 
@@ -200,7 +248,7 @@ with gzip.open(f'{out}/{L}-{L}.jsonl.gz', 'wt', encoding='utf-8', compresslevel=
             on = False
             if ns != '0': continue
             x = html.unescape(re.sub(r'\s*<text[^>]*>|</text>', '', ''.join(page)))
-            if re.match(r'\s*#\s*(?:REDIRECT|הפניה|تحويل|تغییر|REDIRECȚIONEAZA|OMDIRIGERING|ПЕРЕНАПРАВЛЕННЯ)', x, re.I): continue
+            if re.match(r'\s*#\s*(?:REDIRECT|पुनर्प्रेषित|अनुप्रेषित|הפניה|تحويل|تغییر|REDIRECȚIONEAZA|OMDIRIGERING|ПЕРЕНАПРАВЛЕННЯ)', x, re.I): continue
             for l, p, s, y in article(title, x):
                 w = STRIP.sub('', title) if L in ('ar', 'he', 'fa') else title
                 fh.write(json.dumps({'word': w, 'lang_code': l, 'pos': p, 'senses': s, **{k: [{'word': z} for z in v] for k, v in zip(('synonyms', 'antonyms'), y) if v}}, ensure_ascii=False) + '\n')

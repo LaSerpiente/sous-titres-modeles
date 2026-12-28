@@ -1,0 +1,24 @@
+name: Publier la traduction du hindi
+on: {workflow_dispatch: {}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q ctranslate2 sentencepiece
+          gh run download 52313565573 -n en-hi -D a; ls -R a | head -30
+          for p in 'hi en मैं घर गया क्योंकि बारिश हो रही थी।' 'en hi I walked home because the van broke down.'; do set -- $p; a=$1; b=$2; shift 2
+            python - "$a" "$b" "$*" <<'P'
+          import subprocess, sys, json
+          a, b, t = sys.argv[1:]; q = json.dumps({'id': 1, 'text': t, 'src': a, 'tgt': b}) + '\n'
+          r = subprocess.run([sys.executable, 'tools/mt_runtime/mt_server.py', f'a/opus-{a}-{b}'], input=q, capture_output=True, text=True)
+          x = json.loads(r.stdout.strip().split('\n')[-1]); print('SERVEUR', a, b, x, open(f'a/opus-{a}-{b}/mt.json').read(), r.stderr[-200:]); assert x.get('text')
+          P
+          done
+          for n in opus-hi-en opus-en-hi; do for f in a/$n/*; do mv "$f" "a/$n/${n}__$(basename $f)"; done; gh release upload mt-v1 a/$n/* --clobber; done
+          for f in a/opus-*/*; do echo "TAILLE $(basename $f) $(stat -c %s $f)"; done

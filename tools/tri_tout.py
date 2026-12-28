@@ -10,7 +10,7 @@ import orjson
 from export_wikt_pack import examples_of, gloss_of, nu, norm
 
 ed, out = sys.argv[1], sys.argv[2]
-L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr'.split()
+L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'.split()
 CODE = re.compile(rb'"(?:lang_code|code)":\s*"(' + '|'.join(L23).encode() + rb')"')
 SKIP = {'character', 'symbol', 'punct', 'romanization', 'prefix', 'suffix', 'infix', 'interfix', 'affix', 'letter', 'syllable', 'circumfix', 'combining_form', 'root'}
 WORD = re.compile(r"[^\W\d_]")
