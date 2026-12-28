@@ -1,9 +1,9 @@
 name: Publier les packs déjà construits
-on: {workflow_dispatch: {inputs: {run: {required: true}}}}
+on: {workflow_dispatch: {inputs: {run: {required: true}, langue: {default: '*'}}}}
 permissions: {contents: write, actions: read}
 jobs:
   publier:
     runs-on: ubuntu-latest
     env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
     steps:
-      - run: gh run download ${{ inputs.run }} -n packs-langues -D out && ls out | wc -l && gh release upload packs-v1 out/pack-*.tsv.gz --clobber
+      - run: gh run download ${{ inputs.run }} -n packs-langues -D out && ls out | wc -l && gh release upload packs-v1 out/pack-*-${{ inputs.langue }}.tsv.gz --clobber
