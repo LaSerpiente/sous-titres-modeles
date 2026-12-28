@@ -35,6 +35,21 @@ def rd(p):
                 yield orjson.loads(x)
 
 
+# Une forme décrite en toutes lettres (« Nominatif neutre singulier de l’adjectif X », « First-person singular future of X ») n'est pas un mot de plus
+FORME = re.compile(
+    r"^(?:\([^)]*\) *)*(?:(?:(?:nominative|accusative|genitive|dative|instrumental|locative|prepositional|vocative|partitive|oblique|definite|indefinite|strong|weak|mixed|animate|inanimate"
+    r"|(?:first|second|third|1st|2nd|3rd)[- ]person|singular|plural|masculine|feminine|neuter|past (?:tense|participle)|simple past|present|gerund|imperative|inflection|supine"
+    r"|comparative|superlative)\b[^:;]*\bof (?:the (?:verb|noun|adjective) )?([^\s:;,]+)(?: (?:impf|pf)\b)?)"
+    r"|(?:(?:nominatif|accusatif|génitif|datif|instrumental|locatif|prépositionnel|vocatif|ablatif|(?:première|deuxième|troisième) personne|participe (?:passé|présent)|pluriel|singulier"
+    r"|féminin|masculin|neutre|gérondif|impératif|comparatif|superlatif)\b[^:;]*\bd(?:e la |e l[’'] ?|u |es |e |[’'])(?:(?:verbe|adjectif|nom|substantif|pronom|participe passé|mot) )?([^\s:;,]+?)))"
+    r"(?: \([^)]*\))?\.?$", re.I)
+# Les mêmes, dites en turc (« Gençleşmek fiilinin … çekimi ») et en russe (« Действ. прич. наст. вр. от недопекаться »)
+FORMES = {'tr': re.compile(r"^(?:\([^)]*\) *)?(\S+) (?:fiilinin|sözcüğünün|sözcüğü|adının|kelimesinin)\b.*(?:çekimi|hâli|hali|biçimi)\.?$", re.I),
+          'ru': re.compile(r"^.*\b(?:прич|дееприч|форма|мн\. ч|ед\. ч|род\. п|страд|действ)\b.* (?:от|гл\.|глагола|слова|прил\.|сущ\.) ([\w-]+)\.?$", re.I)}
+ECRIT = {'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff', 'he': '\u0590-\u05ff', 'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'th': '\u0e00-\u0e7f',
+         'zh': '\u3400-\u9fff\U00020000-\U0003ffff', 'ja': '\u3040-\u30ff\u3400-\u9fff\U00020000-\U0003ffff', 'ko': '\uac00-\ud7a3\u3130-\u318f\u3400-\u9fff'}.get(L)
+ECRIT = ECRIT and re.compile(f'[{ECRIT}]')
+NOMF = re.compile('Επώνυμο|soyad|^Nazwisko|^Фамилия')
 W = {}  # clé -> article en construction
 who = defaultdict(set)
 cap = lambda s: s[:1].upper() + s[1:]  # noqa: E731
@@ -42,7 +57,7 @@ cap = lambda s: s[:1].upper() + s[1:]  # noqa: E731
 
 def rec(w):
     k = key(w)
-    if not k or len(k) > 60 or '\t' in k or '\n' in k:
+    if not k or ECRIT and not ECRIT.search(k) or len(k) > 60 or '\t' in k or '\n' in k:
         return None, None
     r = W.get(k)
     if r is None:
@@ -70,6 +85,7 @@ def addt(r, lang, p, t, limit=6):
 
 
 loin = defaultdict(list)
+textes = defaultdict(list)
 for ed in [L, *[e for e in L23 if e != L]]:
     for a in rd(f'{src}/{ed}-{L}.jsonl.gz'):
         k, r = rec(a['w'])
@@ -79,9 +95,24 @@ for ed in [L, *[e for e in L23 if e != L]]:
         who[k].add(ed)
         for x in a.get('i') or []:
             x = x.strip('/[]\\ ')
-            if x and x not in r['i'] and len(r['i']) < 2:
+            if x and x != '…' and x not in r['i'] and len(r['i']) < 2:
                 r['i'].append(x)
         for n, s in enumerate(a['s']):
+            if (ed != L or L in ('en', 'fr')) and ed in ('en', 'fr') and (m := FORME.match(s[0])):
+                b = key(m[1] or m[2]).strip('.')
+                # (la même initiale : « A present state of affairs » définit bien un mot)
+                if b and b != k and b[0] == k[0]:
+                    if len(textes[k]) < 3:
+                        textes[k].append(b)
+                    continue
+            if ed in FORMES and (m := FORMES[ed].match(s[0])):
+                b = key(m[1])
+                if b and b != k and b[0] == k[0]:
+                    if len(textes[k]) < 3:
+                        textes[k].append(b)
+                    continue
+            if ed != L and NOMF.search(s[0]):
+                continue
             if ed in SELF:
                 ex = None
                 if n < 8 and s[3]:
@@ -105,7 +136,8 @@ for t in L23:
         k = key(m)
         if k in W:
             addt(W[k], t, POS.get(p, 'n'), w)
-    for w, p, m, s in rd(f'{src}/t-{t}-{L}.jsonl.gz'):
+    # (l'édition chinoise découpe ses traductions russes en mots fléchis : inutilisables)
+    for w, p, m, s in () if (t, L) == ('zh', 'ru') else rd(f'{src}/t-{t}-{L}.jsonl.gz'):
         k, r = rec(w)
         if r is not None:
             who[k].add('t' + t)
@@ -168,7 +200,7 @@ try:
                     endef[i] = s.definition()
         for s in lib.synsets():
             p = {'n': 'n', 'v': 'v', 'a': 'a', 's': 'a', 'r': 'r'}.get(s.pos, 'x')
-            lem = [x.replace('_', ' ') for x in s.lemmas()]
+            lem = [x.replace('_', ' ').replace('+', '') for x in s.lemmas()]
             i = s.ili
             i = getattr(i, 'id', i)
             g = s.definition() if L in ('en', 'de') else endef.get(i)
@@ -200,6 +232,8 @@ for ed in L23:
                 a, b = key(a), key(b)
                 if a and b and a != b and ' ' not in a and b not in forms[a] and len(forms[a]) < 3:
                     forms[a].append(b)
+for k, l in textes.items():
+    forms[k] = [*forms[k], *[b for b in l if b not in forms[k]]][:3]
 near = {L, 'en', 'fr', 'wikidata', 'libre', 'wordnet'}
 ote = 0
 for k in list(W):

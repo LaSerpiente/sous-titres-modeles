@@ -58,6 +58,7 @@ def ar():
             t = re.sub(r'<gramGrp>.*?</gramGrp>', ' ', s, flags=re.S)
             t = sq(re.sub(r'<[^>]+>', ' ', t))
             t = re.sub(r'\[\s*\]\s*,?', '', t)
+            t = re.sub(r'\[\s*(\w+\.?)\s*\]\s*,?', r'(\1)', t)
             t = re.sub(r'\s+([.,;:)])', r'\1', t.replace('( ', '(')).strip(' ,;')
             if len(t) > 2:
                 out.append(cap(t))

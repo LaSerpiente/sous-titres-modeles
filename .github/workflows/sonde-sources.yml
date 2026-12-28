@@ -6,32 +6,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - run: |
-          pip install -q openpyxl orjson huggingface_hub pyarrow 2>&1 | tail -1
           mkdir s; cd s
-          for r in sal stg; do curl -sL https://codeload.github.com/alpheios-project/$r/zip/refs/heads/master -o $r.zip; for z in $(unzip -Z1 $r.zip | grep -E 'usalmone.xml|ustg.xml'); do unzip -p $r.zip $z > $r.xml; head -c 4500 $r.xml | sed "s/^/H $r /"; echo; sed -n '9000,9060p' $r.xml | cut -c1-700 | sed "s/^/M $r /"; grep -iE -o '.{80}(licen|copyright|creative|availab).{200}' $r.xml | head -5 | sed "s/^/L $r /"; done; done
-          curl -sL "https://master.dl.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx?viasf=1" -A Wget/1.21 -o v.xlsx
-          curl -sL https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml | sed -n '200,216p' | cut -c1-600 | sed 's/^/F /'
-          curl -sL https://svn.spraakdata.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml | sed -n '4000,4045p' | cut -c1-200 | sed 's/^/S /'
-          curl -sL https://codeload.github.com/Badestrand/russian-dictionary/zip/refs/heads/master -o o.zip; for x in nouns verbs others; do unzip -p o.zip "*/$x.csv" | sed -n '1p;200,201p' | cut -c1-500 | sed 's/^/O /'; done
-          python3 - <<'P'
-          import openpyxl
-          wb=openpyxl.load_workbook('v.xlsx',read_only=True)
-          for s in wb:
-            print('V feuille',s.title,s.max_row,s.max_column)
-            for i,r in enumerate(s.iter_rows(values_only=True)):
-              if i<4 or i in (30000,30001,60000): print('V',i,[str(x)[:60] for x in r])
-              if i<40:
-                for x in r:
-                  if x and any(k in str(x).lower() for k in ('licen','creative','copyright')): print('V LIC',str(x)[:300])
-              if i>60000: break
-          import pyarrow.parquet as pq,collections
-          from huggingface_hub import hf_hub_download
-          t=pq.read_table(hf_hub_download('hac541309/woori_spring_dict','data/train-00000-of-00002-50936618007f5b8d.parquet',repo_type='dataset')).to_pylist()
-          for i in (5000,90000,200000,300000,400000,500000): print('K',t[i]['text'][:500].replace('\n',' // '))
-          c=collections.Counter(); import re
-          for x in t:
-            for k in re.findall(r'(?:^|, )([가-힣 ]{2,9}): ',x['text'][:300]): c[k]+=1
-          print('K',c.most_common(25))
-          c=collections.Counter(re.search(r'구성 단위: ([^,]*)',x['text']).group(1) for x in t if '구성 단위' in x['text']); print('K',c)
-          c=collections.Counter((re.search(r'범주: ([^,]*)',x['text']) or [0,'-'])[1] for x in t); print('K',c.most_common(12))
-          P
+          curl -sL https://codeload.github.com/alpheios-project/lan/zip/refs/heads/master -o l.zip; unzip -l l.zip | sort -k1 -nr | head -12 | sed 's/^/Z /'
+          for z in $(unzip -Z1 l.zip | grep -E 'dat$' | head -4); do echo "Z $z"; unzip -p l.zip $z | wc -l | sed 's/^/Z /'; unzip -p l.zip $z | sed -n '3000,3008p' | cut -c1-600 | sed 's/^/Z /'; done
+          z=$(unzip -Z1 l.zip | grep -E 'lexica.*xml$' | grep -v contents | head -1); echo "Z $z"; unzip -p l.zip $z | head -c 1800 | sed 's/^/Z /'; echo; unzip -p l.zip $z | sed -n '20000,20040p' | cut -c1-900 | sed 's/^/Z /'
