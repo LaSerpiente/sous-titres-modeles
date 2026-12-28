@@ -41,7 +41,7 @@ MAX_GLOSS = 600
 MAX_EXAMPLE = 300
 BLOCK = 48 * 1024
 CODES = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
-TOKEN = r"(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+)*"
+TOKEN = r"(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+)*"
 PHRASE = re.compile(rf"^{TOKEN}(?:(?: |(?<=['’])){TOKEN}){{1,5}}$")
 
 

@@ -104,7 +104,7 @@ NOT_FORMS = {'der', 'die', 'das', 'des', 'dem', 'den', 'ein', 'eine', 'einer', '
 CODES_RE = re.compile(rb'"lang_code":\s*"(' + '|'.join(LANGS).encode() + rb')"')
 SKIP_FORM_TAGS = {'table-tags', 'inflection-template', 'class', 'romanization', 'auxiliary', 'error-unknown-tag'}
 LANG_RE = re.compile(rb'"lang_code":\s*"([a-z]{2,3})"')
-SINGLE = re.compile(r"^(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])+)*$")
+SINGLE = re.compile(r"^(?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+(?:['’-](?:[^\W\d_]|[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+)*$")
 EXAMPLES = {
     'en': ['happy', 'loved', 'running', 'heart', 'beautiful', 'the', 'could', 'blue'],
     'es': ['feliz', 'cantaba', 'corazón', 'bonita', 'el', 'puedo', 'azul', 'noches'],
