@@ -20,4 +20,11 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """ % R)
+# Un vrai extrait pour les essais : FLEURS (Google, CC BY 4.0)
+import csv, tarfile
+rows = [r for r in csv.reader(open(get('google/fleurs', 'data/hi_in/test.tsv', repo_type='dataset'), encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE)]
+row = next(r for r in rows if 'मनोविज्ञान' in r[2])
+with tarfile.open(get('google/fleurs', 'data/hi_in/audio/test.tar.gz', repo_type='dataset')) as t:
+    n = next(x for x in t.getmembers() if x.name.endswith(row[1])); open('out/voix-hi.wav', 'wb').write(t.extractfile(n).read())
+print('EXTRAIT', row[1], row[2])
 for f in sorted(os.listdir('out')): print('PRET', f, os.path.getsize('out/' + f), hashlib.sha256(open('out/' + f, 'rb').read()).hexdigest()[:16])

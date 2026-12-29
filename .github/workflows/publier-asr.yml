@@ -9,5 +9,5 @@ jobs:
       - run: pip install -q huggingface_hub onnx && python tools/export_indicconformer.py
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          gh release view asr-v1 >/dev/null 2>&1 || gh release create asr-v1 --title "Reconnaissance vocale" --notes "Hindi : IndicConformer, AI4Bharat (licence MIT), prêt pour sherpa-onnx."
+          gh release view asr-v1 >/dev/null 2>&1 || gh release create asr-v1 --title "Reconnaissance vocale" --notes "Hindi : IndicConformer, AI4Bharat (licence MIT), prêt pour sherpa-onnx. voix-hi.wav : extrait de FLEURS (Google, CC BY 4.0), pour les essais."
           gh release upload asr-v1 out/* --clobber && echo PUBLIE
