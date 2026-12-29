@@ -7,18 +7,19 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e
-          while IFS=$'\t' read -r f u; do
-            r=$(curl -sIL -m 60 --retry 2 "$u" < /dev/null | tr -d '\r' | awk 'tolower($1)~/^http/{c=$2} tolower($1)=="content-length:"{n=$2} END{print c" "n}')
-            echo "ORIG $r | $f | $u"
-          done < tools/leipzig.tsv
-          curl -s "https://huggingface.co/api/datasets/hac541309/woori_spring_dict/tree/main?recursive=true" | python3 -c "
+          for h in https://downloads.wortschatz-leipzig.de/corpora/ http://downloads.wortschatz-leipzig.de/corpora/ https://wortschatz.uni-leipzig.de/en/download/eng https://wortschatz-leipzig.de/en/download/English; do
+            echo "ORIG 0 $h $(curl -sL -m 20 -A Mozilla/5.0 -o /tmp/p -w '%{http_code} %{size_download} %{url_effective} %{errormsg}' "$h")"
+            grep -oE 'href="[^"]*(tar.gz|corpora|download)[^"]*"' /tmp/p | sort -u | head -12 | sed 's/^/ORIG 0 /'
+          done
+          for n in eng_news_2024_1M fra_news_2024_1M; do echo "ORIG 0 $n $(curl -sL -m 20 -r 0-9 -o /dev/null -D - -w '%{http_code} %{errormsg}' https://downloads.wortschatz-leipzig.de/corpora/$n.tar.gz | tr -d '\r' | tr '\n' ' ')"; done
+          curl -s -m 40 "https://huggingface.co/api/datasets/hac541309/woori_spring_dict/tree/main?recursive=true" | python3 -c "
           import json,sys
           for x in json.load(sys.stdin): print('HFKO', x['path'], x.get('size'))"
-          curl -s https://huggingface.co/datasets/hac541309/woori_spring_dict/raw/main/README.md | head -40 | sed 's/^/HFKO /'
+          curl -s -m 40 https://huggingface.co/datasets/hac541309/woori_spring_dict/raw/main/README.md | head -40 | sed 's/^/HFKO /'
           B=https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/
-          curl -s "$B" | grep -oE 'href="[^"]+"' | sed 's/^/MESH /'
+          curl -s -m 25 "$B" | grep -oE 'href="[^"]+"' | sed 's/^/MESH /'
           for f in desc2027.xml desc2027.gz desc2027.zip desc2027.xml.gz desc2026.xml qual2027.xml; do
-            echo "MESH $f $(curl -sIL -m 60 "$B$f" | tr -d '\r' | grep -iE '^(http|content-(length|type))' | tr '\n' ' ')"
+            echo "MESH $f $(curl -sIL -m 25 "$B$f" | tr -d '\r' | grep -iE '^(http|content-(length|type))' | tr '\n' ' ')"
           done
-          echo "MESH debut $(curl -s -r 0-300 "${B}desc2027.xml" | tr '\n' ' ')"
+          echo "MESH debut $(curl -s -m 25 -r 0-300 "${B}desc2027.xml" | tr '\n' ' ')"
           U="https://publications.europa.eu/resource/dataset/eurovoc"; echo "MESH fin"
