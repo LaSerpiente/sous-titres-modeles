@@ -1,5 +1,4 @@
 Wiktionnaires (CC BY-SA 4.0)/Wiktionnaire en anglais, toutes les langues (wiktextract).jsonl.gz	https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
-Wiktionnaires (CC BY-SA 4.0)/Wiktionnaire en arabe (wiktextract).jsonl.gz	https://kaikki.org/dictionary/downloads/ar/ar-extract.jsonl.gz
 Wiktionnaires (CC BY-SA 4.0)/Wiktionnaire en tchèque (wiktextract).jsonl.gz	https://kaikki.org/dictionary/downloads/cs/cs-extract.jsonl.gz
 Wiktionnaires (CC BY-SA 4.0)/Wiktionnaire en allemand (wiktextract).jsonl.gz	https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz
 Wiktionnaires (CC BY-SA 4.0)/Wiktionnaire en grec (wiktextract).jsonl.gz	https://kaikki.org/dictionary/downloads/el/el-extract.jsonl.gz
@@ -27,7 +26,7 @@ Wikidata (CC0)/latest-lexemes.json.gz	https://dumps.wikimedia.org/wikidatawiki/e
 Dictionnaires libres/JMdict, japonais (CC BY-SA 4.0).gz	http://ftp.edrdg.org/pub/Nihongo/JMdict.gz
 Dictionnaires libres/CC-CEDICT, mandarin (CC BY-SA 4.0).txt.gz	https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz
 Dictionnaires libres/HanDeDict, mandarin-allemand (CC BY-SA 2.0 DE).u8	https://raw.githubusercontent.com/gugray/HanDeDict/master/handedict.u8
-Dictionnaires libres/VOLUBILIS Mundo, thaï (CC BY-SA 4.0).xlsx	https://master.dl.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx?viasf=1
+Dictionnaires libres/VOLUBILIS Mundo, thaï (CC BY-SA 4.0).xlsx	https://downloads.sourceforge.net/project/belisan/VOLUBILIS%20Mundo.xlsx
 Dictionnaires libres/Folkets lexikon, suédois (CC BY-SA 2.5).xml	https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml
 Dictionnaires libres/SALDO, suédois (CC BY 4.0).xml	https://svn.spraakdata.gu.se/sb-arkiv/pub/lmf/saldo/saldo.xml
 Wordnets/Open English WordNet 2024 (CC BY 4.0).xml.gz	https://en-word.net/static/english-wordnet-2024.xml.gz
@@ -37,3 +36,10 @@ Terminologie/TERMIUM Plus, administration (gouvernement du Canada).zip	https://d
 Terminologie/TERMIUM Plus, appellations (gouvernement du Canada).zip	https://donnees-data.tpsgc-pwgsc.gc.ca/bt1/tp-tp/domaine-Appellations-subject-NamesAndTitles.zip
 Terminologie/AGROVOC, FAO (CC BY 4.0).nt.zip	https://agrovoc.fao.org/latestAgrovoc/agrovoc_core.nt.zip
 Terminologie/MeSH 2026, descripteurs (U.S. National Library of Medicine).xml	https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.xml
+Dictionnaires libres/OpenRussian, russe (CC BY-SA 4.0).zip	https://codeload.github.com/Badestrand/russian-dictionary/zip/refs/heads/master
+Dictionnaires libres/Lane, arabe (domaine public).zip	https://codeload.github.com/alpheios-project/lan/zip/refs/heads/master
+Dictionnaires libres/Salmone, arabe (domaine public).zip	https://codeload.github.com/alpheios-project/sal/zip/refs/heads/master
+Dictionnaires libres/Steingass, persan (domaine public).zip	https://codeload.github.com/alpheios-project/stg/zip/refs/heads/master
+Dictionnaires libres/Dicionario Aberto, portugais (domaine public).zip	https://codeload.github.com/ambs/Dicionario-Aberto/zip/refs/heads/master
+Listes de mots/wordfreq (CC BY-SA 4.0).zip	https://codeload.github.com/rspeer/wordfreq/zip/refs/heads/master
+Listes de mots/CEFR-J et Octanove.zip	https://codeload.github.com/openlanguageprofiles/olp-en-cefrj/zip/refs/heads/master
