@@ -1,0 +1,13 @@
+name: Adresses des originaux
+on: workflow_dispatch
+jobs:
+  adresses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          while IFS=$'\t' read -r f u; do
+            r=$(curl -sIL -m 60 --retry 2 -A "Mozilla/5.0" "$u" | tr -d '\r' | awk 'tolower($1)~/^http/{c=$2} tolower($1)=="content-length:"{n=$2} END{print c" "n}')
+            case "$r" in 200*) ;; *) r="$r get:$(curl -sL -m 60 -A "Mozilla/5.0" -r 0-99 -o /dev/null -w '%{http_code} %{size_download}' "$u")";; esac
+            echo "ORIG $r | $f | $u"
+          done < tools/originaux.tsv
