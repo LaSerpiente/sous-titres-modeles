@@ -15,3 +15,10 @@ jobs:
           import json,sys
           for x in json.load(sys.stdin): print('HFKO', x['path'], x.get('size'))"
           curl -s https://huggingface.co/datasets/hac541309/woori_spring_dict/raw/main/README.md | head -40 | sed 's/^/HFKO /'
+          B=https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/
+          curl -s "$B" | grep -oE 'href="[^"]+"' | sed 's/^/MESH /'
+          for f in desc2027.xml desc2027.gz desc2027.zip desc2027.xml.gz desc2026.xml qual2027.xml; do
+            echo "MESH $f $(curl -sIL -m 60 "$B$f" | tr -d '\r' | grep -iE '^(http|content-(length|type))' | tr '\n' ' ')"
+          done
+          echo "MESH debut $(curl -s -r 0-300 "${B}desc2027.xml" | tr '\n' ' ')"
+          U="https://publications.europa.eu/resource/dataset/eurovoc"; echo "MESH fin"
