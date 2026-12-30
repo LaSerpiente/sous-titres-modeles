@@ -1,0 +1,16 @@
+name: Lecture du texte à l'écran (PP-OCR)
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q rapidocr onnxruntime opencv-python-headless pillow numpy onnx
+      - run: python tools/ocr/prepare.py
+      - uses: actions/upload-artifact@v4
+        with: { name: ocr, path: out, retention-days: 1 }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view ocr-v1 >/dev/null 2>&1 || gh release create ocr-v1 --title "Lecture du texte à l'écran (PP-OCRv5)" --notes "PP-OCRv5 mobile (PaddlePaddle, Apache 2.0), convertis en ONNX par RapidAI (Apache 2.0). Fichiers inchangés, sauf le nom."
+          gh release upload ocr-v1 out/* --clobber
