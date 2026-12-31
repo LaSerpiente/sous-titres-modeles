@@ -5,25 +5,30 @@ jobs:
   voir:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env: {GH_TOKEN: '${{ github.token }}'}
     steps:
       - run: |
           set +e; g() { curl -sSL --retry 2 -m 600 -A "Mozilla/5.0 (sous-titres-modeles CI)" "$@"; }
-          echo "@@ LV"; g -o t.zip "https://repository.clarin.lv/repository/xmlui/bitstream/handle/20.500.12574/160/tezaurs_2026_3_tei.xml.zip?sequence=1&isAllowed=y"; ls -l t.zip; unzip -l t.zip; unzip -p t.zip '*.xml' > t.xml; ls -l t.xml; head -c 1500 t.xml; echo; grep -n -m1 'māja' t.xml; L=$(grep -n -m3 '<orth>māja</orth>' t.xml | head -1 | cut -d: -f1); sed -n "$((L-4)),$((L+90))p" t.xml | cut -c1-260; grep -c '<entry' t.xml; grep -c '<def' t.xml; grep -o '<entry [^>]*' t.xml | sed 's/id="[^"]*"//g;s/n="[^"]*"//g' | sort | uniq -c | sort -rn | head
-          echo "@@ DA"; curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/kuhumcst/DanNet/releases?per_page=3 | grep -E '"tag_name"|browser_download_url|"size"'
-          for u in https://wordnet.dk/export/wn-lmf/dn https://wordnet.dk/export/csv/dn https://ordregister.dk/files/cor1.02.tsv https://ordregister.dk/files/cor1.5.tsv; do echo "$u $(g -o x -w '%{http_code} %{size_download} %{content_type}' $u)"; head -c 300 x | strings | head -5; done
-          echo "@@ NO"; for u in https://ord.uib.no/bm/fil/article.json https://ord.uib.no/bm/fil/word_class.json https://ord.uib.no/bm/fil/lemma.json https://ord.uib.no/bm/fil/concepts.json https://ord.uib.no/nn/fil/article.json https://ord.uib.no/bm/article/60110.json; do echo "$u $(g -o x -w '%{http_code} %{size_download} %{content_type}' $u)"; head -c 1500 x; echo; done
-          g "https://ord.uib.no/api/articles?w=hus&dict=bm&scope=e" | head -c 600; echo; g https://www.nb.no/sbfil/leksikalske_databaser/ordbank/20220201_norsk_ordbank_nob_2005.tar.gz -o o.tgz; ls -l o.tgz; tar tzf o.tgz; tar xzf o.tgz; for f in $(tar tzf o.tgz | grep txt | head -8); do echo "-- $f"; iconv -f latin1 -t utf8 $f | head -4; done
-          echo "@@ SL"; for u in 1888/open_slovene_wordnet_1.0.zip 2006/x 1916/x; do echo "$u $(g -o s.zip -w '%{http_code} %{size_download}' https://www.clarin.si/repository/xmlui/bitstream/handle/11356/$u)"; done
-          for h in 1888 1916 2006 1745 1230 1166; do echo "h $h"; g "https://www.clarin.si/repository/xmlui/handle/11356/$h?show=full" | grep -oE 'dc.title[^<]*|bitstream/handle/[^"?]*|creativecommons.org/licenses/[a-z0-9./-]*|<title>[^<]*' | sort -u | head -14; done
-          g -o s.zip https://www.clarin.si/repository/xmlui/bitstream/handle/11356/1888/open_slovene_wordnet_1.0.zip; unzip -o -q s.zip -d s; find s -type f; X=$(find s -name '*.xml'); head -c 2500 "$X"; grep -m3 -A6 '<Synset ' "$X"
-          echo "@@ ET"; for u in https://gitlab.keeleressursid.ee/avalik/data/-/raw/master/estwn/estwn-et-2.6.0.wip.xml https://github.com/estnltk/estnltk-resources https://www.eki.ee/tarkvara/wordlist/lemmad2013.txt http://www.eki.ee/litsents/; do echo "$u $(g -o x -w '%{http_code} %{size_download}' $u)"; head -c 500 x; echo; done
-          g https://gitlab.keeleressursid.ee/avalik/data/-/tree/master/estwn | grep -oE 'estwn[^"<> ]*' | sort -u | head -20
-          pip install -q wn; python3 -c "
-          import wn
-          for p in wn.projects(): print('WNP', p['id'], p['version'], p.get('language'), p.get('license'))" 
-          echo "@@ FI"; for u in https://kotus.fi/wp-content/uploads/2024/04/nykysuomensanalista2024.txt https://kaino.kotus.fi/sanat/nykysuomi/ https://kaino.kotus.fi/lataa/nykysuomensanalista2024.txt; do echo "$u $(g -o x -w '%{http_code} %{size_download}' $u)"; head -c 700 x; echo; done
-          echo "@@ HR"; g "https://www.clarin.si/repository/xmlui/bitstream/handle/11356/1232/hrLex_v1.3.gz" | gzip -dc | head -200000 | awk 'NR%20000==1'
-          echo "@@ ID"; g https://sourceforge.net/p/wn-msa/tab/HEAD/tree/trunk/wn-ind-def.tab?format=raw | head -5; g "https://kaikki.org/dictionary/downloads/id/id-extract.jsonl.gz" | gzip -dc | grep '"lang_code": "id"' | sed -n '5p;900p' | cut -c1-500
-          echo "@@ VI"; g "https://kaikki.org/dictionary/downloads/vi/vi-extract.jsonl.gz" | gzip -dc | grep -E '"lang_code": "vi"' > vi.jl; wc -l vi.jl; sed -n '100p;20000p' vi.jl | cut -c1-700
+          echo "@@ LV"; g -o t.zip "https://repository.clarin.lv/repository/xmlui/bitstream/handle/20.500.12574/160/tezaurs_2026_3_tei.xml.zip?sequence=1&isAllowed=y"; unzip -p t.zip '*.xml' > t.xml
+          python3 - <<'P'
+          import re, collections
+          x = open('t.xml', encoding='utf-8').read(); E = re.findall(r'<entry .*?</entry>', x, re.S); print(len(E))
+          print(collections.Counter(t for e in E[::20] for t in re.findall(r'<(\w+(?: type="[^"]*")?)', e)).most_common(80))
+          for w in ('māja', 'skriet', 'abhāzi', 'dators'):
+              for e in [e for e in E if f'>{w}<' in e[:900]][:1]: print('ENT', re.sub(r'\n\s*', ' ', e)[:3000])
+          for e in E[50000::130000]: print('ENT', re.sub(r'\n\s*', ' ', e)[:900])
+          P
+          echo "@@ DA"; g https://wordnet.dk/export/wn-lmf/dn | gzip -dc > d.xml; ls -l d.xml; head -c 900 d.xml; grep -n -m2 -A8 'writtenForm="hus"' d.xml | cut -c1-300; grep -m6 -A5 '<Synset ' d.xml | cut -c1-400; grep -c '<Definition' d.xml; grep -c '<LexicalEntry' d.xml; g https://github.com/kuhumcst/DanNet/releases/download/v2026-10-02/dannet-csv.zip -o c.zip; unzip -l c.zip; unzip -o -q c.zip -d c; for f in $(find c -name '*.csv'); do echo "-- $f"; head -3 "$f" | cut -c1-400; done; g https://ordregister.dk/files/cor1.02.tsv | sed -n '1p;20000p;200000p'; g https://ordregister.dk/ | grep -oE 'files/[^"]+|licens[^<]{0,80}' | sort -u | head -20
+          echo "@@ NO"; g https://ord.uib.no/bm/article/60110.json | python3 -c "import sys,json; print(json.dumps(json.load(sys.stdin)['body'],ensure_ascii=False)[:5000])"; g https://ord.uib.no/bm/fil/article.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d))"; time g https://ord.uib.no/bm/article/24627.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(json.dumps(d['body'],ensure_ascii=False)[:3500]); print([k for k in d], d['lemmas'][0]['lemma'])"
+          for u in https://ord.uib.no/bm/ https://ord.uib.no/bm/fil/ https://ord.uib.no/ https://ord.uib.no/bm/concepts.json https://ord.uib.no/bm/fil/articles.tar.gz; do echo "$u $(g -o x -w '%{http_code} %{size_download}' $u)"; head -c 900 x; echo; done
+          echo "@@ SL"; g -o th.zip https://www.clarin.si/repository/xmlui/bitstream/handle/11356/1916/CJVT-Thesaurus-of-Modern-Slovene-v2.zip; unzip -l th.zip | head; unzip -o -q th.zip -d th; F=$(find th -name '*.xml' | head -1); head -c 3500 "$F"; g -o sk.zip https://www.clarin.si/repository/xmlui/bitstream/handle/11356/1745/Sloleks.3.0.zip; unzip -l sk.zip | head -20
+          echo "@@ ET"; g "https://gitlab.keeleressursid.ee/api/v4/projects/avalik%2Fdata/repository/tree?path=estwn&per_page=100" | head -c 3000; g "https://gitlab.keeleressursid.ee/avalik/data/-/raw/master/estwn/README.md" | head -c 1500
           exit 0
+  natif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {l: [fi, hr, bg, hu, da, gl, 'no', sk, sl, et, lv, lt]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${{ matrix.l }}wiktionary/latest/${{ matrix.l }}wiktionary-latest-pages-articles.xml.bz2 -o d.bz2
+          python3 tools/wikt_natif2.py ${{ matrix.l }} d.bz2 out; ls -l out
