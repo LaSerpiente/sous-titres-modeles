@@ -26,6 +26,21 @@ for i in range(k):
     for w, a in json.loads(zlib.decompress(b[o + pos[i]:o + pos[i + 1]])):
         W[w] = a
 words = [w for w in gzip.open(f'{freq}/freq-{L}.txt.gz', 'rt', encoding='utf-8').read().split('\n') if w]
+# Mots abîmés par un mauvais codage des pages (« ðiauliø » pour « šiaulių ») : retirés de la liste de fréquences et du pack
+ALPHABET = {'lt': 'ąčęėįšųūž', 'lv': 'āčēģīķļņšūž', 'et': 'äõöüšž', 'fi': 'äöåšž', 'hr': 'čćđšž', 'sl': 'čšž', 'sk': 'áäčďéíĺľňóôŕšťúýž', 'hu': 'áéíóöőúüű', 'da': 'æøåéóáèêüöä', 'no': 'æøåéóáèêòôüöä', 'gl': 'áéíóúñüï', 'id': 'éèê'}
+if L in ALPHABET:
+    ok_ = set('abcdefghijklmnopqrstuvwxyz' + ALPHABET[L] + "'’-.0123456789éèáíóúöüçñäćčšžåãâêîôëïà")
+    pays = {'lt': 'áéèðøæàþûëà', 'lv': 'âçîðèìíïòøûþæë', 'hr': 'æèðþ¹¾', 'sl': 'èðæþ¹¾', 'sk': 'èïò¾¹æø', 'et': 'ðþ¹¾', 'fi': 'ðþ', 'hu': 'õûþð'}.get(L, 'þð')
+    mal = [w for w in words if any(c not in ok_ for c in w) or (any(c in pays for c in w) and w not in W)]
+    if mal:
+        print('ABÎMÉS', L, len(mal), mal[:40], flush=True)
+        q_ = set(mal)
+        words = [w for w in words if w not in q_]
+        for f_ in (f'{freq}/freq-{L}.txt.gz', f'{out}/freq-{L}.txt.gz'):
+            if os.path.exists(f_):
+                l_ = [w for w in gzip.open(f_, 'rt', encoding='utf-8').read().split('\n') if w and w.split('\t')[0] not in q_]
+                with gzip.open(f_, 'wt', encoding='utf-8', compresslevel=9) as fh:
+                    fh.write('\n'.join(l_) + '\n')
 F = set(words)
 d, x = rd(f'{out}/dico-{L}.json.gz'), rd(f'{out}/lex-{L}.json.gz')
 vers = rd(f'{out}/vers-{L}.json.gz')

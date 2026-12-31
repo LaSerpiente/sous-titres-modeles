@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from retraits import RETRAITS
 
 BASE = ['en', 'fr', 'es', 'it', 'de', 'pt']
-NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'.split()
-PONT = 'da fi ga lt sl mt sk hu et bg lv hr'.split()  # langues de l'Union que le logiciel n'a pas
+NEW = 'nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi fi hr bg hu da id gl no vi sk sl et lv lt'.split()
+PONT = 'da fi ga lt sl mt sk hu et bg lv hr'.split()  # langues de l'Union qui aident aussi à reconnaître un sujet
 packs, iate, sites, wikt, out = sys.argv[1:6]
 plus = sys.argv[6] if len(sys.argv) > 6 else ''
 os.makedirs(out, exist_ok=True)
@@ -46,12 +46,12 @@ def clean(l, w):
         w = ''.join(c for c in unicodedata.normalize('NFC', w) if not unicodedata.category(c) == 'Mn')
     if l == 'zh':
         w = T2S(w.split('/')[0].strip())
-    if l in ('ru', 'uk'):
+    if l in ('ru', 'uk', 'bg'):
         w = w.replace('\u0301', '')
     if not w or len(w) > 60 or len(w.split()) > 6 or re.search(r'[\d\\()\[\]<>=%]', w) or not w[0].isalpha():
         return ''
     # Écriture attendue
-    rng = {'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff',
+    rng = {'ru': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'bg': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff',
            'he': '\u0590-\u05ff', 'zh': '\u3400-\u9fff', 'ja': '\u3040-\u30ff\u3400-\u9fff', 'ko': '\uac00-\ud7a3', 'th': '\u0e00-\u0e7f', 'hi': '\u0900-\u097f'}.get(l)
     return w if not rng or re.search(f'[{rng}]', w) else ''
 
@@ -96,7 +96,7 @@ def add(src, k, l, w, low=False):
 
 # --- IATE
 want = set(BASE) | set(NEW) | set(PONT)
-IATE_NEW = [l for l in NEW if l in 'nl sv pl ro cs el'.split()]
+IATE_NEW = [l for l in NEW if l in 'nl sv pl ro cs el fi hr bg hu da sk sl et lv lt'.split()]
 
 
 def concepts(path):
@@ -212,7 +212,7 @@ for q, _, t in rows(['en']):
         items[q] = ks
 print('SUJETS', len(items), flush=True)
 got = collections.defaultdict(dict)
-for q, l, t in rows(BASE[1:] + NEW + PONT):
+for q, l, t in rows(list(dict.fromkeys(BASE[1:] + NEW + PONT))):
     if q in items:
         got[q][l] = t.replace('_', ' ')
 for q, c in got.items():
@@ -247,7 +247,7 @@ if plus:
         l = f[-6:-4]
         for r in list(csv.reader(open(f, encoding='utf-8')))[1:]:
             ev[r[0]][l].append(r[1])
-    themes('eurovoc', ev, ['nl', 'sv', 'pl', 'ro', 'cs', 'el'], BASE[1:])
+    themes('eurovoc', ev, 'nl sv pl ro cs el fi hr bg hu da sk sl et lv lt'.split(), BASE[1:])
     print('EUROVOC', len(ev), flush=True)
     ag = collections.defaultdict(lambda: collections.defaultdict(list))
     lab, rx = {}, re.compile(r'<([^>]+)> <http://www\.w3\.org/2008/05/skos-xl#(prefLabel|altLabel|literalForm)> (?:<([^>]+)>|"((?:[^"\\]|\\.)*)"@(en|fr|es|ar|ru|zh)\b)')
@@ -292,21 +292,21 @@ if plus:
     print('JMDICT', n, flush=True)
 
 # --- Wiktionnaire anglais
-RX = re.compile(rb'"lang_code":\s*"(' + '|'.join(['en', *NEW]).encode() + rb')"')
+RX = re.compile(rb'"lang_code":\s*"(' + '|'.join(['en', 'nb', *NEW]).encode() + rb')"')
 BAD = {'obsolete', 'archaic', 'rare', 'dated'}
 with gzip.open(wikt, 'rb') as fh:
     for line in fh:
         if not RX.search(line):
             continue
         e = orjson.loads(line)
-        l, w = e.get('lang_code'), e.get('word') or ''
+        l, w = {'nb': 'no'}.get(e.get('lang_code'), e.get('lang_code')), e.get('word') or ''
         if l == 'en':
             k = key(w)
             if k not in terms:
                 continue
             groups = collections.defaultdict(list)
             for t in [*(e.get('translations') or []), *[t for s in e.get('senses') or [] for t in s.get('translations') or []]]:
-                c = {'cmn': 'zh'}.get(t.get('lang_code') or t.get('code'), t.get('lang_code') or t.get('code'))
+                c = {'cmn': 'zh', 'nb': 'no'}.get(t.get('lang_code') or t.get('code'), t.get('lang_code') or t.get('code'))
                 if t.get('word') and c in want and not BAD & set(t.get('tags') or ()):
                     groups[t.get('sense') or ''].append((c, t['word']))
             for g in groups.values():

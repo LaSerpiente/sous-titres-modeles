@@ -5,8 +5,9 @@ on:
       tri: {description: 'Tri déjà fait (numéro de la passe)', default: ''}
       langues: {description: Langues, default: '["fi","hr","bg","hu","da","id","gl","no","vi","sk","sl","et","lv","lt"]'}
       complets: {description: 'Dictionnaires complets déjà faits (numéro de la passe)', default: ''}
+      publier: {default: 'non'}
       quoi: {description: 'pack, complet, ou les deux', default: 'pack complet'}
-permissions: {contents: read, actions: read}
+permissions: {contents: write, actions: read}
 env: {SEULES: 'fi hr bg hu da id gl no vi sk sl et lv lt', LANGUES: 'fi hr bg hu da id gl no vi sk sl et lv lt', GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
 jobs:
   tri:
@@ -92,3 +93,18 @@ jobs:
       - run: python tools/dico_complet.py ${{ matrix.l }} a/tout out
       - uses: actions/upload-artifact@v4
         with: {name: 'la-complet-${{ matrix.l }}', path: out, retention-days: 10}
+  publier:
+    needs: [pack, complet]
+    if: ${{ !cancelled() && inputs.publier == 'oui' && needs.pack.result == 'success' }}
+    runs-on: ubuntu-latest
+    env: {GH_REPO: '${{ github.repository }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'la-pack-*', path: p, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'la-complet-*', path: c, merge-multiple: true, run-id: '${{ inputs.complets || github.run_id }}', github-token: '${{ github.token }}'}
+      - run: |
+          ls -l p c
+          gh release view langues-v3 >/dev/null 2>&1 || gh release create langues-v3 --latest=false --title "Packs de langues v3" --notes "Dictionnaires, lexiques, prononciations et listes de fréquence de quatorze langues ajoutées au logiciel (CC BY-SA 4.0) : finnois, croate, bulgare, hongrois, danois, indonésien, galicien, norvégien, vietnamien, slovaque, slovène, estonien, letton, lituanien. Wiktionnaires, wordnets et dictionnaires nationaux libres, Leipzig Corpora Collection (CC BY 4.0). Sources détaillées : tools/COMPLETS.md du dépôt et SOURCES-*."
+          gh release upload langues-v3 p/* --clobber && gh release upload complets-v1 c/complet-*.wkp --clobber && gh release edit complets-v1 --notes-file tools/COMPLETS.md && echo PUBLIE
