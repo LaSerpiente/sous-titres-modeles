@@ -4,26 +4,39 @@ permissions: {contents: read}
 jobs:
   voir:
     runs-on: ubuntu-latest
-    strategy: {fail-fast: false, matrix: {l: [sv, uk, ca, ro, ar, he, fa]}}
+    strategy: {fail-fast: false, matrix: {l: [fi, hr, sh, bg, hu, da, gl, 'no', sk, sl, et, lv, lt]}}
     steps:
       - run: |
           curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${{ matrix.l }}wiktionary/latest/${{ matrix.l }}wiktionary-latest-pages-articles.xml.bz2 -o d.bz2; ls -l d.bz2
           cat > i.py <<'P'
-          import bz2, re, sys, collections, html
-          l = sys.argv[1]; H = collections.Counter(); T = collections.Counter(); n = 0; S = []
-          want = {'sv': ['hus', 'springa', 'vacker'], 'uk': ['дім', 'бігти', 'гарний'], 'ca': ['casa', 'córrer', 'bonic'], 'ro': ['casă', 'alerga', 'frumos'], 'ar': ['بيت', 'كتب', 'جميل'], 'he': ['בית', 'כתב', 'יפה'], 'fa': ['خانه', 'نوشتن', 'زیبا']}[l]
+          import bz2, re, sys, collections, html, random
+          l = sys.argv[1]; H = collections.Counter(); T = collections.Counter(); n = 0; S = []; R = []; random.seed(4)
+          want = {'fi': 'talo juosta kaunis', 'hr': 'kuća trčati lijep', 'sh': 'kuća trčati lijep', 'bg': 'къща тичам красив', 'hu': 'ház fut szép', 'da': 'hus løbe smuk', 'gl': 'casa correr fermoso', 'no': 'hus løpe vakker', 'sk': 'dom bežať pekný', 'sl': 'hiša teči lep', 'et': 'maja jooksma ilus', 'lv': 'māja skriet skaists', 'lt': 'namas bėgti gražus'}[l].split()
           page = []; title = ''
           for line in bz2.open('d.bz2', 'rt', encoding='utf-8'):
               if '<title>' in line: title = html.unescape(re.search('<title>(.*?)</title>', line)[1])
               if '<text' in line: page = []
               page.append(line)
               if '</text>' in line:
-                  x = html.unescape(re.sub(r'<text[^>]*>|</text>', '', ''.join(page))); n += 1
-                  if ':' in title: continue
-                  for h in re.findall(r'^(=+[^=\n].*?=+)\s*$', x, re.M): H[h.strip()] += 1
-                  for h in re.findall(r'^\s*(\{\{[^}|\n]*)[^\n]*$', x, re.M): T[h] += 1
-                  if title in want: S.append((title, x[:2600]))
-          print(n); print('TITRES', H.most_common(70)); print('MODELES', T.most_common(60))
-          for t, x in S: print('PAGE', t, '\n', x)
+                  x = html.unescape(re.sub(r'<text[^>]*>|</text>', '', ''.join(page)))
+                  if ':' in title or re.match(r'\s*#', x): continue
+                  n += 1
+                  for h in re.findall(r'^(=+[^=\n].*?=+)\s*$', x, re.M): H[re.sub(r'\s+', ' ', h.strip())] += 1
+                  for h in re.findall(r'^\s*[#*:]*\s*(\{\{[^}|\n]*)[^\n]*$', x, re.M): T[h] += 1
+                  if title in want: S.append((title, x[:1800]))
+                  elif random.random() < .003 and len(R) < 400: R.append((title, x[:500]))
+          print('N', n); print('TITRES', H.most_common(75)); print('MODELES', T.most_common(75))
+          for t, x in S + random.sample(R, min(14, len(R))):
+              for y in f'PAGE {t}\n{x}'.split('\n'): print('P', y)
           P
           python3 i.py ${{ matrix.l }}
+  kaikki:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for e in id vi ms simple fi hu da no bg hr sh sk sl et lv lt gl ku; do echo "KAIKKI $e $(curl -sIL -o /dev/null -w '%{http_code} %header{content-length}' https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz)"; done
+          curl -sSfL https://github.com/omwn/omw-data/releases/download/v1.4/omw-1.4.tar.xz | tar xJ; for d in omw-1.4/*/; do echo "OMW $(basename $d) $(cat $d/*.xml 2>/dev/null | grep -m1 -o 'license="[^"]*"') $(cat $d/*.xml | grep -c '<LexicalEntry')"; done
+          pip install -q wn wordfreq; python3 -c "
+          import wn; print('WN', wn.projects() if callable(getattr(wn,'projects',None)) else '')
+          import wordfreq; print('WF', sorted(wordfreq.available_languages('best')))"
+          curl -s https://en-word.net/ >/dev/null; for u in https://huggingface.co/api/datasets/cluesurf/leipzig-frequency/tree/main/base; do curl -s "$u?limit=1000" | grep -o '"path":"base/[a-z-]*"' | tr '\n' ' '; done
