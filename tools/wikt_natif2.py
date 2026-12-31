@@ -29,7 +29,7 @@ C = {
     'da': dict(lang=r'^\{\{=(\w+)=\}\}|^==\s*([^=]+?)\s*==$|^\{\{-(da|en|fr|es|it|de|pt)-\}\}', langs={'da': 'da', 'dansk': 'da', 'engelsk': 'en', 'fransk': 'fr', 'tysk': 'de', 'spansk': 'es', 'italiensk': 'it', 'portugisisk': 'pt', **{k: k for k in BASE}},
                pos=m_('n:substantiv,substantivisk ordforbindelse;v:verbum,verbalsubstantiv;a:adjektiv;r:adverbium;o:pronomen;s:præposition;c:konjunktion;i:interjektion;u:mængdetal;x:udtryk;p:proprium'),
                tpos=m_('n:-noun-;v:-verb-;a:-adj-;r:-adv-;o:-pronoun-,-pron-,-pers-pronom-;s:-prep-;c:-conj-;i:-interj-;u:-car-num-,-ord-num-,-num-;x:-phrase-,-expr-,-prov-;p:-prop-,-name-'),
-               syn=r'^\{\{-syn-|^=+\s*synonym', ant=r'^\{\{-ant-|^=+\s*antonym', other=r'^\{\{-[a-z]+-\}\}', form=r'infl|.*bøjning.*|.*-form.*', label=r'tag|kontekst|label'),
+               syn=r'^\{\{-syn-|^=+\s*synonym', ant=r'^\{\{-ant-|^=+\s*antonym', other=r'^\{\{-[a-z-]+-(?:\||\}\})', form=r'infl|.*bøjning.*|.*-form.*', label=r'tag|kontekst|label'),
     'gl': dict(lang=r'^\{\{-(\w{2,3}|glref)-\}\}', langs={'gl': 'gl', 'glref': 'gl', **{k: k for k in BASE}},
                pos={}, tpos=m_('n:-subst-,-substf-,-substm-,-substmf-,-locs-,-locsm-,-locsf-,-substn-;v:-ver-,-verbo-,-verbot-,-verboi-,-verboit-,-verbop-,-locv-;a:-adx-,-locadx-;r:-adv-,-locadv-;o:-pron-;s:-prep-;c:-conx-;i:-interx-;u:-numcard-,-numord-,-num-;x:-expr-,-frase-,-refran-;p:-topon-,-nomep-,-antrop-,-apel-'),
                syn=r'^\{\{-sin-', ant=r'^\{\{-ant-', other=r'^\{\{-[a-z]+-', form=r'ver|forma.*|flex.*', label=r'sem'),
@@ -53,17 +53,17 @@ C = {
                sect=r'^=+\s*(?:skaidrojum|pamata skaitļa)', syn=r'^=+\s*sinonīm', ant=r'^=+\s*antonīm', form=r'\w*(?:noun|verb|adjective)form', label=r'(?!)'),
     'lt': dict(lang=r'^==\s*\{\{(\w{2,3})v\}\}\s*==', langs={'lt': 'lt', **{k: k for k in BASE}},
                pos=m_('n:daiktavardis;v:veiksmažodis;a:būdvardis;r:prieveiksmis,dalelytė;o:įvardis;s:prielinksnis;c:jungtukas;i:jaustukas;u:skaitvardis;x:žodžių junginys;p:tikrinis daiktavardis'),
-               syn=r'^=+\s*sinonimai', ant=r'^=+\s*antonimai', form=r'(?!)', label=r'versk'),
+               syn=r'^=+\s*sinonimai', ant=r'^=+\s*antonimai', form=r'(?!)', label=r'versk|sangrž\.|prk\.?'),
 }[L]
 # Définition qui dit une forme : « množina besede X », « genitiv jednine imenice X »
 FORME = {'sl': r'(?:množina|rodilnik|oblika|dvojina)\b.*\bbesede\b', 'no': r'.{0,80}\b(?:av|til) (?:verbet|substantivet|adjektivet)\b', 'da': r'(?:bestemt|ubestemt|flertal|pluralis|genitiv|præsens|præteritum|datid|nutid)\b.*\baf\b',
-         'fi': r'\(?(?:yks|mon|monikko|partisiipin|pass|akt)\b.*', 'lt': r'.*\b(?:dalyvis|kilmininkas|vienaskaitos|daugiskaitos)\b.*(?:žodžio|veiksmažodžio|nuo)\b', 'lv': r'.*\b(?:forma|deklinēta|locījum\w*|daudzskaitl\w*)\b.*\b(?:vārda|lietvārda|darbības)\b',
+         'fi': r'\(?(?:yks|mon|monikko|partisiipin|pass|akt)\b.*', 'lt': r'(?:tas|ta|tai|tie)?,? ?(?:kuris|kuri|kurį|kurią)\b.*|.*\b(?:dalyvis|kilmininkas|vienaskaitos|daugiskaitos)\b.*(?:žodžio|veiksmažodžio|nuo)\b', 'lv': r'(?:skatīt|viensk|daudzsk|atstāstījuma izteiksme|vajadzības izteiksme|deklinēta)\b.*|.*\b(?:forma|deklinēta|locījum\w*|daudzskaitl\w*)\b.*\b(?:vārda|lietvārda|darbības)\b',
          'gl': r'(?:terceira|primeira|segunda|participio|xerundio|plural|feminino)\b.*\b(?:de|do verbo)\b', 'et': r'.*\b(?:mitmus|omastav|osastav|vorm)\b.*\bsõnast\b', 'hu': r'.*\b(?:többes szám|ragozott|igekötős alak|szám harmadik)\b.*', 'sk': r'.*\b(?:genitív|plurál|tvar)\b.*\bslova\b', 'hr': r'.*\b(?:genitiv|množina|oblik)\b.*\b(?:imenice|glagola|riječi)\b', 'bg': r'.*\bформа\b.*\b(?:на|от)\b'}[L]
 NOMS = {'fi': dict(englanti='en', ranska='fr', espanja='es', italia='it', saksa='de', portugali='pt', hollanti='nl', ruotsi='sv', venäjä='ru', ukraina='uk', katalaani='ca', kreikka='el', puola='pl', romania='ro', tšekki='cs', arabia='ar', heprea='he', persia='fa', japani='ja', korea='ko', thai='th', turkki='tr', hindi='hi', kroatia='hr', bulgaria='bg', unkari='hu', tanska='da', galicia='gl', norja='no', slovakki='sk', sloveeni='sl', viro='et', latvia='lv', liettua='lt', indonesia='id', vietnam='vi'),
         'et': dict(hispaania='es', itaalia='it', hollandi='nl', horvaadi='hr', leedu='lt', bulgaaria='bg', inglise='en', prantsuse='fr', saksa='de', soome='fi', vene='ru', rootsi='sv', läti='lv', poola='pl')}.get(L, {})
 HU3 = {'hun': 'hu', 'eng': 'en', 'fra': 'fr', 'spa': 'es', 'esp': 'es', 'ita': 'it', 'deu': 'de', 'ger': 'de', 'por': 'pt'}
 HUP = [(r'fn|f$|m$|n$|fff|ffr', 'noun'), (r'mell', 'adj'), (r'hat', 'adv'), (r'ige|ni|nti|nt|t$|ti', 'verb'), (r'nm|nev', 'pron'), (r'ksz|köt', 'conj'), (r'isz|ind', 'intj'), (r'geo|prop|csal|ker', 'name'), (r'szn|szám', 'num'), (r'kif|szol|közm', 'phrase'), (r'nu', 'prep')]
-TR = re.compile(r'\{\{\s*(?:t\+?|tø|trad|overs|o|O|P|п|käännös|xlatio|prijevod|T0)\s*\|\s*([a-z-]{2,3})\s*\|\s*([^|{}]+?)\s*(?=[|}])')
+TR = re.compile(r'\{\{\s*(?:t\+?|tø|pr|trad|overs|o|O|P|п|käännös|xlatio|prijevod|T0)\s*\|\s*([a-z-]{2,3})\s*\|\s*([^|{}]+?)\s*(?=[|}])')
 TRN = re.compile(r'^[#:* ]*\s*(?:\{\{(\w{2,3})\}\}|([\w ]+?))\s*:\s*(.+)$')
 KEEP = re.compile(r'^(?:l|m|w|W|lnk|link|wl|e|a|term|Gl|gl|glpt|Význam|význam|la|t|nobr|unicode|lang|i|wikipedija|w:\w+|gloss|ng|ngd|non-gloss definition)$')
 VIDE = re.compile(r'Значението на думата все още|^\.{2,}$|^…$|nedostaje|puuttuu|definisjon mangler|hiányzik|^\?+$', re.I)
@@ -108,7 +108,7 @@ def clean(t):
 
 def nyms(t):
     t = re.sub(r'\([^()]*\)|<[^>]+>|\'\'+', '', t)
-    l = re.findall(r'\[\[:?(?:[^\]|]*\|)?([^\]|]+)\]\]', t) or re.findall(r'\{\{(?:l|gl|Gl|link)\|(?:\w\w\|)?([^|{}]+)', t) or re.split(r'[,;]', re.sub(r'[{}\[\]*#:~]|^\s*[\d.]+', '', t))
+    l = re.findall(r'\[\[:?(?:[^\]|]*\|)?([^\]|]+)\]\]', t) or re.findall(r'\{\{(?:l|gl|Gl|link|t\+)\|(?:\w\w\|)?([^|{}]+)', t) or re.split(r'[,;]', re.sub(r'[{}\[\]*#:~]|^\s*[\d.]+', '', t))
     return [x.strip() for x in l if 1 < len(x.strip()) < 40 and not re.search(r'[:|=<>]', x)][:10]
 
 
@@ -159,8 +159,7 @@ def article(title, text):
             t = re.match(r'^\{\{\s*([^|{}\n]+?)\s*(?:[|}]|$)', low)
             if t and t[1] in C.get('tpos', {}):
                 pos, cur, want = C['tpos'][t[1]], None, None
-                if L == 'hr':
-                    on = True
+                on = on or 'sect' not in C or L == 'hr'
                 continue
             if s.startswith('='):
                 h = re.sub(r"^=+\s*|\s*=+$|''+|\[\[(?:[^\]|]*\|)?|\]\]", '', low).strip()
@@ -177,12 +176,9 @@ def article(title, text):
                     lang = pos = cur = None  # (les longs articles ajoutés à des pages hongroises ne sont pas des définitions)
                 continue
             if 'other' in C and re.match(C['other'], s if L == 'bg' else low):
-                want = None
-                on = 'sect' not in C
-                if on:
+                want, on = None, False
+                if L != 'bg':
                     pos = cur = None
-                elif L == 'bg':
-                    on = False
                 continue
             if L == 'hu' and re.match(r'^\{\{-', s):
                 want, pos = None, None
@@ -199,6 +195,8 @@ def article(title, text):
                 g[4].update(((c, w.strip()), None) for c, w in got if c in CODES and c != L and len(w) < 60 and not re.search(r'[\[\]{}<>=]', w))
                 continue
         if want is not None:
+            if L == 'lt' and not s.startswith('*'):
+                continue
             if g := own():
                 l = g[3][want]
                 l.extend(w for w in nyms(s) if w not in l and w != title)
@@ -217,6 +215,12 @@ def article(title, text):
             continue
         x = re.match(C.get('line', r'^#+\s*(?![:*#])(.*)$'), s)
         if not x:
+            if L == 'gl' and cur and (g := own()):
+                for k, y in enumerate(('sin', 'ant')):
+                    for z in re.findall(r'\{\{%s\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}' % y, s):
+                        g[3][k].extend(w for w in nyms(z) if w != title)
+                if re.search(r'\{\{(?:sin|ant)\|', s):
+                    continue
             if cur and re.match(r'^#+[:*]+', s):
                 e = clean(re.sub(r'^#+[:*]+\s*', '', re.sub(r'\{\{(?:Príklad|príklad|ux|uxi|eksempel|exemplo|exemple)\|(?:\w\w\|)?([^|{}]+)[^{}]*\}\}', r'\1', s)))
                 if 3 < len(e) < 300 and len(cur[-1].setdefault('examples', [])) < 3 and not re.match(r'(?:Synon|Tõlk|Sünon|\w+:$)', e):
@@ -224,6 +228,10 @@ def article(title, text):
             continue
         if L == 'bg' and 'ibl.bas.bg' in s:
             continue  # (repris du grand dictionnaire de l'Académie bulgare)
+        if L == 'gl' and (g := own()) and cur:
+            for k, y in enumerate(('sin', 'ant')):
+                for z in re.findall(r'\{\{%s\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}' % y, s):
+                    g[3][k].extend(w for w in nyms(z) if w != title)
         if L == 'no' and re.search(r'nb=nei', s):
             continue
         g = clean(x[1]).lstrip(':,;–-. ')
@@ -237,6 +245,8 @@ def article(title, text):
             forms += 1
             b = re.findall(r'\[\[(?:[^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]', x[1])
             w = (re.findall(r'\[\[([^\]|#]+)', x[1]) or [''])[-1].strip()
+            if L == 'lt' or L == 'lv' and (not w or w == title):
+                continue
             if w and lang == L and w != title and w[:1].lower() == title[:1].lower():
                 groups.append([lang, pos or 'noun', [{'glosses': [w], 'form_of': [{'word': w}]}], ([], []), {}])
                 continue

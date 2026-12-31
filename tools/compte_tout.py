@@ -1,7 +1,7 @@
 """Combien de mots par langue : l'édition de la langue, puis avec l'anglaise, la française, toutes, et les tables de traduction."""
 import gzip, os, re, sys
 import orjson
-d = sys.argv[1]; L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'.split()
+d = sys.argv[1]; L23 = 'en fr es it de pt nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi fi hr bg hu da id gl no vi sk sl et lv lt'.split()
 no = {'name', 'phrase', 'proverb', 'prep_phrase'}
 rd = lambda p: (orjson.loads(x) for x in gzip.open(p)) if os.path.exists(p) else ()  # noqa: E731
 key = lambda w: w.lower().replace('’', "'")  # noqa: E731

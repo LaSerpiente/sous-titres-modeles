@@ -273,9 +273,11 @@ def ru():
                 yield r['bare'], p, None, [], None, tr
 
 
+PAR_SYN = {}
 PAR_LANGUE = {'fa': fa, 'ar': ar_tous, 'pt': pt, 'th': th, 'ko': ko, 'ja': ja, 'zh': zh, 'sv': sv, 'ru': ru}
 Q = dict(Q1860='en', Q150='fr', Q1321='es', Q652='it', Q188='de', Q5146='pt', Q7411='nl', Q9027='sv', Q7737='ru', Q8798='uk', Q7026='ca', Q9129='el', Q809='pl', Q7913='ro',
-         Q9056='cs', Q13955='ar', Q9288='he', Q9168='fa', Q7850='zh', Q5287='ja', Q9176='ko', Q9217='th', Q256='tr', Q1568='hi')
+         Q9056='cs', Q13955='ar', Q9288='he', Q9168='fa', Q7850='zh', Q5287='ja', Q9176='ko', Q9217='th', Q256='tr', Q1568='hi', Q1412='fi', Q6654='hr', Q7918='bg', Q9067='hu', Q9035='da', Q9240='id', Q9307='gl', Q9043='no', Q25167='no', Q9199='vi', Q9058='sk', Q9063='sl',
+         Q9072='et', Q9078='lv', Q9083='lt')
 WDPOS = {'Q1084': 'n', 'Q24905': 'v', 'Q34698': 'a', 'Q380057': 'r', 'Q147276': 'p', 'Q36224': 'o', 'Q4833830': 's', 'Q36484': 'c', 'Q83034': 'i', 'Q63116': 'u'}
 
 
@@ -283,7 +285,7 @@ def wikidata(out):
     """Les lexèmes de Wikidata, triés par langue : <out>/wd-L.jsonl.gz ([mot, nature, {langue: [définitions]}])."""
     import orjson
     os.makedirs(out, exist_ok=True)
-    f = {l: gzip.open(f'{out}/wd-{l}.jsonl.gz', 'wb', 5) for l in Q.values()}
+    f = {l: gzip.open(f'{out}/wd-{l}.jsonl.gz', 'wb', 5) for l in set(Q.values())}
     p = subprocess.Popen('curl -sSfL --retry 5 https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz | gzip -dc', shell=True, stdout=subprocess.PIPE)
     n = dict.fromkeys(f, 0)
     for x in p.stdout:
@@ -308,6 +310,10 @@ def wikidata(out):
     print('WIKIDATA', n, flush=True)
     assert sum(n.values()) > 100000, 'dump incomplet'
 
+
+from sources_libres2 import LANGUES2, SYNONYMES2  # noqa: E402
+PAR_LANGUE.update(LANGUES2)
+PAR_SYN.update(SYNONYMES2)
 
 if __name__ == '__main__':
     import sys

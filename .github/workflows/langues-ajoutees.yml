@@ -1,0 +1,88 @@
+name: Langues ajoutées (0.9.109)
+on:
+  workflow_dispatch:
+    inputs:
+      tri: {description: 'Tri déjà fait (numéro de la passe)', default: ''}
+      langues: {description: Langues, default: '["fi","hr","bg","hu","da","id","gl","no","vi","sk","sl","et","lv","lt"]'}
+      quoi: {description: 'pack, complet, ou les deux', default: 'pack complet'}
+permissions: {contents: read, actions: read}
+env: {SEULES: 'fi hr bg hu da id gl no vi sk sl et lv lt', LANGUES: 'fi hr bg hu da id gl no vi sk sl et lv lt', GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
+jobs:
+  tri:
+    if: ${{ !inputs.tri }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy: {fail-fast: false, matrix: {ed: [en, fr, es, it, de, pt, nl, pl, ru, cs, el, tr, zh, ja, ko, th, sv, uk, ca, ro, ar, he, fa, hi, fi, hr, bg, hu, da, id, gl, 'no', vi, sk, sl, et, lv, lt]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson
+      - run: |
+          set -o pipefail; mkdir -p tri tout; e=${{ matrix.ed }}
+          case $e in
+          fi|hr|bg|hu|da|gl|no|sk|sl|et|lv|lt)
+            curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
+            python tools/wikt_natif2.py $e /tmp/d.bz2 tri; gzip -dc tri/$e-$e.jsonl.gz | python tools/tri_tout.py $e tout;;
+          sv|uk|ca|ro|ar|he|fa|hi)
+            curl -sSfL --retry 3 -A "sous-titres-modeles CI" https://dumps.wikimedia.org/${e}wiktionary/latest/${e}wiktionary-latest-pages-articles.xml.bz2 -o /tmp/d.bz2
+            python tools/wikt_natif.py $e /tmp/d.bz2 nat; gzip -dc nat/$e-$e.jsonl.gz | python tools/tri_tout.py $e tout;;
+          *) u=https://kaikki.org/dictionary/downloads/$e/$e-extract.jsonl.gz; [ $e = en ] && u=https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz
+            curl -sSfL --retry 3 $u -o /tmp/e.gz
+            gzip -dc /tmp/e.gz | python tools/tri_langues.py $e tri; gzip -dc /tmp/e.gz | python tools/tri_tout.py $e tout;; esac
+          find tri tout -size -30c -delete; du -sh tri tout
+      - uses: actions/upload-artifact@v4
+        with: {name: 'la-tri-${{ matrix.ed }}', path: "tri\ntout", retention-days: 5}
+  wikidata:
+    if: ${{ !inputs.tri }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q orjson && python3 tools/sources_libres.py w && mkdir -p tout tri && for l in $SEULES; do mv w/wd-$l.jsonl.gz tout/; done; echo > tri/.vide
+      - uses: actions/upload-artifact@v4
+        with: {name: la-tri-wikidata, path: "tri\ntout", retention-days: 5, include-hidden-files: true}
+  freq:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q huggingface_hub pyarrow wordfreq && python tools/export_freq.py freq
+      - run: gh release download freq-v1 -p 'freq-*.txt.gz' -D freq && gh release download dico-v1 -p dico-en.json.gz -D freq; cat freq/SOURCES.txt
+      - uses: actions/upload-artifact@v4
+        with: {name: la-freq, path: freq, retention-days: 5}
+  pack:
+    needs: [freq, tri]
+    if: ${{ !cancelled() && needs.freq.result == 'success' && contains(inputs.quoi, 'pack') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wn
+      - uses: actions/download-artifact@v4
+        with: {name: la-freq, path: freq}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'la-tri-*', path: a, merge-multiple: true, run-id: '${{ inputs.tri || github.run_id }}', github-token: '${{ github.token }}'}
+      - run: mkdir tri; mv a/tri/*-${{ matrix.l }}.jsonl.gz tri/; rm -rf a; ls -la tri; python tools/pack_langue.py ${{ matrix.l }} tri freq out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'la-pack-${{ matrix.l }}', path: out, retention-days: 10}
+  complet:
+    needs: [tri, wikidata]
+    if: ${{ !cancelled() && contains(inputs.quoi, 'complet') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q orjson wn openpyxl huggingface_hub pyarrow
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'la-tri-*', path: a, merge-multiple: true, run-id: '${{ inputs.tri || github.run_id }}', github-token: '${{ github.token }}'}
+      - run: python tools/dico_complet.py ${{ matrix.l }} a/tout out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'la-complet-${{ matrix.l }}', path: out, retention-days: 10}

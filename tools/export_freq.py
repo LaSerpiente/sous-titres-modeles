@@ -22,7 +22,9 @@ REPO = 'cluesurf/leipzig-frequency'
 TOUTES = {'en': ['eng'], 'es': ['spa'], 'it': ['ita'], 'de': ['deu'], 'pt': ['por', 'por-br', 'por-pt'], 'fr': ['fra'],
          'nl': ['nld'], 'sv': ['swe'], 'ru': ['rus'], 'uk': ['ukr'], 'ca': ['cat'], 'el': ['ell'], 'pl': ['pol'], 'ro': ['ron'],
          'cs': ['ces'], 'ar': ['ara'], 'he': ['heb'], 'fa': ['fas', 'pes'], 'zh': ['zho', 'cmn'], 'ja': ['jpn'], 'ko': ['kor'],
-         'th': ['tha'], 'tr': ['tur'], 'hi': ['hin']}
+         'th': ['tha'], 'tr': ['tur'], 'hi': ['hin'],
+         'fi': ['fin'], 'hr': ['hrv'], 'bg': ['bul'], 'hu': ['hun'], 'da': ['dan', 'dan-dk'], 'id': ['ind', 'ind-id'], 'gl': ['glg'], 'no': ['nob', 'nob-no', 'nor'], 'vi': ['vie', 'vie-vn'],
+         'sk': ['slk'], 'sl': ['slv'], 'et': ['ekk', 'est'], 'lv': ['lav', 'lvs'], 'lt': ['lit']}
 LANGS = {k: v for k, v in TOUTES.items() if k in os.environ.get('LANGUES', 'en es it de pt fr').split()}
 # Lettres, et signes de voyelles (arabe, hébreu, thaï)
 L_ = r"(?:[^\W\d_]|[\u0591-\u05C7\u064B-\u065F\u0670\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0962\u0963])+"
@@ -100,10 +102,11 @@ def direct(lang):
         print('  PyThaiNLP :', len(m), 'mots', flush=True)
         return [m], ['x/PyThaiNLP words_th, tnc_freq, ttc_freq (CC0 1.0)']
     import wordfreq
-    if lang not in wordfreq.available_languages('best'):
+    code = {'no': 'nb', 'hr': 'sh'}.get(lang, lang)
+    if code not in wordfreq.available_languages('best'):
         return [], []
-    m = {w.replace('’', "'").lower(): wordfreq.word_frequency(w, lang) * 1e6
-         for w in wordfreq.top_n_list(lang, 90000) if len(w) <= 30 and WORD.match(w)}
+    m = {w.replace('’', "'").lower(): wordfreq.word_frequency(w, code) * 1e6
+         for w in wordfreq.top_n_list(code, 90000) if len(w) <= 30 and WORD.match(w)}
     print('  wordfreq :', lang, len(m), 'mots', flush=True)
     return [m], ['x/wordfreq ' + lang + ' (CC BY-SA 4.0)']
 
