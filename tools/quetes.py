@@ -102,7 +102,9 @@ if __name__ == '__main__':
     if sys.argv[1] == 'idees':
         src, out = sys.argv[2:4]; os.makedirs(out, exist_ok=True); emb = modele()
         E = [json.loads(l) for l in gzip.open(src, 'rt', encoding='utf-8')]
-        P = [(e, h) for e in E if e['w'][:1].islower() and len(e['w']) > 2 for h in e['tr'] if h]
+        TT, CC = set().union(*(a for a, _, _ in TH.values())), set().union(*(b for _, b, _ in TH.values()))
+        E = [e for e in E if e['w'][:1].islower() and len(e['w']) > 2 and (CC & set(e['c']) or any(TT & set(s['t']) or CC & set(s['c']) for s in e['s']))]
+        P = [(e, h) for e in E for h in e['tr'] if h]; print('MOTS', len(E), 'SENS', len(P), flush=True)
         hv = emb([h for _, h in P]); gl = {}
         for e in E:
             for s in e['s']: gl.setdefault((s['p'] + ' ' + s['g']).strip(), len(gl))
@@ -121,8 +123,8 @@ if __name__ == '__main__':
             # Deux noms d'une même chose (« hood », « bonnet ») : une seule idée
             by, out2 = {}, []
             for x in sorted(l, key=lambda x: -len(x['tr'])):
-                f = [norm(x['tr'].get(k, ['?' + k])[0]) for k in ('fr', 'de', 'es', 'it', 'ru')]
-                y = next((y for y in by.get((x['pos'], f[0]), []) if sum(a == b for a, b in zip(f, y['f'])) >= 3), None)
+                f = [norm(x['tr'].get(k, [''])[0]) for k in ('fr', 'de', 'es', 'it', 'ru')]
+                y = next((y for y in by.get((x['pos'], f[0]), []) if sum(a == b != '' for a, b in zip(f, y['f'])) >= 3), None) if f[0] else None
                 if y: y['w'] += [w for w in x['w'] if w not in y['w']]; continue
                 x['f'] = f; by.setdefault((x['pos'], f[0]), []).append(x); out2.append(x)
             for i, x in enumerate(out2): x['id'] = f"{x['w'][0]}#{i}"; del x['f']; x['d'] = propre(x['d'], x['w']) or x['d']
