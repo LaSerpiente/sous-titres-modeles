@@ -10,7 +10,7 @@ jobs:
         run: |
           $d = "D:\Idées test\Ressources du logiciel"; New-Item -ItemType Directory -Force "$d\_Outils" | Out-Null
           $t = [IO.File]::ReadAllText("$PWD\tools\dossier\telecharger.ps1"); [IO.File]::WriteAllText("$d\_Outils\telecharger.ps1", $t, (New-Object Text.UTF8Encoding $true))
-          Copy-Item tools/dossier/Catalogue.csv "$d\"
+          Copy-Item tools/dossier/Catalogue.csv "$d\"; Copy-Item tools/dossier/originaux-ajoutes.csv "$d\_Outils\"
           # Ce que le dossier du professeur contient déjà : tout ce qui n'a pas la date du 31/12 (adresses de l'ancien catalogue)
           $env:PSModulePath = ''
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Max 30000000
@@ -19,3 +19,5 @@ jobs:
           Get-ChildItem -Recurse -File $d | Where-Object { $_.Name -match 'quete-cuisine-(fr|en)|culture-fr|lecture-coreen|SOURCES-DICO-fi|karaoke' } | ForEach-Object { "FICHIER $($_.Length) $($_.FullName)" }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Max 30000000; "CODE $LASTEXITCODE"
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Reste 99999; "CODE $LASTEXITCODE"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Catalogue "_Outils\originaux-ajoutes.csv" -Max 90000000; "CODE $LASTEXITCODE"
+          Get-ChildItem -Recurse -File "$d\Originaux complets" | Measure-Object -Property Length -Sum | Format-List Count, Sum

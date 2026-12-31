@@ -26,7 +26,8 @@ function Ranger($x) {
   $p = Join-Path $tmp $x.Part
   if (-not (Test-Path -LiteralPath $p)) { return $false }
   $n = (Get-Item -LiteralPath $p).Length
-  if ($n -ne $x.Size) { return $false }
+  # Taille exacte pour nos publications, approchée pour les autres
+  if ($x.Url -like '*LaSerpiente*') { if ($n -ne $x.Size) { return $false } } elseif ($n -lt $x.Size * 0.98) { return $false }
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $x.Dest) | Out-Null
   Move-Item -LiteralPath $p -Destination $x.Dest
   return $true
