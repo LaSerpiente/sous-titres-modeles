@@ -1,0 +1,28 @@
+name: Publier la traduction des langues ajoutées (0.9.109)
+on: {workflow_dispatch: {inputs: {passage: {default: '52960724174'}}}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {l: [fi, hr, bg, hu, da, id, gl, 'no', vi, sk, sl, et, lv, lt]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install -q ctranslate2 sentencepiece
+          l=${{ matrix.l }}; gh run download ${{ inputs.passage }} -n en-$l -D a; mkdir m; mv a/opus-* m/
+          python - <<'P'
+          import subprocess, sys, json, glob, os
+          S = {"fi": "Kävelin kotiin, koska satoi.", "hr": "Otišao sam kući jer je padala kiša.", "bg": "Прибрах се вкъщи, защото валеше дъжд.", "hu": "Hazamentem, mert esett az eső.", "da": "Jeg gik hjem, fordi det regnede.", "id": "Saya pulang karena hujan turun.", "gl": "Fun para a casa porque chovía.", "no": "Jeg gikk hjem fordi det regnet.", "vi": "Tôi về nhà vì trời mưa.", "sk": "Išiel som domov, lebo pršalo.", "sl": "Šel sem domov, ker je deževalo.", "et": "Ma läksin koju, sest sadas vihma.", "lv": "Es gāju mājās, jo lija lietus.", "lt": "Ėjau namo, nes lijo."}
+          S['en'] = 'I walked home because the van broke down.'
+          for d in sorted(glob.glob('m/*')):
+              a, b = d.split('-')[1:]
+              q = json.dumps({'id': 1, 'text': S[a], 'src': a, 'tgt': b}) + '\n'
+              r = subprocess.run([sys.executable, 'tools/mt_runtime/mt_server.py', d], input=q, capture_output=True, text=True)
+              t = r.stdout.strip().split('\n')[-1]; c = json.load(open(d + '/mt.json')); print('SERVEUR', d, json.loads(t).get('text'), c.get('model'), c.get('licence'), c.get('prefix', {}).get(b), r.stderr[-200:])
+              assert json.loads(t).get('text')
+          P
+          for d in m/*; do n=$(basename $d); for f in $d/*; do mv "$f" "$d/${n}__$(basename $f)"; done; for k in 1 2 3; do gh release upload mt-v1 $d/* --clobber && break; sleep 20; done; for f in $d/*; do echo "TAILLE $(basename $f) $(stat -c %s $f)"; done; done
