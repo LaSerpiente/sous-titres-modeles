@@ -1,5 +1,5 @@
-"""Publie les modèles de lecture des autres alphabets : lecture-<nom>.zip (modele.onnx + signes.txt). PP-OCRv5 et PP-OCRv6, Apache 2.0."""
-import glob, hashlib, json, os, urllib.request, zipfile, yaml, onnx, rapidocr
+"""Publie les modèles de lecture des autres alphabets : lecture-<nom>.onnx et lecture-<nom>.txt (les signes). PP-OCRv5 et PP-OCRv6, Apache 2.0."""
+import glob, hashlib, json, os, urllib.request, yaml, onnx, rapidocr
 root = os.path.dirname(rapidocr.__file__); y = yaml.safe_load(open(glob.glob(root + '/**/default_models.yaml', recursive=True)[0])); U = []
 def walk(o):
     if isinstance(o, dict):
@@ -16,6 +16,4 @@ for nom, f in dict(cyrillique='cyrillic_PP-OCRv5', grec='el_PP-OCRv5', arabe='ar
     for n in m.graph.node:
         n.input[:] = ['x' if a == i else a for a in n.input]; n.output[:] = ['fetch_name_0' if a == o else a for a in n.output]; n.input[:] = ['fetch_name_0' if a == o else a for a in n.input]
     m.graph.input[0].name, m.graph.output[0].name = 'x', 'fetch_name_0'; b = m.SerializeToString(); onnx.checker.check_model(m)
-    with zipfile.ZipFile(f'sortie/lecture-{nom}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        z.writestr('modele.onnx', b); z.writestr('signes.txt', ch.rstrip('\n'))
-    z = open(f'sortie/lecture-{nom}.zip', 'rb').read(); print('MODULE', nom, len(z), hashlib.sha256(z).hexdigest())
+    open(f'sortie/lecture-{nom}.onnx', 'wb').write(b); t = (ch.rstrip('\n') + '\n').encode(); open(f'sortie/lecture-{nom}.txt', 'wb').write(t); print('MODULE', nom, len(b), len(t))
