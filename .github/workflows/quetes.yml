@@ -1,41 +1,41 @@
-name: Word Quest, définitions des termes de chaque métier
+name: Word Quest, mots et définitions par domaine
 on: {workflow_dispatch: {inputs: {publier: {default: 'non'}}}}
 permissions: {contents: write}
 env: {GH_TOKEN: '${{ github.token }}'}
 jobs:
-  anglais:
+  idees:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q sentence-transformers
       - run: |
-          mkdir packs complets; gh release download packs-v1 -p 'pack-*-en.tsv.gz' -D packs; gh release download complets-v1 -p 'complet-en.wkp' -D complets
-          python -u tools/quetes.py langue en packs complets out
+          gh release download quetes-v1 -p idees.jsonl.gz
+          python -u tools/quetes.py idees idees.jsonl.gz out | cut -c1-260; python tools/quetes.py langue en out/themes.json x out
       - uses: actions/upload-artifact@v4
         with: {name: quete-en, path: out, retention-days: 2}
   langue:
-    needs: anglais
+    needs: idees
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 200
     strategy: {fail-fast: false, matrix: {l: [fr, es, it, de, pt, nl, sv, ru, uk, ca, el, pl, ro, cs, ar, he, fa, zh, ja, ko, th, tr, hi, fi, hr, bg, hu, da, id, gl, 'no', vi, sk, sl, et, lv, lt]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q sentence-transformers
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q sentence-transformers opencc-python-reimplemented
       - uses: actions/download-artifact@v4
-        with: {name: quete-en, path: complets}
+        with: {name: quete-en, path: en}
       - run: |
-          mkdir packs; gh release download packs-v1 -p 'pack-*-${{ matrix.l }}.tsv.gz' -D packs; gh release download complets-v1 -p 'complet-${{ matrix.l }}.wkp' -D complets
-          python -u tools/quetes.py langue ${{ matrix.l }} packs complets out
+          gh release download complets-v1 -p 'complet-${{ matrix.l }}.wkp' -D complets
+          python -u tools/quetes.py langue '${{ matrix.l }}' en/themes.json complets out
       - uses: actions/upload-artifact@v4
         with: {name: 'quete-${{ matrix.l }}', path: out, retention-days: 2}
   assemble:
-    needs: [anglais, langue]
-    if: ${{ !cancelled() && needs.anglais.result == 'success' }}
+    needs: [idees, langue]
+    if: ${{ !cancelled() && needs.idees.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,4 @@ jobs:
         with: {pattern: 'quete-*', path: in}
       - run: pip install -q numpy; python tools/quetes.py assemble in out; ls out | wc -l; du -sh out
       - if: ${{ inputs.publier == 'oui' }}
-        run: |
-          gh release view quetes-v1 >/dev/null 2>&1 || gh release create quetes-v1 --latest=false --title "Word Quest : termes et définitions par métier" --notes "Termes des packs de lexique et leur définition, langue par langue (CC BY-SA 4.0). Définitions : Wiktionnaires et dictionnaires libres, voir tools/COMPLETS.md. Construit par tools/quetes.py."
-          ls out/* | xargs -n 80 gh release upload quetes-v1 --clobber
+        run: ls out/* | xargs -n 80 gh release upload quetes-v1 --clobber
