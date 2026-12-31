@@ -4,10 +4,10 @@ paire, le modèle direct ou le passage par l'anglais (chrF sur FLORES-200, CC BY
   python tools/paires.py vers <langue cible>   -> toutes les paires vers elle (hyp/ : phrases passées en anglais ; en/ : modèle anglais -> cible)"""
 import sys, os, re, json, time, glob, shutil, tarfile, urllib.request
 sys.path.insert(0, 'tools/mt_runtime')
-A = {'en':'en eng','fr':'fr fra','es':'es spa','it':'it ita','de':'de deu','pt':'pt por','nl':'nl nld','ru':'ru rus','sv':'sv swe','uk':'uk ukr','ca':'ca cat','el':'el ell','pl':'pl pol','ro':'ro ron','cs':'cs ces','ar':'ar ara','he':'he heb','fa':'fa fas pes','zh':'zh zho cmn','ja':'ja jpn jap','ko':'ko kor','th':'th tha','tr':'tr tur','hi':'hi hin'}
-F = dict(en='eng_Latn',fr='fra_Latn',es='spa_Latn',it='ita_Latn',de='deu_Latn',pt='por_Latn',nl='nld_Latn',ru='rus_Cyrl',sv='swe_Latn',uk='ukr_Cyrl',ca='cat_Latn',el='ell_Grek',pl='pol_Latn',ro='ron_Latn',cs='ces_Latn',ar='arb_Arab',he='heb_Hebr',fa='pes_Arab',zh='zho_Hans',ja='jpn_Jpan',ko='kor_Hang',th='tha_Thai',tr='tur_Latn',hi='hin_Deva')
-T = {'ro':['ron'],'ar':['ara','arb'],'fa':['pes','fas','fa','pes_Arab'],'zh':['cmn_Hans','zho_Hans','cmn','zho'],'ca':['cat'],'pt':['por','pob','pt_BR'],'uk':['ukr'],'ru':['rus'],'pl':['pol'],'cs':['ces'],'sv':['swe'],'nl':['nld'],'tr':['tur'],'th':['tha'],'ja':['jpn'],'ko':['kor'],'he':['heb'],'el':['ell'],'hi':['hin','hin_Deva']}
-G = {'ru':'zle sla','uk':'zle sla','pl':'zlw sla','cs':'zlw sla','sv':'gmq gem','nl':'gmw gem','de':'gmw gem','ro':'itc roa ROMANCE','ca':'itc roa ROMANCE','pt':'itc roa ROMANCE','fr':'itc roa','es':'itc roa','it':'itc roa','ar':'sem','he':'sem','fa':'iir ira','tr':'trk','ja':'jpx','th':'tai','ko':'kor','zh':'sit zho','el':'grk','hi':'inc iir'}
+A = {'en':'en eng','fr':'fr fra','es':'es spa','it':'it ita','de':'de deu','pt':'pt por','nl':'nl nld','ru':'ru rus','sv':'sv swe','uk':'uk ukr','ca':'ca cat','el':'el ell','pl':'pl pol','ro':'ro ron','cs':'cs ces','ar':'ar ara','he':'he heb','fa':'fa fas pes','zh':'zh zho cmn','ja':'ja jpn jap','ko':'ko kor','th':'th tha','tr':'tr tur','hi':'hi hin','fi':'fi fin','hr':'hr hrv hbs sh','bg':'bg bul','hu':'hu hun','da':'da dan','id':'id ind','gl':'gl glg','no':'no nob nor nb','vi':'vi vie','sk':'sk slk','sl':'sl slv','et':'et est','lv':'lv lav','lt':'lt lit'}
+F = dict(en='eng_Latn',fr='fra_Latn',es='spa_Latn',it='ita_Latn',de='deu_Latn',pt='por_Latn',nl='nld_Latn',ru='rus_Cyrl',sv='swe_Latn',uk='ukr_Cyrl',ca='cat_Latn',el='ell_Grek',pl='pol_Latn',ro='ron_Latn',cs='ces_Latn',ar='arb_Arab',he='heb_Hebr',fa='pes_Arab',zh='zho_Hans',ja='jpn_Jpan',ko='kor_Hang',th='tha_Thai',tr='tur_Latn',hi='hin_Deva',fi='fin_Latn',hr='hrv_Latn',bg='bul_Cyrl',hu='hun_Latn',da='dan_Latn',id='ind_Latn',gl='glg_Latn',no='nob_Latn',vi='vie_Latn',sk='slk_Latn',sl='slv_Latn',et='est_Latn',lv='lvs_Latn',lt='lit_Latn')
+T = {'ro':['ron'],'ar':['ara','arb'],'fa':['pes','fas','fa','pes_Arab'],'zh':['cmn_Hans','zho_Hans','cmn','zho'],'ca':['cat'],'pt':['por','pob','pt_BR'],'uk':['ukr'],'ru':['rus'],'pl':['pol'],'cs':['ces'],'sv':['swe'],'nl':['nld'],'tr':['tur'],'th':['tha'],'ja':['jpn'],'ko':['kor'],'he':['heb'],'el':['ell'],'hi':['hin','hin_Deva'],'fi':['fin'],'hr':['hrv','srp_Latn','hbs_Latn'],'bg':['bul'],'hu':['hun'],'da':['dan'],'id':['ind'],'gl':['glg'],'no':['nob','nor'],'vi':['vie'],'sk':['slk'],'sl':['slv'],'et':['est'],'lv':['lav'],'lt':['lit']}
+G = {'ru':'zle sla','uk':'zle sla','pl':'zlw sla','cs':'zlw sla','sv':'gmq gem','nl':'gmw gem','de':'gmw gem','ro':'itc roa ROMANCE','ca':'itc roa ROMANCE','pt':'itc roa ROMANCE','fr':'itc roa','es':'itc roa','it':'itc roa','ar':'sem','he':'sem','fa':'iir ira','tr':'trk','ja':'jpx','th':'tai','ko':'kor','zh':'sit zho','el':'grk','hi':'inc iir','fi':'fiu urj','hr':'zls sla sh','bg':'zls sla','hu':'fiu urj','da':'gmq gem','id':'map pqe poz','gl':'itc roa ROMANCE','no':'gmq gem','vi':'aav','sk':'zlw sla ces_slk','sl':'zls sla','et':'fiu urj','lv':'bat','lt':'bat'}
 N = 100
 def flores(l):
     if not os.path.exists('flores200_dataset'):
@@ -54,7 +54,7 @@ def cands(a, b):
         s, t = y[1], y[2]; en = lambda g: g in ('en', 'eng') or 'eng' in g.split('_'); me = lambda g: re.fullmatch(codes, g, re.I) or x == 'th' and g == 'mul' or any(c in g.split('_') for c in A[x].split()[1:])
         if (en(s) and me(t) if a == 'en' else me(s) and en(t)): out.append(m.id)
     if x == 'ja': out += ['Mitsua/elan-mt-bt-en-ja', 'staka/fugumt-en-ja'] if a == 'en' else ['Mitsua/elan-mt-bt-ja-en', 'staka/fugumt-ja-en']
-    return sorted(set(out), key=lambda n: ('bible' in n, len(n)))[:8]
+    return sorted(set(out), key=lambda n: ('bible' in n, len(n)))[:9]
 def best(names, a, b, dst):
     xs, res = flores(a), []
     for n in names:
