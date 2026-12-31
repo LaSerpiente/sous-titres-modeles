@@ -1,0 +1,52 @@
+name: Whisper norvégien et vietnamien (sherpa-onnx)
+on: {workflow_dispatch: {inputs: {publier: {default: 'non'}}}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {l: 'no', m: NbAiLab/nb-whisper-small, n: nb-whisper-small}
+          - {l: vi, m: vinai/PhoWhisper-small, n: phowhisper-small}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          pip install -q torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu; pip install -q openai-whisper 'numpy<2' onnx==1.16.2 onnxruntime==1.19.2 librosa soundfile safetensors huggingface_hub sherpa-onnx
+          curl -sSfLO https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/master/scripts/whisper/export-onnx.py; sed -n 1,20p export-onnx.py; grep -n 'load_model\|choices\|args.model' export-onnx.py | head -40
+          cat > conv.py <<'P'
+          import sys, re, os, runpy, json, torch, whisper
+          from huggingface_hub import snapshot_download, model_info
+          hf = sys.argv[1]; i = model_info(hf); print('LICENCE', hf, i.card_data.get('license'), i.card_data.get('license_link'), i.sha)
+          d = snapshot_download(hf, ignore_patterns=['*.msgpack', '*.h5', '*.ot', 'ggml*', '*.onnx', 'onnx/*', 'runs/*', 'events*'])
+          f = [x for x in os.listdir(d)]; print(f)
+          if 'model.safetensors' in f:
+              from safetensors.torch import load_file; sd = load_file(d + '/model.safetensors')
+          else: sd = torch.load(d + '/pytorch_model.bin', map_location='cpu')
+          R = [('model.', ''), ('layers', 'blocks'), ('fc1', 'mlp.0'), ('fc2', 'mlp.2'), ('final_layer_norm', 'mlp_ln'), ('.self_attn.q_proj', '.attn.query'), ('.self_attn.k_proj', '.attn.key'), ('.self_attn.v_proj', '.attn.value'), ('.self_attn_layer_norm', '.attn_ln'), ('.self_attn.out_proj', '.attn.out'),
+               ('.encoder_attn.q_proj', '.cross_attn.query'), ('.encoder_attn.k_proj', '.cross_attn.key'), ('.encoder_attn.v_proj', '.cross_attn.value'), ('.encoder_attn_layer_norm', '.cross_attn_ln'), ('.encoder_attn.out_proj', '.cross_attn.out'),
+               ('decoder.layer_norm.', 'decoder.ln.'), ('encoder.layer_norm.', 'encoder.ln_post.'), ('embed_tokens', 'token_embedding'), ('encoder.embed_positions.weight', 'encoder.positional_embedding'), ('decoder.embed_positions.weight', 'decoder.positional_embedding')]
+          new = {}
+          for k, v in sd.items():
+              if k.startswith('proj_out'): continue
+              for a, b in R: k = k.replace(a, b)
+              new[k] = v.float()
+          old = whisper.load_model
+          def load(name, *a, **k):
+              m = old('small', device='cpu'); r = m.load_state_dict(new, strict=False); print('POIDS', r); assert not r.missing_keys or all('mask' in x or 'positional' in x for x in r.missing_keys); return m
+          whisper.load_model = load
+          sys.argv = ['export-onnx.py', '--model', 'small']; runpy.run_path('export-onnx.py', run_name='__main__')
+          P
+          python conv.py ${{ matrix.m }} 2>&1 | grep -v Warning | tail -60; ls -l *.onnx *.txt; mkdir -p mod; cp small-encoder.int8.onnx small-decoder.int8.onnx small-tokens.txt mod/
+      - run: |
+          sed -i "s/^for name, make in M.items():/if os.path.isdir('mod'):\n    M['national'] = lambda: sherpa_onnx.OfflineRecognizer.from_whisper(encoder='mod\/small-encoder.int8.onnx', decoder='mod\/small-decoder.int8.onnx', tokens='mod\/small-tokens.txt', language=L, task='transcribe', num_threads=4)\n    M.pop('whisper-turbo', None)\nfor name, make in M.items():/" tools/essai_asr.py
+          python tools/essai_asr.py ${{ matrix.l }} 60
+      - if: ${{ inputs.publier == 'oui' }}
+        run: |
+          mkdir p; for f in small-encoder.int8.onnx small-decoder.int8.onnx small-tokens.txt; do cp mod/$f p/${{ matrix.n }}.${f#small-}; done; ls -l p; gh release upload asr-v1 p/* --clobber
