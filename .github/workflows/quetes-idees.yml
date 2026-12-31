@@ -1,0 +1,15 @@
+name: Word Quest, les idées
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  idees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q orjson; curl -sSfL --retry 3 -o wikt.gz https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz; ls -l wikt.gz
+          python -u tools/quetes_idees.py wikt.gz idees.jsonl.gz; ls -l idees.jsonl.gz
+          gh release view quetes-v1 >/dev/null 2>&1 || gh release create quetes-v1 --latest=false --title "Word Quest : termes et définitions par métier" --notes "Mots de métier et leur définition, langue par langue (CC BY-SA 4.0). Wiktionnaire et dictionnaires libres, voir tools/COMPLETS.md. Construit par tools/quetes_idees.py et tools/quetes.py."
+          gh release upload quetes-v1 idees.jsonl.gz --clobber
