@@ -4,7 +4,8 @@ import csv, glob, os, re, sys, tarfile, time, unicodedata
 import numpy as np, sherpa_onnx, soundfile as sf
 from huggingface_hub import hf_hub_download, HfApi
 L, N = sys.argv[1], int(sys.argv[2])
-CODE = {'hi':'hi_in','ar':'ar_eg','he':'he_il','fa':'fa_ir','zh':'cmn_hans_cn','ja':'ja_jp','ko':'ko_kr','th':'th_th','tr':'tr_tr','ca':'ca_es'}[L]
+CODE = {'hi':'hi_in','ar':'ar_eg','he':'he_il','fa':'fa_ir','zh':'cmn_hans_cn','ja':'ja_jp','ko':'ko_kr','th':'th_th','tr':'tr_tr','ca':'ca_es','da':'da_dk','fi':'fi_fi','hu':'hu_hu','sk':'sk_sk','bg':'bg_bg','hr':'hr_hr','sl':'sl_si','et':'et_ee','lv':'lv_lv','lt':'lt_lt','mt':'mt_mt','no':'nb_no','vi':'vi_vn','id':'id_id','is':'is_is','gl':'gl_es','sv':'sv_se','cs':'cs_cz','ro':'ro_ro','uk':'uk_ua','el':'el_gr','pl':'pl_pl'}[L]
+PARAKEET = {'da','fi','hu','sk','bg','hr','sl','et','lv','lt','mt','sv','cs','ro','uk','el','pl'}
 tsv = hf_hub_download('google/fleurs', f'data/{CODE}/test.tsv', repo_type='dataset')
 tar = hf_hub_download('google/fleurs', f'data/{CODE}/audio/test.tar.gz', repo_type='dataset')
 os.makedirs('son', exist_ok=True); tarfile.open(tar).extractall('son')
@@ -26,7 +27,10 @@ def files(repo):
     return {f.rfilename: f.size for f in HfApi().model_info(repo, files_metadata=True).siblings if f.rfilename.endswith(('.onnx','.txt','.weights')) }
 def get(repo, *names): return [hf_hub_download(repo, n) for n in names]
 M = {}
-for size in ('small', 'turbo'):
+if L in PARAKEET:
+    e, d, j, t = get('csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8', 'encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt')
+    M['parakeet'] = lambda: sherpa_onnx.OfflineRecognizer.from_transducer(encoder=e, decoder=d, joiner=j, tokens=t, model_type='nemo_transducer', num_threads=4)
+for size in () if L in PARAKEET else ('small', 'turbo'):
     repo = f'csukuangfj/sherpa-onnx-whisper-{size}'
     print('FICHIERS', repo, files(repo), flush=True)
     e, d, t = get(repo, f'{size}-encoder.int8.onnx', f'{size}-decoder.int8.onnx', f'{size}-tokens.txt')
