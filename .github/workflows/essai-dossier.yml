@@ -18,6 +18,6 @@ jobs:
           Get-ChildItem -Recurse -File $d | Measure-Object -Property Length -Sum | Format-List Count, Sum
           Get-ChildItem -Recurse -File $d | Where-Object { $_.Name -match 'quete-cuisine-(fr|en)|culture-fr|lecture-coreen|SOURCES-DICO-fi|karaoke' } | ForEach-Object { "FICHIER $($_.Length) $($_.FullName)" }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Max 30000000; "CODE $LASTEXITCODE"
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Reste 99999; "CODE $LASTEXITCODE"
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Catalogue "_Outils\originaux-ajoutes.csv" -Max 90000000; "CODE $LASTEXITCODE"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Reste ([Math]::Floor((New-Object IO.DriveInfo "D:\").AvailableFreeSpace / 1e9) - 1); "CODE $LASTEXITCODE"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$d\_Outils\telecharger.ps1" -Catalogue "_Outils\originaux-ajoutes.csv" -Max 9000000; "CODE $LASTEXITCODE"
           Get-ChildItem -Recurse -File "$d\Originaux complets" | Measure-Object -Property Length -Sum | Format-List Count, Sum

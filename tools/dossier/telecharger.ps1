@@ -1,6 +1,7 @@
 # Télécharge ce qui manque dans Catalogue.csv et range chaque fichier à sa place. Relançable : rien n'est refait, rien n'est écrasé.
 param([string]$Catalogue = "Catalogue.csv", [double]$Reste = 3, [double]$Max = 0)
 $ErrorActionPreference = "Continue"
+$lack = 0.0
 $base = Split-Path -Parent $PSScriptRoot
 $tmp = Join-Path $PSScriptRoot "telechargements"
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
@@ -20,7 +21,11 @@ $need = ($todo | Measure-Object -Property Size -Sum).Sum
 $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($base))
 $free = $drive.AvailableFreeSpace
 Write-Host ("{0} fichiers à prendre, {1:N1} Go. Place libre : {2:N1} Go." -f $todo.Count, ($need / 1e9), ($free / 1e9))
-if ($free - $need -lt $Reste * 1e9) { Write-Host ("Pas assez de place : il doit rester au moins {0} Go libres après. Rien n'est téléchargé." -f $Reste); exit 2 }
+# Pas assez de place : dans l'ordre du catalogue (les langues et les petits fichiers d'abord), tant qu'il reste $Reste Go libres
+$room = $free - $Reste * 1e9; $skipped = 0; $keep = @()
+foreach ($x in $todo) { if ($x.Size -le $room) { $room -= $x.Size; $keep += $x } else { $skipped++; $lack += $x.Size } }
+if ($skipped -gt 0) { Write-Host ("Place insuffisante : {0} fichiers ({1:N1} Go) attendront, pour garder {2} Go libres." -f $skipped, ($lack / 1e9), $Reste) }
+$todo = $keep
 Push-Location $tmp
 function Ranger($x) {
   $p = Join-Path $tmp $x.Part
@@ -53,4 +58,6 @@ foreach ($x in $big) {
 }
 Pop-Location
 $left = @($todo | Where-Object { -not (Test-Path -LiteralPath $_.Dest) }).Count
-if ($left -eq 0) { Write-Host "Tout est là." } else { Write-Host ("Il manque encore {0} fichier(s) : relance ce programme." -f $left); exit 1 }
+if ($left -gt 0) { Write-Host ("Il manque encore {0} fichier(s) : relance ce programme." -f $left); exit 1 }
+if ($skipped -gt 0) { Write-Host ("Libère au moins {0:N1} Go sur ce disque, puis relance ce programme pour prendre la suite." -f ($lack / 1e9)); exit 2 }
+Write-Host "Tout est là."
