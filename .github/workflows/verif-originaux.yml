@@ -8,16 +8,20 @@ jobs:
       - run: |
           pip -q install huggingface_hub pyarrow
           cat > /tmp/l.py <<'P'
-          import os, sys
-          os.environ['LANGUES'] = 'en es it de pt fr nl sv ru uk ca el pl ro cs ar he fa zh ja ko th tr hi'
+          import os, sys, json, urllib.request, urllib.parse
+          os.environ['LANGUES'] = 'fi hr bg hu da id gl no vi sk sl et lv lt'
           sys.path.insert(0, 'tools')
           import export_freq as e
           from huggingface_hub import HfApi
           api = HfApi()
-          print('LPZ licence', api.dataset_info(e.REPO).card_data.get('license') if api.dataset_info(e.REPO).card_data else '')
           for l, d in e.LANGS.items():
               for c in e.pick(api, d):
                   for it in api.list_repo_tree(e.REPO, path_in_repo=c, repo_type='dataset'):
                       print('LPZ', l, it.path, getattr(it, 'size', None))
+          A = 'https://gitlab.keeleressursid.ee/api/v4/projects/avalik%2Fdata/repository/'
+          for x in json.load(urllib.request.urlopen(A + 'tree?path=estwn/estwn-et-2.7&per_page=100&recursive=true')):
+              if x['type'] == 'blob': print('EST\t%s\t%s' % (x['path'], A + 'files/' + urllib.parse.quote(x['path'], safe='') + '/raw?ref=master'))
           P
-          python3 /tmp/l.py
+          python3 /tmp/l.py | tee /tmp/l.txt
+          { cat tools/originaux2.tsv; grep -P '^EST\t' /tmp/l.txt | cut -f2-; } > /tmp/t.tsv
+          while IFS=$'\t' read -r n u; do s=$(curl -sSL --retry 3 -m 900 -A 'curl/8.0' -o /tmp/f -w '%{http_code} %{size_download}' "$u"); printf 'ORI\t%s\t%s\t%s\t%s\n' "$s" "$(file -b /tmp/f | cut -c1-40)" "$n" "$u"; rm -f /tmp/f; done < /tmp/t.tsv
