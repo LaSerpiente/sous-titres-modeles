@@ -22,6 +22,11 @@ def lev(a, b):
     return p[-1]
 NOTO = {'zh': 'Noto Sans CJK SC:bold', 'ja': 'Noto Sans CJK JP:bold', 'ko': 'Noto Sans CJK KR:bold', 'th': 'Noto Sans Thai:bold', 'ar': 'Noto Sans Arabic:bold', 'fa': 'Noto Sans Arabic:bold', 'he': 'Noto Sans Hebrew:bold', 'hi': 'Noto Sans Devanagari:bold'}
 print('raqm', features.check('raqm'))
+s_nom = ['']
+import re
+def visuel(r):
+    # Le modèle arabe lit de gauche à droite : la ligne est retournée, les nombres et les mots latins restent dans leur sens
+    return re.sub(r'[0-9A-Za-z\u00c0-\u024f\u0660-\u0669\u06f0-\u06f9]+(?:[.,:/-][0-9A-Za-z\u0660-\u0669\u06f0-\u06f9]+)*', lambda m: m[0][::-1], r[::-1])
 rng = np.random.default_rng(1)
 def essai(s, D, l, n=60):
     path = subprocess.run(['fc-match', '-f', '%{file}|%{index}', NOTO.get(l, 'DejaVu Sans:bold')], capture_output=True, text=True).stdout.split('|')
@@ -38,19 +43,21 @@ def essai(s, D, l, n=60):
         for k in o:
             if k and k != p and k < len(D): r += D[k]
             p = k
+        r = visuel(r) if 'arabic' in s_nom[0] else r
         r = unicodedata.normalize('NFC', r.strip()); t = unicodedata.normalize('NFC', t); e += lev(r, t); m += len(t)
         if r != t and len(ex) < 3: ex.append((t, r))
     return 100 * e / max(1, m), ex, path[0].split('/')[-1]
-L = 'ru uk bg el ar fa he zh ja ko th hi vi lv ro'.split()
+L = 'en fr pl tr sv lt ru uk bg el ar fa he zh ja ko th hi vi lv ro'.split()
 for name, u, _ in rec:
-    if not any(v in u for v in ('v5', 'v4')) or 'server' in u.lower(): continue
-    fn = 'out/' + u.split('/')[-1]
+    if not ('v6' in u or 'arabic_PP-OCRv5' in u or 'latin_PP-OCRv5' in u): continue
+    fn = 'out/' + u.split('/')[-1]; s_nom[0] = fn
     try:
         urllib.request.urlretrieve(u, fn); m = onnx.load(fn); ch = next((k.value for k in m.metadata_props if k.key == 'character'), None)
         if ch is None: print('SANS SIGNES', fn); continue
         D = [''] + ch.rstrip('\n').split('\n') + [' ']; S = set(ch); s = ort.InferenceSession(fn)
         for l in L:
             c = [x for t in T[l] for x in t if x.isalpha()]; miss = 100 * sum(x not in S for x in c) / len(c)
-            if miss < 12:
+            print('SIGNES', l, fn[4:], f'{miss:.1f}');
+            if miss < 20 and any(k in u for k in ('v6', 'latin')) or 'arabic' in u and l in ('ar', 'fa'):
                 er, ex, ft = essai(s, D, l); print(f'LECTURE {l} {fn[4:]} {os.path.getsize(fn)} absents {miss:.1f} % erreurs {er:.1f} % {ft} {ex}', flush=True)
     except Exception as x: print('ECHEC', fn, repr(x)[:300], flush=True)
