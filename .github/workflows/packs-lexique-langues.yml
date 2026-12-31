@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       publier: {default: 'non'}
+      langues: {default: 'fi hr bg hu da id gl no vi sk sl et lv lt'}
 permissions: {contents: write}
 env: {GH_TOKEN: '${{ github.token }}'}
 jobs:
@@ -26,12 +27,12 @@ jobs:
           for l in en fr es it de pt nl sv pl ro cs el fi hr bg hu da sk sl et lv lt; do
             curl -sSf --retry 5 -G https://publications.europa.eu/webapi/rdf/sparql --data-urlencode 'format=text/csv' --data-urlencode "query=PREFIX skos: <http://www.w3.org/2004/02/skos/core#> SELECT ?c ?l WHERE { ?c skos:inScheme <http://eurovoc.europa.eu/100141> . { ?c skos:prefLabel ?l } UNION { ?c skos:altLabel ?l } FILTER(lang(?l)='$l') }" -o eurovoc-$l.csv; wc -l eurovoc-$l.csv; done
           curl -sSfL --retry 5 -o a.zip https://agrovoc.fao.org/latestAgrovoc/agrovoc_core.nt.zip; unzip -p a.zip | grep -E 'skos-xl#(prefLabel|altLabel|literalForm)> ' > agrovoc.nt; rm a.zip; wc -l agrovoc.nt; head -2 agrovoc.nt
-          curl -sSfL --retry 5 -o JMdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz; ls -la; df -h .
+          curl -sSfL --retry 5 -o JMdict.gz http://ftp.edrdg.org/pub/Nihongo/JMdict.gz || { echo '<JMdict></JMdict>' | gzip > JMdict.gz; echo SANS JMDICT; }; ls -la; df -h .
       - run: python -u tools/packs_lexique_langues.py packs iate sites.sql.gz wikt.gz out plus
       - uses: actions/upload-artifact@v4
         with: {name: packs-langues, path: out, retention-days: 3}
       - if: ${{ inputs.publier == 'oui' }}
-        run: gh release upload packs-v1 out/pack-*.tsv.gz --clobber
+        run: gh release upload packs-v1 $(for l in ${{ inputs.langues }}; do ls out/pack-*-$l.tsv.gz; done) --clobber
       - run: |
           cp out/iate-2016-restes.tsv out/packs-langues.json /tmp/; git fetch -q --depth 1 origin iate-data; git checkout -q -f FETCH_HEAD; cp /tmp/iate-2016-restes.tsv /tmp/packs-langues.json .; git add iate-2016-restes.tsv packs-langues.json
           git -c user.name=actions -c user.email=actions@users.noreply.github.com commit -qm "Restes de 2016, tailles des packs" && git push -q origin HEAD:iate-data || true
