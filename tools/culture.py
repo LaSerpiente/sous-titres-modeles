@@ -12,24 +12,24 @@ def get(u, n=6):
         try: return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=100))
         except Exception as e: print('  reprise', repr(e)[:100], flush=True); time.sleep(12 * (k + 1))
     return {}
-def sparql(s): return get('https://query.wikidata.org/sparql?format=json&query=' + urllib.parse.quote(s)).get('results', {}).get('bindings', [])
+def sparql(s): return get(n=4, u='https://query.wikidata.org/sparql?format=json&query=' + urllib.parse.quote(s)).get('results', {}).get('bindings', [])
 
 PAYS = '?s wdt:P31 wd:Q3624078. MINUS { ?s wdt:P576 ?fin }'
 # question : (motif, nombre de Wikipédias au moins, réponses au plus)
 Q = {
  'capital': (PAYS + ' ?s wdt:P36 ?a.', 100, 1), 'currency': (PAYS + ' ?s wdt:P38 ?a.', 100, 1), 'language': (PAYS + ' ?s wdt:P37 ?a.', 100, 1),
- 'landmark': ('{ ?s wdt:P31/wdt:P279* wd:Q4989906 } UNION { ?s wdt:P31 wd:Q570116 } UNION { ?s wdt:P31 wd:Q23413 } UNION { ?s wdt:P31 wd:Q2977 } ?s wdt:P17 ?a. ?a wdt:P31 wd:Q3624078.', 42, 1),
- 'river': ('?s wdt:P31/wdt:P279? wd:Q4022; wdt:P30 ?a.', 60, 1), 'mountain': ('{ ?s wdt:P31 wd:Q8502 } UNION { ?s wdt:P31 wd:Q8072 } ?s wdt:P17 ?a. ?a wdt:P31 wd:Q3624078.', 50, 1),
- 'symbol': ('?s wdt:P31 wd:Q11344; wdt:P246 ?a.', 60, 1), 'inventor': ('{ ?s wdt:P31 wd:Q11344 } UNION { ?s wdt:P31 wd:Q3863 } UNION { ?s wdt:P31/wdt:P279* wd:Q2537 } UNION { ?s wdt:P31 wd:Q128207 } UNION { ?s wdt:P31 wd:Q121973 } ?s wdt:P61 ?a. ?a wdt:P31 wd:Q5.', 45, 1),
+ 'landmark': ('{ ?s wdt:P31/wdt:P279* wd:Q4989906 } UNION { ?s wdt:P31 wd:Q570116 } UNION { ?s wdt:P31 wd:Q23413 } UNION { ?s wdt:P31 wd:Q2977 } ?s wdt:P17 ?a.', 42, 1),
+ 'mountain': ('?s wdt:P31 wd:Q8502; wdt:P17 ?a.', 50, 1),
+ 'symbol': ('?s wdt:P31 wd:Q11344; wdt:P246 ?a.', 60, 1), 'inventor': ('{ ?s wdt:P31 wd:Q11344 } UNION { ?s wdt:P31/wdt:P279* wd:Q2537 } UNION { ?s wdt:P31 wd:Q128207 } UNION { ?s wdt:P31 wd:Q121973 } ?s wdt:P61 ?a. ?a wdt:P31 wd:Q5.', 45, 1),
  'moon': ('?s wdt:P31/wdt:P279* wd:Q2537; wdt:P397 ?a.', 45, 1),
- 'painter': ('?s wdt:P31 wd:Q3305213; wdt:P170 ?a. ?a wdt:P31 wd:Q5.', 22, 1), 'architect': ('?s wdt:P84 ?a. ?a wdt:P31 wd:Q5.', 50, 1),
+ 'painter': ('?s wdt:P31 wd:Q3305213; wdt:P170 ?a. ?a wdt:P31 wd:Q5.', 22, 1), 'architect': ('?s wdt:P84 ?a; wdt:P17 ?pays. ?a wdt:P31 wd:Q5.', 55, 1),
  'author': ('{ ?s wdt:P31 wd:Q7725634 } UNION { ?s wdt:P31 wd:Q47461344 } UNION { ?s wdt:P31 wd:Q8261 } UNION { ?s wdt:P7937 wd:Q8261 } UNION { ?s wdt:P7937 wd:Q25379 } ?s wdt:P50 ?a. ?a wdt:P31 wd:Q5.', 40, 1),
  'composer': ('{ ?s wdt:P31 wd:Q1344 } UNION { ?s wdt:P31 wd:Q58483083 } UNION { ?s wdt:P7937 wd:Q1344 } UNION { ?s wdt:P7937 wd:Q9734 } UNION { ?s wdt:P7937 wd:Q9730 } UNION { ?s wdt:P31 wd:Q105543609 } UNION { ?s wdt:P31 wd:Q207628 } ?s wdt:P86 ?a. ?a wdt:P31 wd:Q5; wdt:P569 ?ne. FILTER(YEAR(?ne) < 1900)', 22, 1),
  'battle': ('{ ?s wdt:P31 wd:Q178561 } UNION { ?s wdt:P31 wd:Q131569 } ?s wdt:P585 ?a.', 40, 1),
  'leader': ('?a wdt:P31 wd:Q3624078; (p:P35/ps:P35)|(p:P6/ps:P6) ?s. ?s wdt:P31 wd:Q5.', 75, 1),
- 'sport': ('?s wdt:P31 wd:Q5; wdt:P641 ?a; wdt:P106/wdt:P279* wd:Q2066131. MINUS { ?s wdt:P106 wd:Q82955 } MINUS { ?s wdt:P106 wd:Q33999 }', 75, 1),
+ 'sport': ('?s wdt:P31 wd:Q5; wdt:P641 ?a; wdt:P106/wdt:P279* wd:Q2066131. MINUS { ?s wdt:P106 wd:Q82955 } MINUS { ?s wdt:P106 wd:Q33999 } MINUS { ?s wdt:P39 ?poste }', 75, 1),
  'director': ('?s wdt:P31 wd:Q11424; wdt:P57 ?a.', 60, 1),
- 'carbrand': ('{ ?s wdt:P31 wd:Q786820 } UNION { ?s wdt:P31 wd:Q10429667 } ?s wdt:P17 ?a. ?a wdt:P31 wd:Q3624078. MINUS { ?s wdt:P31 wd:Q936518 }', 28, 1),
+ 'carbrand': ('{ ?s wdt:P31 wd:Q786820 } UNION { ?s wdt:P31 wd:Q10429667 } ?s wdt:P17 ?a.', 28, 1),
  'carmodel': ('{ ?s wdt:P31 wd:Q3231690 } UNION { ?s wdt:P31 wd:Q59773381 } ?s wdt:P1716 ?a.', 18, 1),
 }
 # Statuts disputés, ou sujets qui ne se jouent pas : ils ne deviennent pas des questions
@@ -45,6 +45,8 @@ for t, (m, n, k) in Q.items():
         if a and a not in by[s]: by[s].append(a)
         rang[s] = int(x['n']['value'])
     g = [(t, s, rang[s], a) for s, a in by.items() if len(a) <= k and not SANS & {s, *a}]
+    if t == 'capital': ETATS = set(by)
+    if t in ('landmark', 'mountain', 'leader', 'carbrand'): g = [x for x in g if x[3][0] in ETATS]
     if t == 'moon': g = [x for x in g if x[3][0] in PLANETES]
     if t == 'sport':  # le football ne prend pas toute la place
         vu = collections.Counter(); g2 = []
@@ -55,6 +57,10 @@ for t, (m, n, k) in Q.items():
     F += g; need |= {s for _, s, _, _ in g} | {a for *_, l in g for a in l if re.fullmatch(r'Q\d+', a)}
     print('FAITS', t, len(by), '->', len(g), flush=True); time.sleep(3)
 need = sorted(need); E = {}
+# « mul » : le nom écrit une seule fois pour toutes les langues à alphabet latin
+AUTRE = {'ru', 'uk', 'bg', 'el', 'ar', 'he', 'fa', 'zh', 'ja', 'ko', 'th', 'hi'}
+for l in L:
+    if l not in AUTRE: WD[l] = [*WD.get(l, [l]), 'mul']
 langs = '|'.join(dict.fromkeys(x for l in L for x in WD.get(l, [l])))
 for i in range(0, len(need), 50):
     for q, e in get('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels|aliases&languages=' + urllib.parse.quote(langs) + '&ids=' + '|'.join(need[i:i + 50])).get('entities', {}).items(): E[q] = e
