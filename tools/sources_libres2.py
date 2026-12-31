@@ -295,7 +295,7 @@ def hunspell_lt():
     aff, dic = aff.decode(enc, 'replace'), dic.decode(enc, 'replace')
     long_ = 'FLAG long' in aff
     R = {}
-    for m in re.finditer(r'^(SFX|PFX) (\S+) (\S+) ([^\s/]+)(?:/\S+)?(?: +(\S+))?', aff, re.M):
+    for m in re.finditer(r'^(SFX|PFX)[ \t]+(\S+)[ \t]+(\S+)[ \t]+([^\s/]+)(?:/\S+)?(?:[ \t]+(\S+))?', aff, re.M):
         if m[3] in 'YN' and m[4].isdigit():
             continue
         R.setdefault(m[2], []).append((m[1], '' if m[3] == '0' else m[3], '' if m[4] == '0' else m[4], m[5] or '.'))
@@ -310,7 +310,7 @@ def hunspell_lt():
                 c = C.get((t, cond)) or C.setdefault((t, cond), re.compile((cond + '$') if t == 'SFX' else ('^' + cond)))
                 if t == 'SFX' and w.endswith(cut) and c.search(w):
                     yield w[:len(w) - len(cut)] + add, w
-                elif t == 'PFX' and w.startswith(cut) and c.search(w):
+                elif t == 'PFX' and add in ('ne', 'nebe', 'te', 'tebe', 'be') and w.startswith(cut) and c.search(w):
                     yield add + w[len(cut):], w
 
 

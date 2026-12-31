@@ -56,6 +56,21 @@ for w in words:
         for m in W[w]['f']:
             add(w, m)
 rang = {w: i for i, w in enumerate(words)}
+# Une forme peut mener à une autre (lituanien : « vyksta », présent, puis « vykti ») ; et un verbe à préfixe à son infinitif (« pranešė » : pranešti)
+suite = lambda m: x['lemma'].get(m) or (W[m]['f'] if m in W and 'f' in W[m] else None)  # noqa: E731
+for f in list(lem):
+    lem[f] = list(dict.fromkeys(y for m in lem[f] for y in ([m] if entier(m) else [z.lower() for z in suite(m) or [m]])))
+PREF = {'lt': ('api', 'ap', 'ati', 'at', 'įsi', 'į', 'iš', 'nu', 'par', 'per', 'pra', 'pri', 'pa', 'su', 'už')}.get(L, ())
+for w in words:
+    if not PREF or w in d['def'] or w in x['lemma'] or any(entier(m) for m in lem.get(w, [])):
+        continue
+    for q in PREF:
+        r = w[len(q):]
+        if w.startswith(q) and len(r) > 3:
+            c = [q + m for m in (*lem.get(r, []), *(suite(r) or [])) if entier(q + m)]
+            if c:
+                lem[w] = c[:2]
+                break
 P = lambda w: list(dict.fromkeys(y[0] for l in (*W[w].get('d', {}).values(), *W[w].get('t', {}).values()) for y in l)) if w in W else []  # noqa: E731
 faits = 0
 for f, ms in lem.items():
