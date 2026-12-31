@@ -1,8 +1,19 @@
-name: Modèles vocaux d'une langue
-on: {workflow_dispatch: {inputs: {mots: {default: 'whisper-hindi indicconformer indic-conformer stt_hi hindi-asr wav2vec2-hindi omnilingual sherpa-onnx-nemo'}}}}
+name: Modèles de reconnaissance vocale libres
+on: {workflow_dispatch: {}}
 jobs:
   liste:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q huggingface_hub && python tools/liste_asr.py ${{ inputs.mots }}
+      - run: |
+          pip install -q huggingface_hub; python3 - <<'P'
+          from huggingface_hub import HfApi, model_info
+          a = HfApi(); seen = set()
+          for q in ('sherpa-onnx vietnamese', 'sherpa-onnx vi', 'parakeet vietnamese', 'sherpa-onnx norwegian', 'nb-whisper onnx', 'phowhisper', 'zipformer vi', 'sherpa indonesian', 'whisper small vietnamese', 'parakeet norwegian', 'nemo norwegian', 'whisper galician', 'whisper indonesian', 'fastconformer', 'canary', 'parakeet da', 'whisper danish'):
+              for m in list(a.list_models(search=q, sort='downloads', limit=14)):
+                  if m.id in seen: continue
+                  seen.add(m.id)
+                  t = [x for x in m.tags or [] if x.startswith('license')]
+                  print('M', q, '|', m.id, t, m.downloads, getattr(m, 'gated', None))
+          for r in ('nvidia/parakeet-ctc-0.6b-Vietnamese',):
+              i = model_info(r, files_metadata=True); print('INFO', r, i.card_data, i.gated, [(f.rfilename, f.size) for f in i.siblings])
+          P
