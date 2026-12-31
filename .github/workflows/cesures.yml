@@ -1,0 +1,32 @@
+name: Coupes en syllabes des Wiktionnaires
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q orjson
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz -o e.gz
+          cat > /tmp/c.py <<'P'
+          import gzip, orjson, collections, random, re
+          W = 'fi sh hr bg hu da id gl no nb vi sk sl et lv lt cs pl sv'.split(); D = collections.defaultdict(dict)
+          C = re.compile(rb'"lang_code": "(' + '|'.join(W).encode() + rb')"')
+          for l in gzip.open('e.gz'):
+              if not C.search(l) or b'yphenation' not in l: continue
+              e = orjson.loads(l); L = e.get('lang_code')
+              if L not in W: continue
+              for h in e.get('hyphenations') or []:
+                  p = h.get('parts') or []
+                  if len(p) > 1 or p: D[L].setdefault(e['word'], '·'.join(p))
+              for s in e.get('sounds') or []:
+                  if s.get('hyphenation'): D[L].setdefault(e['word'], s['hyphenation'].replace('‧', '·').replace('-', '·'))
+          random.seed(1)
+          with open('cesures.tsv', 'w') as f:
+              for L, d in D.items():
+                  print(L, len(d), random.sample(list(d.items()), min(5, len(d))))
+                  k = sorted(d)
+                  for w in random.sample(k, min(3000, len(k))): f.write(f'{L}\t{w}\t{d[w]}\n')
+          P
+          python3 /tmp/c.py; mkdir r; cp cesures.tsv r/; cd r; git init -q; git add .; git -c user.name=actions -c user.email=actions@users.noreply.github.com commit -qm "Coupes des Wiktionnaires"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/essai-cesures
