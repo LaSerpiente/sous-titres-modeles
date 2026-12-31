@@ -5,7 +5,10 @@
   da  DanNet, Université de Copenhague et DSL (CC BY-SA 4.0) ; formes : Det Centrale Ordregister, Dansk Sprognævn (CC0)
   et  Eesti Wordnet 2.7, Université de Tartu (CC BY-SA 4.0)
   sl  Open Slovene WordNet, Institut Jožef Stefan (CC BY-SA 4.0) ; Sopomenke 2.0 et Sloleks 3.0, CJVT, Université de Ljubljana (CC BY-SA 4.0)
-  hr  formes : hrLex 1.3, N. Ljubešić (CC BY-SA 4.0)"""
+  hr  formes : hrLex 1.3, N. Ljubešić (CC BY-SA 4.0)
+  sk et hu bg  formes : MULTEXT-East free lexicons 4.0 (CC BY-SA 4.0)
+  lt  formes : ispell-lt, A. Agejevas (BSD)
+  vi  fréquences des mots composés : Wikipédia en vietnamien (CC BY-SA)"""
 import gzip, html, io, json, re, urllib.parse, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
@@ -265,6 +268,14 @@ def formes(L):
                             lem = m[1]
                         elif '<form>' in line and (m := re.search(r'<form>([^<]+)', line)) and lem:
                             yield m[1], lem
+    elif L in ('sk', 'et', 'hu', 'bg'):
+        # MULTEXT-East, lexiques libres 4.0 (CC BY-SA 4.0)
+        for x in gzip.open(io.BytesIO(get(CL + f'1041/wfl-{L}.txt.gz')), 'rt', encoding='utf-8'):
+            t = x.rstrip('\n').split('\t')
+            if len(t) > 1:
+                yield t[0], t[0] if t[1] == '=' else t[1]
+    elif L == 'lt':
+        yield from hunspell_lt()
     elif L == 'lv':
         z = zipfile.ZipFile(io.BytesIO(get('https://repository.clarin.lv/repository/xmlui/bitstream/handle/20.500.12574/160/tezaurs_2026_3_wordforms_tei.xml.zip?sequence=5&isAllowed=y')))
         with z.open(z.namelist()[0]) as f:
@@ -276,6 +287,33 @@ def formes(L):
                     yield m[1], lem
 
 
+def hunspell_lt():
+    """Toutes les formes du correcteur lituanien ispell-lt (A. Agejevas et ses contributeurs, licence BSD)."""
+    A = 'https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lt_LT/'
+    aff, dic = get(A + 'lt.aff'), get(A + 'lt.dic')
+    enc = (re.search(rb'^SET (\S+)', aff, re.M) or [b'', b'iso8859-13'])[1].decode().replace('ISO8859', 'iso8859')
+    aff, dic = aff.decode(enc, 'replace'), dic.decode(enc, 'replace')
+    long_ = 'FLAG long' in aff
+    R = {}
+    for m in re.finditer(r'^(SFX|PFX) (\S+) (\S+) ([^\s/]+)(?:/\S+)?(?: +(\S+))?', aff, re.M):
+        if m[3] in 'YN' and m[4].isdigit():
+            continue
+        R.setdefault(m[2], []).append((m[1], '' if m[3] == '0' else m[3], '' if m[4] == '0' else m[4], m[5] or '.'))
+    C = {}
+    for x in dic.split('\n')[1:]:
+        w, _, f = x.strip().split('\t')[0].split(' ')[0].partition('/')
+        if not w:
+            continue
+        yield w, w
+        for k in (re.findall('..', f) if long_ else f):
+            for t, cut, add, cond in R.get(k, []):
+                c = C.get((t, cond)) or C.setdefault((t, cond), re.compile((cond + '$') if t == 'SFX' else ('^' + cond)))
+                if t == 'SFX' and w.endswith(cut) and c.search(w):
+                    yield w[:len(w) - len(cut)] + add, w
+                elif t == 'PFX' and w.startswith(cut) and c.search(w):
+                    yield add + w[len(cut):], w
+
+
 LANGUES2 = {'lv': lv, 'no': no, 'da': filet('da'), 'et': filet('et'), 'sl': filet('sl')}
 SYNONYMES2 = {'da': syn_filet('da'), 'et': syn_filet('et'), 'sl': syn_sl}
-FORMES2 = ('hr', 'da', 'no', 'sl', 'lv')
+FORMES2 = ('hr', 'da', 'no', 'sl', 'lv', 'sk', 'et', 'hu', 'bg', 'lt')

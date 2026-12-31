@@ -48,6 +48,8 @@ FORMES = {'tr': re.compile(r"^(?:\([^)]*\) *)?(\S+) (?:fiilinin|sözcüğünün|
           'ru': re.compile(r"^.*\b(?:прич|дееприч|форма|мн\. ч|ед\. ч|род\. п|страд|действ)\b.* (?:от|гл\.|глагола|слова|прил\.|сущ\.) ([\w-]+)\.?$", re.I)}
 ECRIT = {'hi': '\u0900-\u097f', 'ar': '\u0600-\u06ff', 'fa': '\u0600-\u06ff', 'he': '\u0590-\u05ff', 'ru': '\u0400-\u04ff', 'bg': '\u0400-\u04ff', 'uk': '\u0400-\u04ff', 'el': '\u0370-\u03ff\u1f00-\u1fff', 'th': '\u0e00-\u0e7f',
          'zh': '\u3400-\u9fff\U00020000-\U0003ffff', 'ja': '\u3040-\u30ff\u3400-\u9fff\U00020000-\U0003ffff', 'ko': '\uac00-\ud7a3\u3130-\u318f\u3400-\u9fff'}.get(L)
+if L in 'fi hr hu da id gl no vi sk sl et lv lt'.split():
+    ECRIT = 'A-Za-zÀ-ɏḀ-ỿ'
 ECRIT = ECRIT and re.compile(f'[{ECRIT}]')
 NOMF = re.compile('Επώνυμο|soyad|^Nazwisko|[Фф]амилия')
 # Ce qu'un Wiktionnaire écrit à la place d'une définition qui manque
@@ -259,11 +261,25 @@ for k, l in textes.items():
     forms[k] = [*forms[k], *[b for b in l if b not in forms[k]]][:3]
 if L == 'hr':
     from sources_libres2 import formes as lexique
-    connus = {key(y) for x in lexique('hr') for y in x}
-    avant = len(W)
-    for k in [k for k in W if 'hr' not in who[k] and any(y not in connus for y in re.findall(r"[^\W\d_]+", k))]:
+    connus, lemmes = set(), set()
+    for a, b in lexique('hr'):
+        connus.update((key(a), key(b)))
+        lemmes.add(key(b))
+    otes, flechis = [], []
+    for k in list(W):
+        if 'hr' in who[k]:
+            continue
+        ms = re.findall(r"[^\W\d_]+", k)
+        # Deux mots de suite (hrLex ne va que jusqu'à cent mille mots) : gardé quand rien ne le dit serbe, et que le français ou l'anglais le décrit
+        if any(y not in connus for y in ms) and not (who[k] & {'en', 'fr'} and not re.search(r'\bekav', k)):
+            otes.append(k)
+        elif len(ms) == 1 and k in connus and k not in lemmes and all(len(x) == 3 and x[0] == 't' for x in who[k]):
+            flechis.append(k)
+    import random
+    random.seed(2)
+    print('HRLEX', len(connus), 'formes ; mots écartés', len(otes), random.sample(otes, 60), '; formes', len(flechis), random.sample(flechis, 20), flush=True)
+    for k in otes + flechis:
         del W[k]
-    print('HRLEX', len(connus), 'formes ; mots écartés', avant - len(W), flush=True)
 near = {L, 'en', 'fr', 'wikidata', 'libre', 'wordnet'}
 ote = 0
 for k in list(W):
@@ -287,7 +303,8 @@ for k, b in forms.items():
         W[k] = {'f': b}
         nf += 1
 
-mots = [k for k, r in W.items() if 'd' in r and ' ' not in k]
+# (en vietnamien, un mot s'écrit en plusieurs syllabes séparées : « nhà hàng »)
+mots = [k for k, r in W.items() if 'd' in r and (' ' not in k or L == 'vi' and k.count(' ') < 3)]
 noms = 0
 c = Counter()
 for k in mots:
@@ -301,7 +318,7 @@ for k in mots:
     for b in BASE:
         if b != L and (b in r['d'] or b in r['t']):
             c['vers ' + b] += 1
-expr = sum('d' in r and ' ' in k for k, r in W.items())
+expr = sum('d' in r and ' ' in k for k, r in W.items()) - (sum(' ' in k for k in mots) if L == 'vi' else 0)
 print('COMPLET', L, 'mots', c['mots'], '| noms propres', noms, '| expressions', expr, '| formes', nf, '| wiktionnaires', wikt, 'avec tables', tables, 'libres', libres, '| formes ôtées', ote,
       '|', dict(c), flush=True)
 

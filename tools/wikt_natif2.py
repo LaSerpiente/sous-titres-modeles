@@ -57,7 +57,7 @@ C = {
 }[L]
 # Définition qui dit une forme : « množina besede X », « genitiv jednine imenice X »
 FORME = {'sl': r'(?:množina|rodilnik|oblika|dvojina)\b.*\bbesede\b', 'no': r'.{0,80}\b(?:av|til) (?:verbet|substantivet|adjektivet)\b', 'da': r'(?:bestemt|ubestemt|flertal|pluralis|genitiv|præsens|præteritum|datid|nutid)\b.*\baf\b',
-         'fi': r'\(?(?:yks|mon|monikko|partisiipin|pass|akt)\b.*', 'lt': r'(?:tas|ta|tai|tie)?,? ?(?:kuris|kuri|kurį|kurią)\b.*|.*\b(?:dalyvis|kilmininkas|vienaskaitos|daugiskaitos)\b.*(?:žodžio|veiksmažodžio|nuo)\b', 'lv': r'(?:skatīt|viensk|daudzsk|atstāstījuma izteiksme|vajadzības izteiksme|deklinēta)\b.*|.*\b(?:forma|deklinēta|locījum\w*|daudzskaitl\w*)\b.*\b(?:vārda|lietvārda|darbības)\b',
+         'fi': r'\(?(?:yks|mon|monikko|partisiipin|pass|akt)\b.*', 'lt': r'(?:tas|ta|tai|tie|tos)?,? ?(?:dėl )?kur\w+ (?:reikia|galima|ne)?.*|susijęs su veiksmu.*|.*\b(?:dalyvis|kilmininkas|vienaskaitos|daugiskaitos)\b.*(?:žodžio|veiksmažodžio|nuo)\b', 'lv': r'(?:skatīt|viensk|daudzsk|atstāstījuma izteiksme|vajadzības izteiksme|deklinēta)\b.*|.*\b(?:forma|deklinēta|locījum\w*|daudzskaitl\w*)\b.*\b(?:vārda|lietvārda|darbības)\b',
          'gl': r'(?:terceira|primeira|segunda|participio|xerundio|plural|feminino)\b.*\b(?:de|do verbo)\b', 'et': r'.*\b(?:mitmus|omastav|osastav|vorm)\b.*\bsõnast\b', 'hu': r'.*\b(?:többes szám|ragozott|igekötős alak|szám harmadik)\b.*', 'sk': r'.*\b(?:genitív|plurál|tvar)\b.*\bslova\b', 'hr': r'.*\b(?:genitiv|množina|oblik)\b.*\b(?:imenice|glagola|riječi)\b', 'bg': r'.*\bформа\b.*\b(?:на|от)\b'}[L]
 NOMS = {'fi': dict(englanti='en', ranska='fr', espanja='es', italia='it', saksa='de', portugali='pt', hollanti='nl', ruotsi='sv', venäjä='ru', ukraina='uk', katalaani='ca', kreikka='el', puola='pl', romania='ro', tšekki='cs', arabia='ar', heprea='he', persia='fa', japani='ja', korea='ko', thai='th', turkki='tr', hindi='hi', kroatia='hr', bulgaria='bg', unkari='hu', tanska='da', galicia='gl', norja='no', slovakki='sk', sloveeni='sl', viro='et', latvia='lv', liettua='lt', indonesia='id', vietnam='vi'),
         'et': dict(hispaania='es', itaalia='it', hollandi='nl', horvaadi='hr', leedu='lt', bulgaaria='bg', inglise='en', prantsuse='fr', saksa='de', soome='fi', vene='ru', rootsi='sv', läti='lv', poola='pl')}.get(L, {})
@@ -172,6 +172,7 @@ def article(title, text):
                     on = False
                 elif L != 'hu':
                     cur = pos = None
+                    on = False
                 else:
                     lang = pos = cur = None  # (les longs articles ajoutés à des pages hongroises ne sont pas des définitions)
                 continue

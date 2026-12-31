@@ -4,6 +4,7 @@ on:
     inputs:
       tri: {description: 'Tri déjà fait (numéro de la passe)', default: ''}
       langues: {description: Langues, default: '["fi","hr","bg","hu","da","id","gl","no","vi","sk","sl","et","lv","lt"]'}
+      complets: {description: 'Dictionnaires complets déjà faits (numéro de la passe)', default: ''}
       quoi: {description: 'pack, complet, ou les deux', default: 'pack complet'}
 permissions: {contents: read, actions: read}
 env: {SEULES: 'fi hr bg hu da id gl no vi sk sl et lv lt', LANGUES: 'fi hr bg hu da id gl no vi sk sl et lv lt', GH_TOKEN: '${{ github.token }}', PYTHONUNBUFFERED: '1'}
@@ -39,7 +40,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q orjson && python3 tools/sources_libres.py w && mkdir -p tout tri && for l in $SEULES; do mv w/wd-$l.jsonl.gz tout/; done; echo > tri/.vide
+      - run: pip install -q orjson && python3 tools/sources_libres.py w && mkdir -p tout tri && for l in $SEULES; do mv w/wd-$l.jsonl.gz w/wf-$l.tsv.gz tout/; done; echo > tri/.vide
       - uses: actions/upload-artifact@v4
         with: {name: la-tri-wikidata, path: "tri\ntout", retention-days: 5, include-hidden-files: true}
   freq:
@@ -53,8 +54,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: la-freq, path: freq, retention-days: 5}
   pack:
-    needs: [freq, tri]
-    if: ${{ !cancelled() && needs.freq.result == 'success' && contains(inputs.quoi, 'pack') }}
+    needs: [freq, tri, complet]
+    if: ${{ !cancelled() && needs.freq.result == 'success' && contains(inputs.quoi, 'pack') && (needs.complet.result == 'success' || inputs.complets) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
@@ -62,12 +63,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install -q orjson wn
+      - run: pip install -q orjson wn huggingface_hub pyarrow wordfreq
       - uses: actions/download-artifact@v4
         with: {name: la-freq, path: freq}
       - uses: actions/download-artifact@v4
+        with: {name: 'la-complet-${{ matrix.l }}', path: complet, run-id: '${{ inputs.complets || github.run_id }}', github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
         with: {pattern: 'la-tri-*', path: a, merge-multiple: true, run-id: '${{ inputs.tri || github.run_id }}', github-token: '${{ github.token }}'}
-      - run: mkdir tri; mv a/tri/*-${{ matrix.l }}.jsonl.gz tri/; rm -rf a; ls -la tri; python tools/pack_langue.py ${{ matrix.l }} tri freq out
+      - run: |
+          l=${{ matrix.l }}; mkdir tri; mv a/tri/*-$l.jsonl.gz tri/; mv a/tout/wf-$l.tsv.gz . || true; rm -rf a; ls -la tri
+          if [ $l = vi ]; then python tools/freq_vi.py complet/complet-vi.wkp freq/freq-vi.txt.gz; fi
+          python tools/pack_langue.py $l tri freq out && python tools/enrichit_pack.py $l complet/complet-$l.wkp out freq wf-$l.tsv.gz
       - uses: actions/upload-artifact@v4
         with: {name: 'la-pack-${{ matrix.l }}', path: out, retention-days: 10}
   complet:

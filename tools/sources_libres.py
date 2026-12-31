@@ -281,6 +281,10 @@ Q = dict(Q1860='en', Q150='fr', Q1321='es', Q652='it', Q188='de', Q5146='pt', Q7
 WDPOS = {'Q1084': 'n', 'Q24905': 'v', 'Q34698': 'a', 'Q380057': 'r', 'Q147276': 'p', 'Q36224': 'o', 'Q4833830': 's', 'Q36484': 'c', 'Q83034': 'i', 'Q63116': 'u'}
 
 
+# « Patronyme », « prénom féminin » : des dizaines de milliers de noms de personnes, sans intérêt dans un dictionnaire
+NOM_WD = re.compile(r'Επώνυμο|όνομα|\b(?:family|given|sur)[ -]?name\b|nom de famille|prénom|Familienname|Vorname|apellido|cognome|sobrenome', re.I)
+
+
 def wikidata(out):
     """Les lexèmes de Wikidata, triés par langue : <out>/wd-L.jsonl.gz ([mot, nature, {langue: [définitions]}])."""
     import orjson
@@ -288,6 +292,7 @@ def wikidata(out):
     f = {l: gzip.open(f'{out}/wd-{l}.jsonl.gz', 'wb', 5) for l in set(Q.values())}
     p = subprocess.Popen('curl -sSfL --retry 5 https://dumps.wikimedia.org/wikidatawiki/entities/latest-lexemes.json.gz | gzip -dc', shell=True, stdout=subprocess.PIPE)
     n = dict.fromkeys(f, 0)
+    ff = {l: gzip.open(f'{out}/wf-{l}.tsv.gz', 'wt', 5, encoding='utf-8') for l in 'fi hr bg hu da id gl no vi sk sl et lv lt'.split()}
     for x in p.stdout:
         x = x.strip().rstrip(b',')
         if len(x) < 5:
@@ -296,16 +301,22 @@ def wikidata(out):
         l = Q.get(e.get('language'))
         if not l:
             continue
+        if l in ff:
+            w = next(iter(e['lemmas'].values()))['value']
+            for x in e.get('forms') or []:
+                for r in x['representations'].values():
+                    if r['value'] != w and '\t' not in r['value']:
+                        ff[l].write(r['value'] + '\t' + w + '\n')
         g = {}
         for s in e.get('senses') or []:
             for k, v in (s.get('glosses') or {}).items():
-                if k in f and v.get('value'):
+                if k in f and v.get('value') and not NOM_WD.search(v['value']):
                     g.setdefault(k, []).append(cap(sq(v['value'])))
         if g:
             for w in {v['value'] for v in e['lemmas'].values()}:
                 f[l].write(orjson.dumps([w, WDPOS.get(e.get('lexicalCategory'), 'x'), g]) + b'\n')
                 n[l] += 1
-    for x in f.values():
+    for x in [*f.values(), *ff.values()]:
         x.close()
     print('WIKIDATA', n, flush=True)
     assert sum(n.values()) > 100000, 'dump incomplet'
