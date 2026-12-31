@@ -1,0 +1,21 @@
+name: Phrases d'essai (FLORES-200, CC BY-SA)
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q orjson
+          python3 - <<'P'
+          import sys, os, glob, gzip
+          sys.argv = ['x', 'y', 'z']; src = open('tools/paires.py').read().split("if __name__ ==")[0]; exec(src)
+          flores('en'); os.makedirs('r', exist_ok=True)
+          with open('r/flores.tsv', 'w') as f:
+              for l, c in F.items():
+                  x = open(glob.glob(f'flores200_dataset/dev/{c}*')[0], encoding='utf-8').read().split('\n')
+                  for i, t in enumerate(x[:997]):
+                      if i % 3 == 0 and t: f.write(f'{l}\t{i}\t{t}\n')
+          P
+          cd r; git init -q; git add .; git -c user.name=actions -c user.email=actions@users.noreply.github.com commit -qm "Phrases d'essai"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/essai-phrases
