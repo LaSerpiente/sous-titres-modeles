@@ -1,0 +1,13 @@
+name: Modules de lecture des autres alphabets
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  publie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q rapidocr onnxruntime opencv-python-headless pillow numpy onnx pyyaml; python tools/ocr/modules.py
+      - run: |
+          gh release view ocr-v1 >/dev/null 2>&1 || gh release create ocr-v1 --latest=false --title "Lecture à l'écran : autres alphabets" --notes "Modèles de reconnaissance PP-OCRv5 et PP-OCRv6 de PaddleOCR (Apache 2.0), convertis par RapidOCR, avec leur liste de signes."
+          gh release upload ocr-v1 sortie/*.zip --clobber
