@@ -1,0 +1,14 @@
+name: Lecture à l'écran, autres alphabets
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -y -q fonts-noto-cjk fonts-noto-core libraqm0 fonts-dejavu >/dev/null
+          pip install -q rapidocr onnxruntime opencv-python-headless pillow numpy onnx
+          git fetch -q origin essai-phrases; git show FETCH_HEAD --stat | head -5; git ls-tree -r --name-only FETCH_HEAD | grep -i tsv
+          F=$(git ls-tree -r --name-only FETCH_HEAD | grep -i tsv | head -1); git show FETCH_HEAD:"$F" > flores.tsv.x; case "$F" in *.gz) gzip -dc < flores.tsv.x > flores.tsv;; *) mv flores.tsv.x flores.tsv;; esac; wc -l flores.tsv
+          python tools/ocr/alphabets.py
