@@ -40,6 +40,16 @@ if L in ('zh', 'ja', 'ko'):
     print('FICHIERS', repo, files(repo), flush=True)
     m, t = get(repo, 'model.int8.onnx', 'tokens.txt')
     M['sensevoice'] = lambda: sherpa_onnx.OfflineRecognizer.from_sense_voice(model=m, tokens=t, language=L, use_itn=True, num_threads=4)
+if L == 'vi':
+    for repo in ('csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20', 'csukuangfj2/sherpa-onnx-zipformer-vi-30M-int8-2026-02-09', 'csukuangfj2/sherpa-onnx-moonshine-base-vi-quantized-2026-02-27'):
+        try:
+            print('FICHIERS', repo, HfApi().model_info(repo, files_metadata=True).siblings, flush=True)
+            fs = [f.rfilename for f in HfApi().model_info(repo).siblings]; p_ = lambda k: hf_hub_download(repo, next(f for f in fs if k in f and f.endswith('.onnx')))
+            try: print('README', open(hf_hub_download(repo, 'README.md')).read()[:900], flush=True)
+            except Exception: pass
+            if 'zipformer' not in repo: continue
+            M[repo.split('sherpa-onnx-')[1]] = lambda e=p_('encoder'), d=p_('decoder'), j=p_('joiner'), t=hf_hub_download(repo, 'tokens.txt'): sherpa_onnx.OfflineRecognizer.from_transducer(encoder=e, decoder=d, joiner=j, tokens=t, num_threads=4)
+        except Exception as q: print('ECHEC', repo, repr(q)[:300], flush=True)
 for name, make in M.items():
     r = make(); err = tot = 0; each = []; loops = 0; dur = el = 0.0
     for k, row in enumerate(rows):
