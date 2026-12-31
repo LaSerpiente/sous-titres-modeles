@@ -8,7 +8,7 @@ def tr(xs, b):
 tk = AutoTokenizer.from_pretrained('MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7'); se = ort.InferenceSession('nli.onnx'); names = [i.name for i in se.get_inputs()]
 def ent(a, b):
     q = tk(a, b, return_tensors='np', truncation=True); z = se.run(None, {k: v.astype(np.int64) for k, v in q.items() if k in names})[0][0]; p = np.exp(z - z.max()); return float(p[0] / p.sum())
-for l in 'en fr es it de pt nl ru sv uk ca el pl ro cs ar he fa zh ja ko th tr'.split():
+for l in 'en fr da no gl sk sl hr bg vi id fi et hu lv lt'.split():
     f = [x for e in E for x in e]; t = f if l == 'en' else tr(f, l)
     good = [min(1, .5 * (ent(t[i], t[i+1]) + ent(t[i+1], t[i]))) for i in range(0, 60, 3)]; bad = [.5 * (ent(t[i], t[i+2]) + ent(t[i+2], t[i])) for i in range(0, 60, 3)]
     x = [max(ent(E[i//3][0], t[i+1]), ent(t[i+1], E[i//3][0])) for i in range(0, 60, 3)]; y = [max(ent(E[i//3][0], t[i+2]), ent(t[i+2], E[i//3][0])) for i in range(0, 60, 3)]
