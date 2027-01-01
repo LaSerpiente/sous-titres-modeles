@@ -1,0 +1,48 @@
+name: Outils pour construire le logiciel hors ligne
+on: workflow_dispatch
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: |
+          flutter --version
+          flutter create --platforms=windows,linux --project-name outils app >/dev/null; cd app
+          cat > pubspec.yaml <<'P'
+          name: outils
+          publish_to: none
+          environment: {sdk: ^3.5.0}
+          dependencies:
+            flutter: {sdk: flutter}
+            media_kit: ^1.2.6
+            media_kit_video: ^2.0.1
+            media_kit_libs_video: ^1.0.7
+            http: ^1.2.0
+            path_provider: ^2.1.0
+            file_selector: ^1.0.3
+            desktop_drop: '>=0.4.4 <1.0.0'
+            url_launcher: ^6.2.0
+            flutter_tts: '>=4.0.0 <5.0.0'
+            sherpa_onnx: 2.0.1
+            ffi: ^2.1.0
+            pdf: ^3.11.0
+            barcode: ^2.2.6
+          dev_dependencies:
+            flutter_test: {sdk: flutter}
+          P
+          rm -rf test lib/*; echo 'void main() {}' > lib/main.dart; flutter pub get
+          python3 - <<'P'
+          import re, json, subprocess, urllib.request, os
+          t = open('pubspec.lock').read(); P = re.findall(r'^  (\w+):\n(?:    .*\n)*?    source: hosted\n    version: "([^"]+)"', t, re.M)
+          def taille(u):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(u, method='HEAD', headers={'User-Agent': 'Mozilla/5.0'})); return r.headers.get('Content-Length')
+              except Exception as e: return repr(e)
+          for n, v in P: u = f'https://pub.dev/api/archives/{n}-{v}.tar.gz'; print('PAQUET', n, v, taille(u), u)
+          V = json.load(urllib.request.urlopen('https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json')); h = V['current_release']['stable']; r = next(x for x in V['releases'] if x['hash'] == h and x['channel'] == 'stable'); u = V['base_url'] + '/' + r['archive']; print('FLUTTER', r['version'], r['dart_sdk_version'], taille(u), u)
+          P
+          C=$(dirname "$(find / -type d -path '*hosted/pub.dev' 2>/dev/null | head -1)")/pub.dev; for d in $(python3 -c "
+          import re;print(' '.join(a+'-'+b for a,b in re.findall(r'^  (\w+):\n(?:    .*\n)*?    source: hosted\n    version: \"([^\"]+)\"', open('pubspec.lock').read(), re.M)))"); do grep -rnE "https?://" "$C/$d/windows" --include=CMakeLists.txt --include=*.cmake 2>/dev/null | sed "s#^$C/#LIEN #"; done | cut -c1-400
+          gh api repos/jrsoftware/issrc/releases --jq '.[]|select(.tag_name|startswith("is-6"))|.assets[]|select(.name|endswith(".exe"))|"INNO \(.name) \(.size) \(.browser_download_url)"' | head -3
+        env: {GH_TOKEN: '${{ github.token }}'}
