@@ -1,0 +1,13 @@
+name: Trivia Time!, réponses brutes de Wikidata
+on: workflow_dispatch
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  brut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          BRUT=culture-wikidata-brut.jsonl.gz python3 -u tools/culture.py sortie | tail -60
+          ls -l culture-wikidata-brut.jsonl.gz; gh release upload culture-v1 culture-wikidata-brut.jsonl.gz --clobber

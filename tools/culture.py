@@ -9,7 +9,12 @@ out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 
 def get(u, n=6):
     for k in range(n):
-        try: return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=100))
+        try:
+            r = json.load(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=100))
+            # BRUT : toutes les réponses de Wikidata, telles quelles, pour l'archive
+            if os.environ.get('BRUT'):
+                with gzip.open(os.environ['BRUT'], 'at', encoding='utf-8') as f: f.write(json.dumps({'adresse': u, 'reponse': r}, ensure_ascii=False) + '\n')
+            return r
         except Exception as e: print('  reprise', repr(e)[:100], flush=True); time.sleep(12 * (k + 1))
     return {}
 def sparql(s): return get(n=4, u='https://query.wikidata.org/sparql?format=json&query=' + urllib.parse.quote(s)).get('results', {}).get('bindings', [])
