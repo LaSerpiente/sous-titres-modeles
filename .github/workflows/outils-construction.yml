@@ -42,7 +42,10 @@ jobs:
           for n, v in P: u = f'https://pub.dev/api/archives/{n}-{v}.tar.gz'; print('PAQUET', n, v, taille(u), u)
           V = json.load(urllib.request.urlopen('https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json')); h = V['current_release']['stable']; r = next(x for x in V['releases'] if x['hash'] == h and x['channel'] == 'stable'); u = V['base_url'] + '/' + r['archive']; print('FLUTTER', r['version'], r['dart_sdk_version'], taille(u), u)
           P
-          C=$(dirname "$(find / -type d -path '*hosted/pub.dev' 2>/dev/null | head -1)")/pub.dev; for d in $(python3 -c "
-          import re;print(' '.join(a+'-'+b for a,b in re.findall(r'^  (\w+):\n(?:    .*\n)*?    source: hosted\n    version: \"([^\"]+)\"', open('pubspec.lock').read(), re.M)))"); do grep -rnE "https?://" "$C/$d/windows" --include=CMakeLists.txt --include=*.cmake 2>/dev/null | sed "s#^$C/#LIEN #"; done | cut -c1-400
-          gh api repos/jrsoftware/issrc/releases --jq '.[]|select(.tag_name|startswith("is-6"))|.assets[]|select(.name|endswith(".exe"))|"INNO \(.name) \(.size) \(.browser_download_url)"' | head -3
+          C=$(dirname "$(find / -type d -path '*hosted/pub.dev' 2>/dev/null | head -1)")/pub.dev
+          grep -n "LIBMPV\|ANGLE" "$C"/media_kit_libs_windows_video-*/windows/CMakeLists.txt | cut -d: -f2- | sed 's/^/MK /' | head -40
+          sed 's/^/TTS /' "$C"/flutter_tts-*/windows/CMakeLists.txt | head -60
+          M=$(grep -o 'set(LIBMPV "[^"]*"' "$C"/media_kit_libs_windows_video-*/windows/CMakeLists.txt | cut -d'"' -f2 | tail -1)
+          for u in "https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/$M" https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z https://dist.nuget.org/win-x86-commandline/latest/nuget.exe https://aka.ms/vs/17/release/vs_BuildTools.exe https://github.com/microsoft/vcpkg/archive/refs/heads/master.zip https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz; do curl -sL -o x "$u"; echo "TAILLE $(stat -c %s x) $u"; done
+          F=https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.4-stable.zip; curl -sL -o f.zip $F; unzip -l f.zip | grep -E "artifacts/engine/windows-x64[^/]*/(flutter_windows.dll|cpp_client_wrapper/core_impl|gen_snapshot.exe)|engine.stamp|engine.version" | sed 's/^/ZIP /'
         env: {GH_TOKEN: '${{ github.token }}'}
