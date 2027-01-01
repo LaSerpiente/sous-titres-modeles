@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install huggingface_hub pyarrow numpy; python3 -u tools/niveau/ecrit.py
+      - run: pip -q install huggingface_hub pyarrow numpy regex; PYTHONPATH=tools/niveau python3 -u tools/niveau/ecrit.py
   choix:
     runs-on: ubuntu-latest
     steps:
