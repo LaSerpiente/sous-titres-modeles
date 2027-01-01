@@ -13,15 +13,15 @@ jobs:
         with: {python-version: '3.11'}
       - run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y espeak-ng ffmpeg
-          l=${{ matrix.l }}; T='torch==2.5.1 torchaudio==2.5.1'; [[ $l == he || $l == th ]] && T='torch==2.9.1 torchaudio==2.9.1'
+          l=${{ matrix.l }}; T='torch==2.5.1 torchaudio==2.5.1'; [[ $l == he || $l == th || $l == no ]] && T='torch==2.9.1 torchaudio==2.9.1'
           pip -q install $T --index-url https://download.pytorch.org/whl/cpu
           case $l in
             fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';;
             de|gl) pip -q install 'coqui-tts<0.26' 'transformers<4.50';;
             en|es|it|pt) pip -q install kokoro 'transformers<4.50';;
             zh) pip -q install kokoro 'misaki[zh]' 'transformers<4.50';;
-            ca|no|fa) pip -q install piper-tts librosa;;
-            he|th) pip -q install $T voxcpm --extra-index-url https://download.pytorch.org/whl/cpu;;
+            ca|fa) pip -q install piper-tts;;
+            he|th|no) pip -q install $T voxcpm --extra-index-url https://download.pytorch.org/whl/cpu;;
             *) pip -q install supertonic;;
           esac; pip -q install soundfile huggingface_hub 'pyarrow<20' click faster-whisper 'av<14'
           python3 -u tools/niveau/pack.py ${{ matrix.l }}

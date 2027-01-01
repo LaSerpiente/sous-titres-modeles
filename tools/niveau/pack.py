@@ -14,9 +14,9 @@ K = {'en': ('a', 'af_heart', 'am_michael'), 'fr': ('f', 'ff_siwis', None), 'es':
 # Coqui (Apache 2.0 et BSD), apprises sur des données libres : Thorsten (CC0), CSS10 (domaine public)
 P = {'fr': (None, 'tts_models/fr/css10/vits'), 'de': ('tts_models/de/css10/vits-neon', 'tts_models/de/thorsten/vits')}
 NOS = {'F': 'proxectonos/Nos_TTS-celtia-vits-graphemes', 'M': 'proxectonos/Nos_TTS-brais-vits-graphemes'}  # Proxecto Nós (Apache 2.0)
-# Piper : Festcat (CC BY-SA 3.0), NB Tale (CC0), Amir (CC0). Un nombre : le demi-ton dont la voix est montée, faute de voix de femme libre
-PIPER = {'ca': ('ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium', 'ca/ca_ES/upc_pau/x_low/ca_ES-upc_pau-x_low'), 'no': ('no/no_NO/nvcc/medium/no_NO-nvcc-medium',) * 2, 'fa': (5, 'fa/fa_IR/amir/medium/fa_IR-amir-medium')}
-VOX = ('he', 'th')  # VoxCPM2 (Apache 2.0). Les autres langues : Supertonic 3 (OpenRAIL-M)
+# Piper : Festcat (CC BY-SA 3.0), Amir (CC0). Un nombre : le demi-ton dont la voix est montée, faute de voix de femme libre
+PIPER = {'ca': ('ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium', 'ca/ca_ES/upc_pau/x_low/ca_ES-upc_pau-x_low'), 'fa': (5, 'fa/fa_IR/amir/medium/fa_IR-amir-medium')}
+VOX = ('he', 'th', 'no')  # VoxCPM2 (Apache 2.0). Les autres langues : Supertonic 3 (OpenRAIL-M)
 NIV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']; LENT = {0: .86, 1: .92, 2: 1.0, 5: 1.0}
 os.makedirs('w', exist_ok=True); SR = 24000
 def rs(x, sr):
@@ -26,29 +26,30 @@ def tempo(x, v, haut=0):
     """[v] : vitesse ; [haut] : demi-tons."""
     sf.write('w/_t.wav', x, SR); k = 2 ** (haut / 12)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'w/_t.wav', '-af', f'asetrate={round(SR * k)},aresample={SR},atempo={v / k:.4f}', 'w/_u.wav'], check=True); return sf.read('w/_u.wav', dtype='float32')[0]
-def piper(n, t, v, qui=None):
+def piper(n, t, v):
     from piper import PiperVoice, SynthesisConfig
     if n not in _p:
         f = [hf_hub_download('rhasspy/piper-voices', n + x) for x in ('.onnx', '.onnx.json')]; _p[n] = PiperVoice.load(f[0], f[1])
-    c = list(_p[n].synthesize(t, SynthesisConfig(length_scale=1 / v, speaker_id=qui)))
+    c = list(_p[n].synthesize(t, SynthesisConfig(length_scale=1 / v)))
     return rs(np.concatenate([a.audio_float_array for a in c]).astype('float32'), c[0].sample_rate)
-def hauteur(x):
-    import librosa
-    f = librosa.yin(x.astype('float64'), fmin=65, fmax=400, sr=SR, frame_length=2048); return float(np.median(f))
 def dire(t, g, v):
-    k = K.get(L); voix = k and k[1 if g == 'F' else 2]
-    if voix:
+    """Le texte sans guillemets ni tirets longs, que toutes les voix ne savent pas lire. Galicien et norvégien : l'essai le mieux compris."""
+    t = re.sub(r'\s*[–—]\s*', ', ', re.sub('[„“”«»‚‘"\u200f]', '', t)).strip()
+    if L not in ('gl', 'no'): return voix(t, g, v)
+    best = None
+    for u in ([t, ', ' + t, '. ' + t] if L == 'gl' else [t] * 3):
+        x = voix(u, g, v); r = wer(mots(t), mots(ecoute(x)))
+        if best is None or r < best[0]: best = (r, x)
+        if r < .08: break
+    return best[1]
+def voix(t, g, v):
+    k = K.get(L); nom = k and k[1 if g == 'F' else 2]
+    if nom:
         from kokoro import KPipeline
         kp = _k.get(0) or _k.setdefault(0, KPipeline(lang_code=k[0], repo_id='hexgrad/Kokoro-82M'))
-        return np.concatenate([a.numpy() for _, _, a in kp(t, voice=voix, speed=v)])
+        return np.concatenate([a.numpy() for _, _, a in kp(t, voice=nom, speed=v)])
     if L in PIPER:
         n = PIPER[L][0 if g == 'F' else 1]
-        if L == 'no':
-            # Dix lecteurs : la voix la mieux comprise parmi les aiguës et parmi les graves
-            if 'qui' not in _k:
-                e = 'God morgen, jeg heter Kari og jeg bor i en liten by ved havet.'; s = [(wer(mots(e), mots(ecoute(x))), hauteur(x), q) for q in range(10) for x in [piper(n, e, 1, q)]]; print('LECTEURS', s)
-                _k['qui'] = {'F': min(x for x in s if x[1] > 165)[2], 'M': min(x for x in s if x[1] < 150)[2]}
-            return piper(n, t, v, _k['qui'][g])
         return tempo(piper(PIPER[L][1], t, v), 1, n) if isinstance(n, int) else piper(n, t, v)
     if L in VOX:
         from voxcpm import VoxCPM
