@@ -1,33 +1,79 @@
 name: Voix libres pour le test de niveau (2)
 on: workflow_dispatch
 jobs:
-  essai:
+  piper:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: |
-          pip -q install supertonic faster-whisper soundfile huggingface_hub
+          pip -q install piper-tts faster-whisper 'av<14' soundfile huggingface_hub
           cat > v.py <<'P'
-          import re, time, json, numpy as np, soundfile as sf
-          from huggingface_hub import HfApi
-          api = HfApi()
-          for q in (dict(author='proxectonos', search='tts'), dict(search='persian tts'), dict(search='tts-fa'), dict(search='catalan tts'), dict(author='projecte-aina', search='tts'), dict(search='piper fa_IR')):
-              for m in list(api.list_models(**q, limit=40)): print('HF', m.id, [t for t in m.tags if t.startswith('license')], m.downloads)
-          fs = api.list_repo_files('rhasspy/piper-voices')
-          from huggingface_hub import hf_hub_download
-          for f in fs:
-              if f.endswith('MODEL_CARD') and f.split('/')[0] in ('fa', 'ca', 'gl', 'he', 'no', 'th'): print('PIPER', f, ' '.join(open(hf_hub_download('rhasspy/piper-voices', f)).read().split())[:600])
-          from supertonic import TTS
-          import inspect
-          t = TTS(auto_download=True); print('SIG', inspect.signature(t.synthesize), [x for x in dir(t) if not x.startswith('_')])
+          import re, sys, time, numpy as np, soundfile as sf
+          from huggingface_hub import hf_hub_download, HfApi
           from faster_whisper import WhisperModel
           W = WhisperModel('large-v3-turbo', compute_type='int8')
-          for l in 'nl sv da ro pl cs sk hr sl bg hu et fi lv lt el ru uk tr ar hi id vi ja ko'.split():
-              x = [i.split('|')[1] for i in open(f'tools/niveau/items/{l}.txt', encoding='utf-8') if i.startswith('EB1')][0]
-              for v in ('F1', 'M1'):
-                  a = time.time(); w, d = t.synthesize(x[3:], voice_style=t.get_voice_style(voice_name=v), lang=l); w = np.array(w).reshape(-1); sf.write('a.wav', w, 44100); c = time.time() - a
-                  print('SUPER', l, v, round(len(w) / 44100, 1), 's, calcul', round(c, 1), '|', x[3:160], '|', ' '.join(s.text for s in W.transcribe('a.wav', language=l)[0])[:160], flush=True)
+          def cer(a, b):
+              a, b = (re.sub(r'[\W_]+', '', x.lower()) for x in (a, b)); d = list(range(len(b) + 1))
+              for i, x in enumerate(a, 1):
+                  p, d[0] = d[0], i
+                  for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j-1] + 1, p + (x != y))
+              return d[-1] / len(a)
+          T = lambda l: [re.sub(r' ?[FM]: ', ' ', i.split('|')[1]).strip() for i in open(f'tools/niveau/items/{l}.txt', encoding='utf-8') if i.startswith(('EA2', 'EB1'))][:5]
+          ent = lambda l: ' '.join(s.text for s in W.transcribe('a.wav', language=l)[0])
+          if sys.argv[1] == 'piper':
+              from piper import PiperVoice
+              for f in HfApi().list_repo_files('rhasspy/piper-voices'):
+                  if f.startswith('fa/') and f.endswith('.onnx'):
+                      v = PiperVoice.load(hf_hub_download('rhasspy/piper-voices', f), hf_hub_download('rhasspy/piper-voices', f + '.json')); r = []
+                      for t in T('fa'):
+                          c = list(v.synthesize(t)); sf.write('a.wav', np.concatenate([a.audio_float_array for a in c]), c[0].sample_rate); e = ent('fa'); r.append(round(cer(t, e), 2))
+                      print('CER', f, r, '|', t[:120], '|', e[:120], flush=True)
+          else:
+              from voxcpm import VoxCPM
+              m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False)
+              for l in ('fa', 'gl', 'no', 'th'):
+                  for t in T(l)[:3]:
+                      a = time.time(); x = np.array(m.generate(text='(A woman, clear and calm voice)' + t, cfg_value=2.0, inference_timesteps=10)).reshape(-1); sr = m.tts_model.sample_rate; sf.write('a.wav', x, sr); c = time.time() - a; e = ent(l)
+                      print('CER vox', l, round(cer(t, e), 2), 'son', round(len(x) / sr), 's calcul', round(c), 's |', t[:120], '|', e[:120], flush=True)
           P
-          python3 v.py
+          python3 -u v.py piper
+  vox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip -q install torch==2.9.1 torchaudio==2.9.1 voxcpm soundfile faster-whisper 'av<14' --extra-index-url https://download.pytorch.org/whl/cpu
+          cat > v.py <<'P'
+          import re, sys, time, numpy as np, soundfile as sf
+          from huggingface_hub import hf_hub_download, HfApi
+          from faster_whisper import WhisperModel
+          W = WhisperModel('large-v3-turbo', compute_type='int8')
+          def cer(a, b):
+              a, b = (re.sub(r'[\W_]+', '', x.lower()) for x in (a, b)); d = list(range(len(b) + 1))
+              for i, x in enumerate(a, 1):
+                  p, d[0] = d[0], i
+                  for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j-1] + 1, p + (x != y))
+              return d[-1] / len(a)
+          T = lambda l: [re.sub(r' ?[FM]: ', ' ', i.split('|')[1]).strip() for i in open(f'tools/niveau/items/{l}.txt', encoding='utf-8') if i.startswith(('EA2', 'EB1'))][:5]
+          ent = lambda l: ' '.join(s.text for s in W.transcribe('a.wav', language=l)[0])
+          if sys.argv[1] == 'piper':
+              from piper import PiperVoice
+              for f in HfApi().list_repo_files('rhasspy/piper-voices'):
+                  if f.startswith('fa/') and f.endswith('.onnx'):
+                      v = PiperVoice.load(hf_hub_download('rhasspy/piper-voices', f), hf_hub_download('rhasspy/piper-voices', f + '.json')); r = []
+                      for t in T('fa'):
+                          c = list(v.synthesize(t)); sf.write('a.wav', np.concatenate([a.audio_float_array for a in c]), c[0].sample_rate); e = ent('fa'); r.append(round(cer(t, e), 2))
+                      print('CER', f, r, '|', t[:120], '|', e[:120], flush=True)
+          else:
+              from voxcpm import VoxCPM
+              m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False)
+              for l in ('fa', 'gl', 'no', 'th'):
+                  for t in T(l)[:3]:
+                      a = time.time(); x = np.array(m.generate(text='(A woman, clear and calm voice)' + t, cfg_value=2.0, inference_timesteps=10)).reshape(-1); sr = m.tts_model.sample_rate; sf.write('a.wav', x, sr); c = time.time() - a; e = ent(l)
+                      print('CER vox', l, round(cer(t, e), 2), 'son', round(len(x) / sr), 's calcul', round(c), 's |', t[:120], '|', e[:120], flush=True)
+          P
+          python3 -u v.py vox
