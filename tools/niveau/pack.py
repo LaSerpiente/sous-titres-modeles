@@ -104,10 +104,14 @@ lit = lambda f: {(x['link'], x['question_number']): x for x in map(json.loads, o
 SANS = L in ('hr', 'uk', 'ar', 'gl'); EN = lit('eng_Latn') if SANS else {}  # pas d'enregistrement dans 2M-Belebele
 B = EN if L == 'gl' else lit(FL); GL = iter(open('tools/niveau/belebele-gl.txt', encoding='utf-8')) if L == 'gl' else None
 if SANS: import flores
+def sq(s):
+    """Espaces, et guillemets doublés par les exports successifs de Belebele."""
+    s = re.sub(r'\s+', ' ', s).strip()
+    if '""' in s and s[0] == s[-1] == '"': s = s[1:-1]
+    return (s.replace('""""', '\0').replace('""', '').replace('\0', '"') if '""""' in s else s.replace('""', '"')).strip()
 V = []
 for l in open('tools/niveau/belebele.tsv'):
     c, u = l.rstrip('\n').split('\t'); u, k = u.rsplit('#', 1); x = B[(u, int(k))]; i = num(c); o = int(x['correct_answer_num'])
-    sq = lambda s: re.sub(r'\s+', ' ', s).strip()
     q = {'id': i, 'ecoute': c[0] == 'E', 'niveau': NIV.index(c[1:]), 'texte': sq(x['flores_passage']), 'question': sq(x['question']), 'reponses': [sq(x[f'mc_answer{j}']) for j in [o] + [j for j in range(1, 5) if j != o]], 'source': u}
     if GL:
         g = next(GL).rstrip('\n').split('|'); assert len(g) == 5; q['texte'] = ' '.join(flores.passage(x['flores_passage'])); q['question'], q['reponses'] = g[0], g[1:]
