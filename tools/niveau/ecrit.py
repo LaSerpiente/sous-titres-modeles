@@ -7,7 +7,7 @@ from huggingface_hub import hf_hub_download, HfApi
 api = HfApi(); NUM = {'A1':0,'A2':1,'B1':2,'B2':3,'C1':4,'C2':5,'A2+':1.5,'B1+':2.5,'B2+':3.5}
 SETS = {'de':'merlin_de','it':'merlin_it','cs':'merlin_cs','et':'elle_et'}  # ICLE500 et ZAEBUC écartés : copies étiquetées « pas d'usage commercial »
 FL = dict(en='eng_Latn',fr='fra_Latn',es='spa_Latn',it='ita_Latn',de='deu_Latn',pt='por_Latn',cs='ces_Latn',et='est_Latn',ar='arb_Arab',nl='nld_Latn',sv='swe_Latn',ca='cat_Latn',el='ell_Grek',ro='ron_Latn',ru='rus_Cyrl',uk='ukr_Cyrl',pl='pol_Latn',he='heb_Hebr',fa='pes_Arab',hi='hin_Deva',tr='tur_Latn',ko='kor_Hang',fi='fin_Latn',hr='hrv_Latn',bg='bul_Cyrl',hu='hun_Latn',da='dan_Latn',id='ind_Latn',gl='glg_Latn',no='nob_Latn',vi='vie_Latn',sk='slk_Latn',sl='slv_Latn',lv='lvs_Latn',lt='lit_Latn',ja='jpn_Jpan',zh='zho_Hans',th='tha_Thai')
-W = re.compile(r"[\p{L}\p{M}]+(?:['-][\p{L}\p{M}]+)*"); JOINTS = re.compile('[\u0E00-\u0E7F\u3005-\u30FF\u3400-\u9FFF]')
+W = re.compile(r"[\p{L}\p{M}]+(?:['-][\p{L}\p{M}]+)*"); SUITE = re.compile(r'[\p{M}\u0E30\u0E32\u0E33\u0E45]'); JOINTS = re.compile('[\u0E00-\u0E7F\u3005-\u30FF\u3400-\u9FFF]')
 def decoupe(txt, F):
     """Mandarin, japonais, thaï : le plus long mot connu d'abord, l'inconnu se regroupe (splitWords, dans le logiciel)."""
     out = []
@@ -16,7 +16,7 @@ def decoupe(txt, F):
         if not JOINTS.search(w): out.append(w); continue
         at, perdu = 0, ''
         while at < len(w):
-            n = next((n for n in range(min(12, len(w) - at), 0, -1) if w[at:at + n] in F), 0)
+            n = next((n for n in range(min(12, len(w) - at), 0, -1) if w[at:at + n] in F and not SUITE.match(w, at + n)), 0)
             if not n: perdu += w[at]; at += 1; continue
             if perdu: out.append(perdu); perdu = ''
             out.append(w[at:at + n]); at += n
