@@ -1,11 +1,11 @@
 name: Test de niveau, paquets
-on: {workflow_dispatch: {inputs: {publier: {default: 'non'}, langues: {default: '["en","fr","es","it","de","pt"]'}}}}
+on: {workflow_dispatch: {inputs: {publier: {default: 'non'}, langues: {default: '["nl","no","ca","fa","gl","zh","hr","ar"]'}}}}
 permissions: {contents: write}
 env: {GH_TOKEN: '${{ github.token }}'}
 jobs:
   pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 340
     strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
     steps:
       - uses: actions/checkout@v4
@@ -13,8 +13,17 @@ jobs:
         with: {python-version: '3.11'}
       - run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y espeak-ng ffmpeg
-          pip -q install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          case ${{ matrix.l }} in fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';; de) pip -q install 'coqui-tts<0.26' 'transformers<4.50';; *) pip -q install kokoro 'transformers<4.50';; esac; pip -q install soundfile huggingface_hub 'pyarrow<20' click faster-whisper 'av<14'
+          l=${{ matrix.l }}; T='torch==2.5.1 torchaudio==2.5.1'; [[ $l == he || $l == th ]] && T='torch==2.9.1 torchaudio==2.9.1'
+          pip -q install $T --index-url https://download.pytorch.org/whl/cpu
+          case $l in
+            fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';;
+            de|gl) pip -q install 'coqui-tts<0.26' 'transformers<4.50';;
+            en|es|it|pt) pip -q install kokoro 'transformers<4.50';;
+            zh) pip -q install kokoro 'misaki[zh]' 'transformers<4.50';;
+            ca|no|fa) pip -q install piper-tts librosa;;
+            he|th) pip -q install $T voxcpm --extra-index-url https://download.pytorch.org/whl/cpu;;
+            *) pip -q install supertonic;;
+          esac; pip -q install soundfile huggingface_hub 'pyarrow<20' click faster-whisper 'av<14'
           python3 -u tools/niveau/pack.py ${{ matrix.l }}
       - if: ${{ inputs.publier == 'oui' }}
         run: |

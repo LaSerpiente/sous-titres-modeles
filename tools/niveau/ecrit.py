@@ -40,7 +40,7 @@ def traits(txt, F):
 NOMS = ['log mots','log mots/phrase','guiraud','top200','200-1000','1000-5000','5000+','inconnus','longueur']
 def ref(l, F):
     if l == 'gl':
-        from galicien import passage
+        from flores import passage
         t = [' '.join(x) for x in (passage(json.loads(y)['flores_passage']) for y in open(hf_hub_download('facebook/belebele', 'data/eng_Latn.jsonl', repo_type='dataset'))) if x]; t = list(dict.fromkeys(t)); print('galicien', len(t))
         return np.mean([traits(t[i] + ' ' + t[i+1], F) for i in range(0, len(t) - 1, 2)], 0)
     p = [x for x in api.list_repo_files('facebook/belebele', repo_type='dataset') if FL[l] in x][0]
@@ -87,7 +87,7 @@ p = ap(k, X, list(range(9)))
 print('PRED', {l: [(q, int(((L==l)&(np.floor(Y)==q)).sum()), round(float(p[(L==l)&(np.floor(Y)==q)].mean()), 2), round(float(p[(L==l)&(np.floor(Y)==q)].std()), 2)) for q in range(6) if ((L==l)&(np.floor(Y)==q)).sum() > 10] for l in SETS})
 
 B = {(x['link'], x['question_number']): x for x in map(json.loads, open(hf_hub_download('facebook/belebele', 'data/eng_Latn.jsonl', repo_type='dataset')))}
-from galicien import passage
+from flores import passage
 for l in open('tools/niveau/belebele.tsv'):
     c, u = l.rstrip('\n').split('\t'); u, k = u.rsplit('#', 1); x = B[(u, int(k))]; g = passage(x['flores_passage'])
     print('GALICIEN', c, '|', x['question'], '|', ' | '.join([x['mc_answer' + x['correct_answer_num']]] + [x[f'mc_answer{j}'] for j in range(1, 5) if str(j) != x['correct_answer_num']]), '||', ' '.join(g) if g else 'MANQUE ' + x['flores_passage'])
