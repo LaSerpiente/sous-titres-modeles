@@ -1,0 +1,8 @@
+name: Test de niveau, exploration
+on: workflow_dispatch
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install huggingface_hub pyarrow; python3 tools/niveau/explore.py
