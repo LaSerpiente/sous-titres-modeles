@@ -238,3 +238,206 @@ Originaux complets;Wordnets;DanNet, danois (CC BY-SA 4.0).xml.gz;CC BY-SA 4.0;99
 Originaux complets;Wordnets;Open Slovene WordNet 1.0 (CC BY-SA 4.0).zip;CC BY-SA 4.0;11140701;https://www.clarin.si/repository/xmlui/bitstream/handle/11356/1888/open_slovene_wordnet_1.0.zip
 Originaux complets;Wordnets/Eesti Wordnet 2.7, estonien (CC BY-SA 4.0);estwn-et-2.7.0.ext.xml;CC BY-SA 4.0;247031950;https://gitlab.keeleressursid.ee/api/v4/projects/avalik%2Fdata/repository/files/estwn%2Festwn-et-2.7%2Festwn-et-2.7.0.ext.xml/raw?ref=master
 Originaux complets;Wordnets/Eesti Wordnet 2.7, estonien (CC BY-SA 4.0);estwn-et-2.7.0.xml;CC BY-SA 4.0;98337753;https://gitlab.keeleressursid.ee/api/v4/projects/avalik%2Fdata/repository/files/estwn%2Festwn-et-2.7%2Festwn-et-2.7.0.xml/raw?ref=master
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0);README.md;CC BY-SA 4.0;25886;https://huggingface.co/datasets/facebook/belebele/resolve/main/README.md
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;README;CC BY-SA 4.0;1447;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/README
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;acm_Arab.jsonl;CC BY-SA 4.0;2781130;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/acm_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;afr_Latn.jsonl;CC BY-SA 4.0;885015;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/afr_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;als_Latn.jsonl;CC BY-SA 4.0;1145834;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/als_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;amh_Ethi.jsonl;CC BY-SA 4.0;2174483;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/amh_Ethi.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;apc_Arab.jsonl;CC BY-SA 4.0;2687344;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/apc_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;arb_Arab.jsonl;CC BY-SA 4.0;2847724;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/arb_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;arb_Latn.jsonl;CC BY-SA 4.0;895235;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/arb_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ars_Arab.jsonl;CC BY-SA 4.0;2830970;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ars_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ary_Arab.jsonl;CC BY-SA 4.0;2842926;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ary_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;arz_Arab.jsonl;CC BY-SA 4.0;2788462;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/arz_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;asm_Beng.jsonl;CC BY-SA 4.0;3169616;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/asm_Beng.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;azj_Latn.jsonl;CC BY-SA 4.0;1383272;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/azj_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;bam_Latn.jsonl;CC BY-SA 4.0;1074403;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/bam_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ben_Beng.jsonl;CC BY-SA 4.0;3235932;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ben_Beng.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ben_Latn.jsonl;CC BY-SA 4.0;884771;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ben_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;bod_Tibt.jsonl;CC BY-SA 4.0;4175008;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/bod_Tibt.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;bul_Cyrl.jsonl;CC BY-SA 4.0;3373033;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/bul_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;cat_Latn.jsonl;CC BY-SA 4.0;959383;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/cat_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ceb_Latn.jsonl;CC BY-SA 4.0;940905;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ceb_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ces_Latn.jsonl;CC BY-SA 4.0;1146387;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ces_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ckb_Arab.jsonl;CC BY-SA 4.0;3247901;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ckb_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;dan_Latn.jsonl;CC BY-SA 4.0;907460;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/dan_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;deu_Latn.jsonl;CC BY-SA 4.0;965468;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/deu_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ell_Grek.jsonl;CC BY-SA 4.0;3877226;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ell_Grek.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;eng_Latn.jsonl;CC BY-SA 4.0;836071;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/eng_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;est_Latn.jsonl;CC BY-SA 4.0;898355;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/est_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;eus_Latn.jsonl;CC BY-SA 4.0;869971;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/eus_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;fin_Latn.jsonl;CC BY-SA 4.0;985011;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/fin_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;fra_Latn.jsonl;CC BY-SA 4.0;1084944;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/fra_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;fuv_Latn.jsonl;CC BY-SA 4.0;828605;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/fuv_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;gaz_Latn.jsonl;CC BY-SA 4.0;963394;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/gaz_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;grn_Latn.jsonl;CC BY-SA 4.0;1042421;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/grn_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;guj_Gujr.jsonl;CC BY-SA 4.0;3051820;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/guj_Gujr.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hat_Latn.jsonl;CC BY-SA 4.0;863815;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hat_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hau_Latn.jsonl;CC BY-SA 4.0;908047;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hau_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;heb_Hebr.jsonl;CC BY-SA 4.0;2509933;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/heb_Hebr.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hin_Deva.jsonl;CC BY-SA 4.0;3124631;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hin_Deva.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hin_Latn.jsonl;CC BY-SA 4.0;895526;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hin_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hrv_Latn.jsonl;CC BY-SA 4.0;896780;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hrv_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hun_Latn.jsonl;CC BY-SA 4.0;1165232;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hun_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;hye_Armn.jsonl;CC BY-SA 4.0;3646434;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/hye_Armn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ibo_Latn.jsonl;CC BY-SA 4.0;1120083;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ibo_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ilo_Latn.jsonl;CC BY-SA 4.0;955273;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ilo_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ind_Latn.jsonl;CC BY-SA 4.0;880428;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ind_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;isl_Latn.jsonl;CC BY-SA 4.0;1132448;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/isl_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ita_Latn.jsonl;CC BY-SA 4.0;953661;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ita_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;jav_Latn.jsonl;CC BY-SA 4.0;854906;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/jav_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;jpn_Jpan.jsonl;CC BY-SA 4.0;1716297;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/jpn_Jpan.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kac_Latn.jsonl;CC BY-SA 4.0;1001052;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kac_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kan_Knda.jsonl;CC BY-SA 4.0;3487845;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kan_Knda.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kat_Geor.jsonl;CC BY-SA 4.0;3600630;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kat_Geor.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kaz_Cyrl.jsonl;CC BY-SA 4.0;3367021;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kaz_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kea_Latn.jsonl;CC BY-SA 4.0;890202;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kea_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;khk_Cyrl.jsonl;CC BY-SA 4.0;3407185;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/khk_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;khm_Khmr.jsonl;CC BY-SA 4.0;3998068;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/khm_Khmr.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kin_Latn.jsonl;CC BY-SA 4.0;932147;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kin_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kir_Cyrl.jsonl;CC BY-SA 4.0;3415404;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kir_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;kor_Hang.jsonl;CC BY-SA 4.0;1534047;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/kor_Hang.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;lao_Laoo.jsonl;CC BY-SA 4.0;3325627;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/lao_Laoo.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;lin_Latn.jsonl;CC BY-SA 4.0;889652;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/lin_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;lit_Latn.jsonl;CC BY-SA 4.0;1017301;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/lit_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;lug_Latn.jsonl;CC BY-SA 4.0;874144;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/lug_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;luo_Latn.jsonl;CC BY-SA 4.0;856742;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/luo_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;lvs_Latn.jsonl;CC BY-SA 4.0;1120213;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/lvs_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mal_Mlym.jsonl;CC BY-SA 4.0;3830868;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mal_Mlym.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mar_Deva.jsonl;CC BY-SA 4.0;3269717;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mar_Deva.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mkd_Cyrl.jsonl;CC BY-SA 4.0;3375578;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mkd_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mlt_Latn.jsonl;CC BY-SA 4.0;1033191;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mlt_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mri_Latn.jsonl;CC BY-SA 4.0;1043650;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mri_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;mya_Mymr.jsonl;CC BY-SA 4.0;4340196;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/mya_Mymr.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;nld_Latn.jsonl;CC BY-SA 4.0;894273;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/nld_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;nob_Latn.jsonl;CC BY-SA 4.0;892129;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/nob_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;npi_Deva.jsonl;CC BY-SA 4.0;3153357;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/npi_Deva.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;npi_Latn.jsonl;CC BY-SA 4.0;869378;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/npi_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;nso_Latn.jsonl;CC BY-SA 4.0;1010429;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/nso_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;nya_Latn.jsonl;CC BY-SA 4.0;923773;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/nya_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ory_Orya.jsonl;CC BY-SA 4.0;3365805;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ory_Orya.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;pan_Guru.jsonl;CC BY-SA 4.0;3161744;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/pan_Guru.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;pbt_Arab.jsonl;CC BY-SA 4.0;2902594;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/pbt_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;pes_Arab.jsonl;CC BY-SA 4.0;2953461;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/pes_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;plt_Latn.jsonl;CC BY-SA 4.0;1021938;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/plt_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;pol_Latn.jsonl;CC BY-SA 4.0;1041859;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/pol_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;por_Latn.jsonl;CC BY-SA 4.0;971069;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/por_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ron_Latn.jsonl;CC BY-SA 4.0;1067100;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ron_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;rus_Cyrl.jsonl;CC BY-SA 4.0;3574715;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/rus_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;shn_Mymr.jsonl;CC BY-SA 4.0;4473161;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/shn_Mymr.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;sin_Latn.jsonl;CC BY-SA 4.0;982218;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/sin_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;sin_Sinh.jsonl;CC BY-SA 4.0;3258861;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/sin_Sinh.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;slk_Latn.jsonl;CC BY-SA 4.0;1086863;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/slk_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;slv_Latn.jsonl;CC BY-SA 4.0;892940;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/slv_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;sna_Latn.jsonl;CC BY-SA 4.0;905446;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/sna_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;snd_Arab.jsonl;CC BY-SA 4.0;2816256;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/snd_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;som_Latn.jsonl;CC BY-SA 4.0;933248;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/som_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;sot_Latn.jsonl;CC BY-SA 4.0;946142;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/sot_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;spa_Latn.jsonl;CC BY-SA 4.0;1000865;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/spa_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;srp_Cyrl.jsonl;CC BY-SA 4.0;3193077;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/srp_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ssw_Latn.jsonl;CC BY-SA 4.0;904784;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ssw_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;sun_Latn.jsonl;CC BY-SA 4.0;889776;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/sun_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;swe_Latn.jsonl;CC BY-SA 4.0;947688;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/swe_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;swh_Latn.jsonl;CC BY-SA 4.0;863130;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/swh_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tam_Taml.jsonl;CC BY-SA 4.0;3893367;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tam_Taml.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tel_Telu.jsonl;CC BY-SA 4.0;3331996;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tel_Telu.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tgk_Cyrl.jsonl;CC BY-SA 4.0;3526931;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tgk_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tgl_Latn.jsonl;CC BY-SA 4.0;971719;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tgl_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tha_Thai.jsonl;CC BY-SA 4.0;3370632;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tha_Thai.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tir_Ethi.jsonl;CC BY-SA 4.0;2223283;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tir_Ethi.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tsn_Latn.jsonl;CC BY-SA 4.0;974976;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tsn_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tso_Latn.jsonl;CC BY-SA 4.0;961455;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tso_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;tur_Latn.jsonl;CC BY-SA 4.0;1108518;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/tur_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;ukr_Cyrl.jsonl;CC BY-SA 4.0;3352860;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/ukr_Cyrl.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;urd_Arab.jsonl;CC BY-SA 4.0;3075650;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/urd_Arab.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;urd_Latn.jsonl;CC BY-SA 4.0;965677;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/urd_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;uzn_Latn.jsonl;CC BY-SA 4.0;904950;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/uzn_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;vie_Latn.jsonl;CC BY-SA 4.0;1517243;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/vie_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;war_Latn.jsonl;CC BY-SA 4.0;971474;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/war_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;wol_Latn.jsonl;CC BY-SA 4.0;918166;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/wol_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;xho_Latn.jsonl;CC BY-SA 4.0;873497;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/xho_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;yor_Latn.jsonl;CC BY-SA 4.0;1417054;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/yor_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;zho_Hans.jsonl;CC BY-SA 4.0;1285910;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/zho_Hans.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;zho_Hant.jsonl;CC BY-SA 4.0;1251772;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/zho_Hant.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;zsm_Latn.jsonl;CC BY-SA 4.0;889648;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/zsm_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/data;zul_Latn.jsonl;CC BY-SA 4.0;899436;https://huggingface.co/datasets/facebook/belebele/resolve/main/data/zul_Latn.jsonl
+Originaux complets;Test de niveau/Belebele, Meta (CC BY-SA 4.0)/unused;belebele.py;CC BY-SA 4.0;3442;https://huggingface.co/datasets/facebook/belebele/resolve/main/unused/belebele.py
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);DONATE.md;Apache 2.0;2562;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/DONATE.md
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);EVAL.md;Apache 2.0;534;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/EVAL.md
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);README.md;Apache 2.0;6348;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/README.md
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);SAMPLES.md;Apache 2.0;5956;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/SAMPLES.md
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);VOICES.md;Apache 2.0;7625;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/VOICES.md
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);config.json;Apache 2.0;2351;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/config.json
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/eval;ArtificialAnalysis-2025-02-26.jpeg;Apache 2.0;939504;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/eval/ArtificialAnalysis-2025-02-26.jpeg
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/eval;TTS_Arena-2025-02-26.jpeg;Apache 2.0;560066;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/eval/TTS_Arena-2025-02-26.jpeg
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/eval;TTS_Spaces_Arena-2025-02-26.jpeg;Apache 2.0;515255;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/eval/TTS_Spaces_Arena-2025-02-26.jpeg
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0);kokoro-v1_0.pth;Apache 2.0;327212226;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/kokoro-v1_0.pth
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_alloy.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_alloy.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_aoede.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_aoede.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_bella.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_bella.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_heart.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_heart.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_jessica.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_jessica.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_kore.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_kore.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_nicole.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_nicole.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_nova.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_nova.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_river.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_river.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_sarah.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_sarah.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;af_sky.pt;Apache 2.0;523351;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/af_sky.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_adam.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_adam.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_echo.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_echo.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_eric.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_eric.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_fenrir.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_fenrir.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_liam.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_liam.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_michael.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_michael.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_onyx.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_onyx.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_puck.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_puck.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;am_santa.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/am_santa.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bf_alice.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bf_alice.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bf_emma.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bf_emma.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bf_isabella.pt;Apache 2.0;523440;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bf_isabella.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bf_lily.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bf_lily.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bm_daniel.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bm_daniel.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bm_fable.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bm_fable.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bm_george.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bm_george.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;bm_lewis.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/bm_lewis.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;ef_dora.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ef_dora.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;em_alex.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/em_alex.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;em_santa.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/em_santa.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;ff_siwis.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/ff_siwis.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;hf_alpha.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/hf_alpha.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;hf_beta.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/hf_beta.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;hm_omega.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/hm_omega.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;hm_psi.pt;Apache 2.0;523351;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/hm_psi.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;if_sara.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/if_sara.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;im_nicola.pt;Apache 2.0;523341;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/im_nicola.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;jf_alpha.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/jf_alpha.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;jf_gongitsune.pt;Apache 2.0;523351;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/jf_gongitsune.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;jf_nezumi.pt;Apache 2.0;523420;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/jf_nezumi.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;jf_tebukuro.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/jf_tebukuro.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;jm_kumo.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/jm_kumo.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;pf_dora.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/pf_dora.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;pm_alex.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/pm_alex.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;pm_santa.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/pm_santa.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zf_xiaobei.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zf_xiaobei.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zf_xiaoni.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zf_xiaoni.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zf_xiaoxiao.pt;Apache 2.0;523440;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zf_xiaoxiao.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zf_xiaoyi.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zf_xiaoyi.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zm_yunjian.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zm_yunjian.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zm_yunxi.pt;Apache 2.0;523425;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zm_yunxi.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zm_yunxia.pt;Apache 2.0;523430;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zm_yunxia.pt
+Originaux complets;Test de niveau/Voix Kokoro-82M (Apache 2.0)/voices;zm_yunyang.pt;Apache 2.0;523435;https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/voices/zm_yunyang.pt
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_cs (CC BY-SA 4.0);README.md;CC BY-SA 4.0;855;https://huggingface.co/datasets/UniversalCEFR/merlin_cs/resolve/main/README.md
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_cs (CC BY-SA 4.0);merlin-cs.json;CC BY-SA 4.0;533375;https://huggingface.co/datasets/UniversalCEFR/merlin_cs/resolve/main/merlin-cs.json
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_it (CC BY-SA 4.0);README.md;CC BY-SA 4.0;854;https://huggingface.co/datasets/UniversalCEFR/merlin_it/resolve/main/README.md
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_it (CC BY-SA 4.0);merlin-it.json;CC BY-SA 4.0;799867;https://huggingface.co/datasets/UniversalCEFR/merlin_it/resolve/main/merlin-it.json
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_de (CC BY-SA 4.0);README.md;CC BY-SA 4.0;854;https://huggingface.co/datasets/UniversalCEFR/merlin_de/resolve/main/README.md
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/merlin_de (CC BY-SA 4.0);merlin-de.json;CC BY-SA 4.0;1096280;https://huggingface.co/datasets/UniversalCEFR/merlin_de/resolve/main/merlin-de.json
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/elle_et (CC BY 4.0);README.md;CC BY 4.0;855;https://huggingface.co/datasets/UniversalCEFR/elle_et/resolve/main/README.md
+Originaux complets;Test de niveau/Copies notées, UniversalCEFR/elle_et (CC BY 4.0);elle.json;CC BY 4.0;3554564;https://huggingface.co/datasets/UniversalCEFR/elle_et/resolve/main/elle.json
+Originaux complets;Test de niveau/Voix Coqui;tts_models--fr--css10--vits.zip;BSD 3-Clause;100821187;https://github.com/coqui-ai/TTS/releases/download/v0.8.0_models/tts_models--fr--css10--vits.zip
+Originaux complets;Test de niveau/Voix Coqui;tts_models--de--css10--vits.zip;BSD 3-Clause;100932296;https://github.com/coqui-ai/TTS/releases/download/v0.8.0_models/tts_models--de--css10--vits.zip
+Originaux complets;Test de niveau/Voix Coqui;tts_models--de--thorsten--vits.zip;Apache 2.0;309016018;https://github.com/coqui-ai/TTS/releases/download/v0.7.0_models/tts_models--de--thorsten--vits.zip
+Originaux complets;Word Quest (préparation);idees.jsonl.gz;CC BY-SA 4.0;27507191;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/quetes-v1/idees.jsonl.gz
+Originaux complets;Word Quest (préparation);quetes.json;CC BY-SA 4.0;19664;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/quetes-v1/quetes.json
+Originaux complets;Trivia Time! (réponses de Wikidata, CC0);culture-wikidata-brut.jsonl.gz;CC0;3202634;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/culture-v1/culture-wikidata-brut.jsonl.gz
