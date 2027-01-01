@@ -56,3 +56,11 @@ for nom, cols in (('tous', list(range(9))), ('sans longueur du texte', list(rang
         print(l, 'langue jamais vue :', e(p), '| vue :', e(q))
     print('MODELE', nom, [round(float(x), 5) for x in fit(X, Y, L, cols)])
 json.dump({l: [round(float(x), 4) for x in ref(l, freq(l))] for l in FL if l != 'gl'}, open('ref.json', 'w')); print('REF', open('ref.json').read())
+# Textes témoins (écrits pour Cartouche) : le logiciel doit trouver les mêmes notes
+k = fit(X, Y, L, list(range(9))); RR = json.load(open('ref.json'))
+T = [('en', "Hello Tom. I am at home on Saturday. Come to my house at four. I live in Park Street. We can play football and eat pizza. Bye, Anna."),
+     ('en', "Last summer I wanted to visit my cousin in Leeds, but nothing went as planned. First, I missed the train because my alarm didn't ring. Then it started to rain, and I had forgotten my umbrella. I felt really angry and tired. Finally, my cousin came to the station by car and we laughed about it all evening."),
+     ('en', "While the arguments in favour of closing city centres to private cars are compelling, particularly with regard to air quality and public health, one should not underestimate the consequences for residents whose livelihood depends on accessibility. Admittedly, several municipalities have demonstrated that retail turnover may even increase; nevertheless, such outcomes presuppose reliable public transport, which many smaller towns conspicuously lack."),
+     ('fr', "Bonjour Paul. Viens chez moi samedi à trois heures. J'habite rue du Parc. On va jouer au foot et manger une pizza. À samedi !"),
+     ('fr', "Certes, interdire la voiture dans les centres-villes améliorerait la qualité de l'air ; encore faudrait-il que les transports publics soient suffisamment développés pour que les habitants des quartiers périphériques ne se sentent pas exclus. À défaut, une telle mesure risquerait d'accentuer des inégalités territoriales déjà préoccupantes.")]
+for l, t in T: print('TEMOIN', l, round(float(np.r_[np.array(traits(t, freq(l))) - np.array(RR[l]), 1] @ k), 3), np.round(traits(t, freq(l)), 4).tolist())

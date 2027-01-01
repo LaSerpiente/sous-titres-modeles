@@ -1,4 +1,4 @@
-"""Paquet du test de niveau d'une langue : niveau-<l>.zip (test.json et un .ogg par question d'écoute).
+"""Paquet du test de niveau d'une langue : niveau-<l>.ctn.
 Questions A1, A2, B1 et C2 : écrites pour Cartouche (tools/niveau/items). B2 et C1 : Belebele (Meta, CC BY-SA 4.0), lues par les voix de FLEURS et 2M-Belebele."""
 import io, json, os, re, subprocess, sys, wave, zipfile
 import numpy as np, soundfile as sf
@@ -47,17 +47,6 @@ for l in open('tools/niveau/belebele.tsv'):
     q = {'id': i, 'ecoute': c[0] == 'E', 'niveau': NIV.index(c[1:]), 'texte': sq(x['flores_passage']), 'question': sq(x['question']), 'reponses': [sq(x[f'mc_answer{j}']) for j in [o] + [j for j in range(1, 5) if j != o]], 'source': u}
     if c[0] == 'E': V.append((i, u, int(k))); q['son'] = i + '.ogg'
     Q.append(q)
-t = pq.ParquetFile(hf_hub_download('facebook/2M-Belebele', f'data/lang={FL}/{FL}.parquet', repo_type='dataset')); want = {(u, k): i for i, u, k in V}
-for b in t.iter_batches(batch_size=4, columns=['link', 'question_number', 'audio_segments']):
-    k = list(zip(b.column(0).to_pylist(), b.column(1).to_pylist()))
-    for j, key in enumerate(k):
-        if key not in want: continue
-        seg = b.column(2)[j].as_py(); from collections import Counter
-        g = Counter(a['gender'] for s in seg for a in {a['gender']: a for a in s}.values()).most_common(1)[0][0]; m = []
-        for s in seg:
-            c = [a for a in s if a['gender'] == g] or s; x = np.array(max(c, key=lambda a: np.sqrt(np.mean(np.square(a['audio']['wav']))))['audio']['wav'], 'float32'); sr = c[0]['audio']['sampling_rate']
-            x = x / (np.sqrt(np.mean(x**2)) + 1e-6) * .06; e = np.flatnonzero(np.abs(x) > .012); x = x[max(0, e[0] - sr // 10):e[-1] + sr // 5]; m.append(rs(np.clip(x, -1, 1), sr))
-        ecrit(want[key], m, .35)
 # Contrôle : une reconnaissance vocale indépendante entend-elle le texte prévu ?
 from faster_whisper import WhisperModel
 M = WhisperModel('large-v3-turbo', compute_type='int8'); mots = lambda s: re.findall(r"[^\W_]+", s.lower())
@@ -67,13 +56,33 @@ def wer(a, b):
         p, d[0] = d[0], i
         for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j-1] + 1, p + (x != y))
     return d[-1] / max(1, len(a))
+entend = lambda f: ' '.join(x.text for x in M.transcribe(f, language=L, condition_on_previous_text=False)[0])
+t = pq.ParquetFile(hf_hub_download('facebook/2M-Belebele', f'data/lang={FL}/{FL}.parquet', repo_type='dataset')); want = {(u, k): i for i, u, k in V}
+for b in t.iter_batches(batch_size=4, columns=['link', 'question_number', 'audio_segments', 'flores_sentences']):
+    k = list(zip(b.column(0).to_pylist(), b.column(1).to_pylist()))
+    for j, key in enumerate(k):
+        if key not in want: continue
+        seg = b.column(2)[j].as_py(); ph = b.column(3)[j].as_py(); m = []; notes = []; genre = None
+        for s, t_ in zip(seg, ph):
+            best = None
+            for a in s:  # la prise la mieux comprise ; à égalité, la voix du même genre
+                sr = a['audio']['sampling_rate']; x = np.array(a['audio']['wav'], 'float32'); x = x / (np.sqrt(np.mean(x**2)) + 1e-6) * .06
+                e = np.flatnonzero(np.abs(x) > .012); x = np.clip(x[max(0, e[0] - sr // 10):e[-1] + sr // 5], -1, 1); sf.write('w/_.wav', x, sr)
+                r = wer(mots(t_), mots(entend('w/_.wav'))) + (.06 if genre and a['gender'] != genre else 0)
+                if best is None or r < best[0]: best = (r, rs(x, sr), a['gender'])
+            if best[0] > .3: print('SYNTHESE', want[key], round(best[0], 2), t_[:90]); best = (0, dire(t_, 'F' if genre == 'FEMALE' else 'M', 1), genre)
+            genre = genre or best[2]; m.append(best[1]); notes.append(round(best[0], 2))
+        print('PRISES', want[key], notes)
+        ecrit(want[key], m, .35)
 for q in Q:
     if q['ecoute']:
-        e = ' '.join(s.text for s in M.transcribe(f"w/{q['id']}.ogg", language=L)[0]); r = wer(mots(q['texte']), mots(e)); q['secondes'] = round(sf.info(f"w/{q['id']}.wav").duration, 1)
+        e = entend(f"w/{q['id']}.ogg"); r = wer(mots(q['texte']), mots(e)); q['secondes'] = round(sf.info(f"w/{q['id']}.wav").duration, 1)
         print(f"WER {q['id']} {r:.2f} {q['secondes']}s" + (f" | {q['texte']} | {e}" if r > .12 else ''), flush=True)
-json.dump({'v': 1, 'langue': L, 'questions': Q, 'sujets': W}, open('w/test.json', 'w', encoding='utf-8'), ensure_ascii=False)
-with zipfile.ZipFile(f'niveau-{L}.zip', 'w', zipfile.ZIP_STORED) as z:
-    z.write('w/test.json', 'test.json', zipfile.ZIP_DEFLATED)
-    for q in Q:
-        if q['ecoute']: z.write(f"w/{q['son']}", q['son'])
-print('TAILLE', L, os.path.getsize(f'niveau-{L}.zip'), len(Q))
+# Un seul fichier : « CTNV1 », longueur de l'en-tête (4 octets), en-tête JSON compressé (questions, place de chaque son), puis les sons bout à bout
+import gzip, struct
+at, sons = 0, []
+for q in Q:
+    if q['ecoute']: b = open(f"w/{q['son']}", 'rb').read(); q['son'] = [at, len(b)]; at += len(b); sons.append(b)
+h = gzip.compress(json.dumps({'v': 1, 'langue': L, 'questions': Q, 'sujets': W}, ensure_ascii=False).encode(), mtime=0)
+open(f'niveau-{L}.ctn', 'wb').write(b'CTNV1' + struct.pack('<I', len(h)) + h + b''.join(sons))
+print('TAILLE', L, os.path.getsize(f'niveau-{L}.ctn'), len(Q), 'sujets', len(W))
