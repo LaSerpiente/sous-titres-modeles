@@ -4,6 +4,8 @@ jobs:
   voxcpm:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
       - run: |
           pip -q install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           pip -q install 'torch==2.9.1' 'torchaudio==2.9.1' voxcpm soundfile faster-whisper 'av<14'; pip list 2>/dev/null | grep -i torch
