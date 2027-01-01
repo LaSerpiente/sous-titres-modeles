@@ -1,0 +1,58 @@
+"""Modèle de niveau pour l'expression écrite : traits simples (calculés aussi dans le logiciel, en Dart), ancrés sur les mêmes textes de
+référence dans chaque langue (Belebele/FLORES, parallèles), appris sur des copies d'apprenants notées par des examinateurs :
+MERLIN (de, it, cs ; CC BY-SA 4.0), ELLE (et ; CC BY 4.0), ZAEBUC (ar ; CC BY-SA 4.0), ICLE500 (en ; CC0)."""
+import json, re, gzip, math, sys, subprocess, collections
+import numpy as np
+from huggingface_hub import hf_hub_download, HfApi
+api = HfApi(); NUM = {'A1':0,'A2':1,'B1':2,'B2':3,'C1':4,'C2':5,'A2+':1.5,'B1+':2.5,'B2+':3.5}
+SETS = {'de':'merlin_de','it':'merlin_it','cs':'merlin_cs','et':'elle_et','ar':'zaebuc_ar','en':'icle500_en'}
+FL = dict(en='eng_Latn',fr='fra_Latn',es='spa_Latn',it='ita_Latn',de='deu_Latn',pt='por_Latn',cs='ces_Latn',et='est_Latn',ar='arb_Arab',nl='nld_Latn',sv='swe_Latn',ca='cat_Latn',el='ell_Grek',ro='ron_Latn',ru='rus_Cyrl',uk='ukr_Cyrl',pl='pol_Latn',he='heb_Hebr',fa='pes_Arab',hi='hin_Deva',tr='tur_Latn',ko='kor_Hang',fi='fin_Latn',hr='hrv_Latn',bg='bul_Cyrl',hu='hun_Latn',da='dan_Latn',id='ind_Latn',gl='glg_Latn',no='nob_Latn',vi='vie_Latn',sk='slk_Latn',sl='slv_Latn',lv='lvs_Latn',lt='lit_Latn')
+W = re.compile(r"[^\W\d_]+(?:[\u0300-\u036F\u064B-\u0652\u0900-\u097F]*[^\W\d_]*)*(?:['’-][^\W\d_]+)*")
+def freq(l):
+    for t, n in (('freq-v1',f'freq-{l}.txt.gz'),('langues-v1',f'freq-{l}.txt.gz'),('langues-v2',f'freq-{l}.txt.gz'),('langues-v3',f'freq-{l}.txt.gz')):
+        if subprocess.run(['gh','release','download',t,'-p',n,'-D','f','--clobber'],capture_output=True).returncode==0: break
+    return {w.strip(): i for i, w in enumerate(gzip.open(f'f/{n}','rt',encoding='utf-8')) if w.strip()}
+def traits(txt, F):
+    txt = txt.replace('’',"'"); w = [x.lower() for x in W.findall(txt)]; n = len(w)
+    if n < 5: return None
+    s = max(1, len([x for x in re.split(r'[.!?…؟।。！？\n]+', txt) if W.search(x)]))
+    def rank(x):
+        r = F.get(x)
+        if r is None and re.search(r"['-]", x):
+            p = [F.get(y) for y in re.split(r"['-]", x) if y]; r = max(p) if p and all(y is not None for y in p) else None
+        return r
+    r = [rank(x) for x in w]; k = len(set(w)); m = lambda a, b: sum(1 for x in r if x is not None and a <= x < b) / n
+    return [math.log(n), math.log(n / s), k / math.sqrt(2 * n), m(0, 200), m(200, 1000), m(1000, 5000), m(5000, 10**9), r.count(None) / n, sum(map(len, w)) / n]
+NOMS = ['log mots','log mots/phrase','guiraud','top200','200-1000','1000-5000','5000+','inconnus','longueur']
+def ref(l, F):
+    p = [x for x in api.list_repo_files('facebook/belebele', repo_type='dataset') if FL[l] in x][0]
+    t = list(dict.fromkeys(json.loads(x)['flores_passage'] for x in open(hf_hub_download('facebook/belebele', p, repo_type='dataset'))))
+    # par paquets de deux passages : longueur d'une copie
+    return np.mean([traits(t[i] + ' ' + t[i+1], F) for i in range(0, len(t) - 1, 2)], 0)
+X, Y, L, R = [], [], [], {}
+for l, d in SETS.items():
+    F = freq(l); R[l] = ref(l, F); f = [x for x in api.list_repo_files('UniversalCEFR/' + d, repo_type='dataset') if x.endswith('.json')][0]
+    for r in json.load(open(hf_hub_download('UniversalCEFR/' + d, f, repo_type='dataset'))):
+        if r['cefr_level'] not in NUM: continue
+        t = traits(r['text'], F)
+        if t: X.append(np.array(t) - R[l]); Y.append(NUM[r['cefr_level']]); L.append(l)
+X, Y, L = np.array(X), np.array(Y), np.array(L); print('copies', len(Y), collections.Counter(L))
+for l in SETS: print(l, 'ref', np.round(R[l], 2)); [print('  ', n, [(k, round(float(X[(L==l)&(np.floor(Y)==k)][:, i].mean()), 2)) for k in range(6) if ((L==l)&(np.floor(Y)==k)).sum() > 15]) for i, n in enumerate(NOMS)]
+def qwk(a, b):
+    a, b = np.clip(np.round(a), 0, 5).astype(int), np.clip(np.round(b), 0, 5).astype(int); O = np.zeros((6, 6)); np.add.at(O, (a, b), 1); w = (np.arange(6)[:, None] - np.arange(6))**2; E = np.outer(O.sum(1), O.sum(0)) / O.sum(); return 1 - (w * O).sum() / (w * E).sum()
+def fit(X, Y, L, cols, lam=3):
+    # chaque (langue, niveau) pèse pareil
+    c = collections.Counter(zip(L, np.floor(Y))); w = np.array([1 / max(c[(a, b)], 20) for a, b in zip(L, np.floor(Y))]); w /= w.mean()
+    A = np.c_[X[:, cols], np.ones(len(X))]; m = (A * w[:, None]).sum(0) / w.sum(); s = np.sqrt((w[:, None] * (A - m)**2).sum(0) / w.sum()); s[-1] = 1; m[-1] = 0
+    B = (A - m) / s; G = np.eye(B.shape[1]) * lam; G[-1, -1] = 0; z = np.linalg.solve(B.T @ (B * w[:, None]) + G, B.T @ (w * Y)); k = z / s; k[-1] = z[-1] - (z[:-1] * m[:-1] / s[:-1]).sum(); return k
+ap = lambda k, X, cols: np.c_[X[:, cols], np.ones(len(X))] @ k
+for nom, cols in (('tous', list(range(9))), ('sans longueur du texte', list(range(1, 9))), ('longueur seule', [0])):
+    print('##', nom)
+    for l in SETS:
+        te = L == l; p = ap(fit(X[~te], Y[~te], L[~te], cols), X[te], cols); y = Y[te]; i = np.random.RandomState(0).permutation(te.sum()); Xl, yl = X[te], y; q = np.zeros(len(y))
+        for f in range(5):
+            h = np.zeros(len(y), bool); h[i[f::5]] = True; q[h] = ap(fit(np.r_[X[~te], Xl[~h]], np.r_[Y[~te], yl[~h]], np.r_[L[~te], np.full((~h).sum(), l)], cols), Xl[h], cols)
+        e = lambda p: f'QWK {qwk(y, p):.2f} corr {np.corrcoef(y, p)[0,1]:.2f} écart {np.abs(y-p).mean():.2f} biais {(p-y).mean():+.2f} exact {np.mean(np.abs(np.round(p)-np.floor(y+.01))<1):.2f} à un près {np.mean(np.abs(np.round(p)-np.floor(y+.01))<=1):.2f}'
+        print(l, 'langue jamais vue :', e(p), '| vue :', e(q))
+    print('MODELE', nom, [round(float(x), 5) for x in fit(X, Y, L, cols)])
+json.dump({l: [round(float(x), 4) for x in ref(l, freq(l))] for l in FL}, open('ref.json', 'w')); print('REF', open('ref.json').read())

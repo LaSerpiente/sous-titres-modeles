@@ -1,8 +1,14 @@
 name: Test de niveau, exploration
 on: workflow_dispatch
+env: {GH_TOKEN: '${{ github.token }}'}
 jobs:
-  x:
+  ecrit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install huggingface_hub pyarrow; python3 tools/niveau/explore.py
+      - run: pip -q install huggingface_hub pyarrow numpy; python3 -u tools/niveau/ecrit.py
+  choix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install huggingface_hub pyarrow; python3 tools/niveau/choix.py
