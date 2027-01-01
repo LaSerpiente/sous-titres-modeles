@@ -114,6 +114,6 @@ Construire le logiciel hors ligne;outils;innosetup-6.7.4.exe;Inno Setup License;
 Construire le logiciel hors ligne;outils;mpv-dev-x86_64-20230924-git-652a1dd.7z;GPL/LGPL;8785710;https://github.com/media-kit/libmpv-win32-video-build/releases/download/2023-09-24/mpv-dev-x86_64-20230924-git-652a1dd.7z
 Construire le logiciel hors ligne;outils;ANGLE.7z;BSD-3;5035414;https://github.com/alexmercerind/flutter-windows-ANGLE-OpenGL-ES/releases/download/v1.0.1/ANGLE.7z
 Construire le logiciel hors ligne;outils;nuget.exe;Apache 2.0;8772984;https://dist.nuget.org/win-x86-commandline/latest/nuget.exe
-Construire le logiciel hors ligne;outils/nuget;microsoft.windows.cppwinrt.2.0.210503.1.nupkg;MIT;1000000;https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/2.0.210503.1
+Construire le logiciel hors ligne;outils/nuget;microsoft.windows.cppwinrt.2.0.210503.1.nupkg;MIT;644446;https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/2.0.210503.1
 Construire le logiciel hors ligne;outils;vs_BuildTools.exe;Licence Microsoft;4472384;https://aka.ms/vs/17/release/vs_BuildTools.exe
 Construire le logiciel hors ligne;outils/source de LAME;lame-3.100.tar.gz;LGPL 2;1524133;https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz

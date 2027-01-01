@@ -18,7 +18,8 @@ $env:PUB_CACHE = "$Travail\paquets"
 git config --global --add safe.directory ("$Travail\flutter".Replace('\', '/'))
 flutter --disable-analytics | Out-Null
 Etape 'Paquets Dart'
-$p = @(Get-ChildItem "$outils\paquets" -Filter *.tar.gz | ForEach-Object FullName)
+# Ceux du logiciel, et ceux de l'outil Flutter, fournis avec lui
+$p = @(Get-ChildItem "$outils\paquets", "$Travail\flutter\.pub-preload-cache" -Filter *.tar.gz -Force | ForEach-Object FullName)
 # Par petits lots : une ligne de commande a une longueur limite
 for ($i = 0; $i -lt $p.Count; $i += 30) { dart pub cache preload @($p[$i..([Math]::Min($i + 29, $p.Count - 1))]); Juste 'Paquets non ranges' }
 Push-Location $app
