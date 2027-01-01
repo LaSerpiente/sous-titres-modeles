@@ -1,0 +1,21 @@
+name: Test de niveau, paquets
+on: {workflow_dispatch: {inputs: {publier: {default: 'non'}, langues: {default: '["en","fr","es","it","de","pt"]'}}}}
+permissions: {contents: write}
+env: {GH_TOKEN: '${{ github.token }}'}
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {l: "${{ fromJson(inputs.langues) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          sudo apt-get -qq update; sudo apt-get -qq install -y espeak-ng ffmpeg
+          pip -q install torch --index-url https://download.pytorch.org/whl/cpu; pip -q install kokoro piper-tts soundfile numpy huggingface_hub pyarrow faster-whisper
+          python3 -u tools/niveau/pack.py ${{ matrix.l }}
+      - if: ${{ inputs.publier == 'oui' }}
+        run: |
+          gh release view niveau-v1 >/dev/null 2>&1 || gh release create niveau-v1 --latest=false --title "Test de niveau" --notes "Test de positionnement (compréhension écrite, compréhension orale, expression écrite) de Cartouche, CC BY-SA 4.0. Questions A1, A2, B1 et C2 originales ; B2 et C1 : Belebele (Meta, CC BY-SA 4.0), voix de FLEURS (CC BY 4.0) et 2M-Belebele (CC BY-SA 4.0) ; voix de synthèse Kokoro (Apache 2.0) et Piper." || true
+          gh release upload niveau-v1 niveau-${{ matrix.l }}.zip --clobber

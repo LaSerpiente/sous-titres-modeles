@@ -55,4 +55,4 @@ for nom, cols in (('tous', list(range(9))), ('sans longueur du texte', list(rang
         e = lambda p: f'QWK {qwk(y, p):.2f} corr {np.corrcoef(y, p)[0,1]:.2f} écart {np.abs(y-p).mean():.2f} biais {(p-y).mean():+.2f} exact {np.mean(np.abs(np.round(p)-np.floor(y+.01))<1):.2f} à un près {np.mean(np.abs(np.round(p)-np.floor(y+.01))<=1):.2f}'
         print(l, 'langue jamais vue :', e(p), '| vue :', e(q))
     print('MODELE', nom, [round(float(x), 5) for x in fit(X, Y, L, cols)])
-json.dump({l: [round(float(x), 4) for x in ref(l, freq(l))] for l in FL}, open('ref.json', 'w')); print('REF', open('ref.json').read())
+json.dump({l: [round(float(x), 4) for x in ref(l, freq(l))] for l in FL if l != 'gl'}, open('ref.json', 'w')); print('REF', open('ref.json').read())
