@@ -5,8 +5,9 @@ import numpy as np, soundfile as sf
 from huggingface_hub import hf_hub_download
 import pyarrow.parquet as pq
 L = sys.argv[1]; FL = dict(en='eng_Latn', fr='fra_Latn', es='spa_Latn', it='ita_Latn', de='deu_Latn', pt='por_Latn')[L]
-K = {'en': ('a', 'af_heart', 'am_michael'), 'fr': ('f', 'ff_siwis', None), 'es': ('e', 'ef_dora', 'em_alex'), 'it': ('i', 'if_sara', 'im_nicola')}
-P = {'fr': (None, 'fr/fr_FR/tom/medium/fr_FR-tom-medium'), 'de': ('de/de_DE/kerstin/low/de_DE-kerstin-low', 'de/de_DE/thorsten/high/de_DE-thorsten-high'), 'pt': ('pt/pt_BR/', 'pt/pt_PT/tugão/medium/pt_PT-tugão-medium')}
+K = {'en': ('a', 'af_heart', 'am_michael'), 'fr': ('f', 'ff_siwis', None), 'es': ('e', 'ef_dora', 'em_alex'), 'it': ('i', 'if_sara', 'im_nicola'), 'pt': ('p', 'pf_dora', 'pm_alex')}
+# Voix Coqui (Apache 2.0 et BSD), apprises sur des données libres : Thorsten (CC0), CSS10 (domaine public)
+P = {'fr': (None, 'tts_models/fr/css10/vits'), 'de': ('tts_models/de/css10/vits-neon', 'tts_models/de/thorsten/vits')}
 NIV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']; LENT = {0: .86, 1: .92, 2: 1.0, 5: 1.0}
 os.makedirs('w', exist_ok=True); SR = 24000
 def rs(x, sr):
@@ -18,13 +19,11 @@ def dire(t, g, v):
         from kokoro import KPipeline
         kp = _k.get(0) or _k.setdefault(0, KPipeline(lang_code=k[0], repo_id='hexgrad/Kokoro-82M'))
         return np.concatenate([a.numpy() for _, _, a in kp(t, voice=voix, speed=v)])
-    from piper import PiperVoice, SynthesisConfig
+    from TTS.api import TTS
     n = P[L][0 if g == 'F' else 1]
-    if n not in _p:
-        m = hf_hub_download('rhasspy/piper-voices', n + '.onnx'); c = hf_hub_download('rhasspy/piper-voices', n + '.onnx.json'); _p[n] = PiperVoice.load(m, c)
-        print('CARTE', n, open(hf_hub_download('rhasspy/piper-voices', n.rsplit('/', 1)[0] + '/MODEL_CARD')).read().replace('\n', ' ')[:500])
-    b = io.BytesIO(); w = wave.open(b, 'wb'); _p[n].synthesize_wav(t, w, syn_config=SynthesisConfig(length_scale=1 / v)); w.close(); b.seek(0)
-    x, sr = sf.read(b, dtype='float32'); return rs(x, sr)
+    if n not in _p: _p[n] = TTS(n, progress_bar=False)
+    m = _p[n].synthesizer.tts_model; m.length_scale = 1 / v
+    return rs(np.array(_p[n].tts(t), 'float32'), _p[n].synthesizer.output_sample_rate)
 def ecrit(i, morceaux, pause):
     s = []
     for m in morceaux: s += [m, np.zeros(int(SR * pause), 'float32')]

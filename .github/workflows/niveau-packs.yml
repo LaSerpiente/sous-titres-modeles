@@ -13,9 +13,10 @@ jobs:
         with: {python-version: '3.11'}
       - run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y espeak-ng ffmpeg
-          pip -q install torch --index-url https://download.pytorch.org/whl/cpu; pip -q install kokoro piper-tts soundfile numpy huggingface_hub pyarrow faster-whisper
+          pip -q install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          case ${{ matrix.l }} in fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';; de) pip -q install 'coqui-tts<0.26' 'transformers<4.50';; *) pip -q install kokoro 'transformers<4.50';; esac; pip -q install soundfile 'numpy<2.3' huggingface_hub pyarrow faster-whisper 'av<14'
           python3 -u tools/niveau/pack.py ${{ matrix.l }}
       - if: ${{ inputs.publier == 'oui' }}
         run: |
-          gh release view niveau-v1 >/dev/null 2>&1 || gh release create niveau-v1 --latest=false --title "Test de niveau" --notes "Test de positionnement (compréhension écrite, compréhension orale, expression écrite) de Cartouche, CC BY-SA 4.0. Questions A1, A2, B1 et C2 originales ; B2 et C1 : Belebele (Meta, CC BY-SA 4.0), voix de FLEURS (CC BY 4.0) et 2M-Belebele (CC BY-SA 4.0) ; voix de synthèse Kokoro (Apache 2.0) et Piper." || true
+          gh release view niveau-v1 >/dev/null 2>&1 || gh release create niveau-v1 --latest=false --title "Test de niveau" --notes "Test de positionnement (compréhension écrite, compréhension orale, expression écrite) de Cartouche, CC BY-SA 4.0. Questions A1, A2, B1 et C2 originales ; B2 et C1 : Belebele (Meta, CC BY-SA 4.0), voix de FLEURS (CC BY 4.0) et 2M-Belebele (CC BY-SA 4.0) ; voix de synthèse Kokoro (Apache 2.0), Coqui/Thorsten (Apache 2.0) et CSS10 (BSD)." || true
           gh release upload niveau-v1 niveau-${{ matrix.l }}.zip --clobber
