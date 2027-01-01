@@ -1,4 +1,4 @@
-Part;Dossier;Fichier;Licence;Taille (octets);Adresse
+﻿Part;Dossier;Fichier;Licence;Taille (octets);Adresse
 Construire le logiciel hors ligne;outils/paquets;archive-4.8.3.tar.gz;Licence libre, dans le paquet;413405;https://pub.dev/api/archives/archive-4.8.3.tar.gz
 Construire le logiciel hors ligne;outils/paquets;args-2.7.0.tar.gz;Licence libre, dans le paquet;46690;https://pub.dev/api/archives/args-2.7.0.tar.gz
 Construire le logiciel hors ligne;outils/paquets;async-2.13.1.tar.gz;Licence libre, dans le paquet;85402;https://pub.dev/api/archives/async-2.13.1.tar.gz
@@ -117,3 +117,4 @@ Construire le logiciel hors ligne;outils;nuget.exe;Apache 2.0;8772984;https://di
 Construire le logiciel hors ligne;outils/nuget;microsoft.windows.cppwinrt.2.0.210503.1.nupkg;MIT;644446;https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/2.0.210503.1
 Construire le logiciel hors ligne;outils;vs_BuildTools.exe;Licence Microsoft;4472384;https://aka.ms/vs/17/release/vs_BuildTools.exe
 Construire le logiciel hors ligne;outils/source de LAME;lame-3.100.tar.gz;LGPL 2;1524133;https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+Construire le logiciel hors ligne;outils;Git-2.56.1.2-64-bit.exe;GPL 2;75244576;https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe

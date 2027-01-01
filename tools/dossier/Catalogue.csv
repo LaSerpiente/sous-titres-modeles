@@ -1252,12 +1252,44 @@ CC BY-SA 4.0 (à partager sur le site);Langues/norvégien;SOURCES-LEX-no.txt;CC 
 CC BY-SA 4.0 (à partager sur le site);Langues/slovaque;SOURCES-LEX-sk.txt;CC BY-SA 4.0;536;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/langues-v3/SOURCES-LEX-sk.txt
 CC BY-SA 4.0 (à partager sur le site);Langues/slovène;SOURCES-LEX-sl.txt;CC BY-SA 4.0;536;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/langues-v3/SOURCES-LEX-sl.txt
 CC BY-SA 4.0 (à partager sur le site);Langues/vietnamien;SOURCES-LEX-vi.txt;CC BY-SA 4.0;536;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/langues-v3/SOURCES-LEX-vi.txt
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-en.ctn;CC BY-SA 4.0;2161651;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-en.ctn
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-fr.ctn;CC BY-SA 4.0;2238718;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-fr.ctn
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-es.ctn;CC BY-SA 4.0;2202687;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-es.ctn
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-it.ctn;CC BY-SA 4.0;2409727;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-it.ctn
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-de.ctn;CC BY-SA 4.0;2597681;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-de.ctn
-CC BY-SA 4.0 (à partager sur le site);Test de niveau (CECRL);niveau-pt.ctn;CC BY-SA 4.0;2332264;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-pt.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-en.ctn;CC BY-SA 4.0;2161651;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-en.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-fr.ctn;CC BY-SA 4.0;2238718;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-fr.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-es.ctn;CC BY-SA 4.0;2202687;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-es.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-it.ctn;CC BY-SA 4.0;2409727;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-it.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-de.ctn;CC BY-SA 4.0;2597681;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-de.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-pt.ctn;CC BY-SA 4.0;2332264;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-pt.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-nl.ctn;CC BY-SA 4.0;2270977;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-nl.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-sv.ctn;CC BY-SA 4.0;2566635;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-sv.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-da.ctn;CC BY-SA 4.0;2395396;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-da.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-no.ctn;CC BY-SA 4.0;2281833;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-no.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ca.ctn;CC BY-SA 4.0;2342523;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ca.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-gl.ctn;CC BY-SA 4.0;2326860;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-gl.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-el.ctn;CC BY-SA 4.0;2663446;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-el.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ro.ctn;CC BY-SA 4.0;2644183;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ro.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ru.ctn;CC BY-SA 4.0;2525850;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ru.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-uk.ctn;CC BY-SA 4.0;2546281;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-uk.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-pl.ctn;CC BY-SA 4.0;2556524;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-pl.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-cs.ctn;CC BY-SA 4.0;2435232;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-cs.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-sk.ctn;CC BY-SA 4.0;2485292;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-sk.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-sl.ctn;CC BY-SA 4.0;2384672;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-sl.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-hr.ctn;CC BY-SA 4.0;2495841;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-hr.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-bg.ctn;CC BY-SA 4.0;2573606;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-bg.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-zh.ctn;CC BY-SA 4.0;2219461;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-zh.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ja.ctn;CC BY-SA 4.0;2615623;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ja.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ko.ctn;CC BY-SA 4.0;2613570;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ko.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-th.ctn;CC BY-SA 4.0;2403863;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-th.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-vi.ctn;CC BY-SA 4.0;2422423;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-vi.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-id.ctn;CC BY-SA 4.0;2694759;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-id.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-hi.ctn;CC BY-SA 4.0;2835722;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-hi.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-ar.ctn;CC BY-SA 4.0;2561726;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-ar.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-fa.ctn;CC BY-SA 4.0;2758106;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-fa.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-tr.ctn;CC BY-SA 4.0;2445268;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-tr.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-he.ctn;CC BY-SA 4.0;2213846;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-he.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-fi.ctn;CC BY-SA 4.0;2693653;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-fi.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-et.ctn;CC BY-SA 4.0;2536821;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-et.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-hu.ctn;CC BY-SA 4.0;2560080;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-hu.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-lv.ctn;CC BY-SA 4.0;2563240;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-lv.ctn
+CC BY-SA 4.0 (à partager sur le site);Test de niveau;niveau-lt.ctn;CC BY-SA 4.0;2613553;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/niveau-v1/niveau-lt.ctn
 CC BY-SA 4.0 (à partager sur le site);Word Quest/Agriculture et jardin;quete-agriculture-ar.tsv.gz;CC BY-SA 4.0;1275;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/quetes-v1/quete-agriculture-ar.tsv.gz
 CC BY-SA 4.0 (à partager sur le site);Word Quest/Agriculture et jardin;quete-agriculture-bg.tsv.gz;CC BY-SA 4.0;2177;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/quetes-v1/quete-agriculture-bg.tsv.gz
 CC BY-SA 4.0 (à partager sur le site);Word Quest/Agriculture et jardin;quete-agriculture-ca.tsv.gz;CC BY-SA 4.0;2467;https://github.com/LaSerpiente/sous-titres-modeles/releases/download/quetes-v1/quete-agriculture-ca.tsv.gz
