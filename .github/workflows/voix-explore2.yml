@@ -1,0 +1,33 @@
+name: Voix libres pour le test de niveau (2)
+on: workflow_dispatch
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip -q install supertonic faster-whisper soundfile huggingface_hub
+          cat > v.py <<'P'
+          import re, time, json, numpy as np, soundfile as sf
+          from huggingface_hub import HfApi
+          api = HfApi()
+          for q in (dict(author='proxectonos', search='tts'), dict(search='persian tts'), dict(search='tts-fa'), dict(search='catalan tts'), dict(author='projecte-aina', search='tts'), dict(search='piper fa_IR')):
+              for m in list(api.list_models(**q, limit=40)): print('HF', m.id, [t for t in m.tags if t.startswith('license')], m.downloads)
+          fs = api.list_repo_files('rhasspy/piper-voices')
+          from huggingface_hub import hf_hub_download
+          for f in fs:
+              if f.endswith('MODEL_CARD') and f.split('/')[0] in ('fa', 'ca', 'gl', 'he', 'no', 'th'): print('PIPER', f, ' '.join(open(hf_hub_download('rhasspy/piper-voices', f)).read().split())[:600])
+          from supertonic import TTS
+          import inspect
+          t = TTS(auto_download=True); print('SIG', inspect.signature(t.synthesize), [x for x in dir(t) if not x.startswith('_')])
+          from faster_whisper import WhisperModel
+          W = WhisperModel('large-v3-turbo', compute_type='int8')
+          for l in 'nl sv da ro pl cs sk hr sl bg hu et fi lv lt el ru uk tr ar hi id vi ja ko'.split():
+              x = [i.split('|')[1] for i in open(f'tools/niveau/items/{l}.txt', encoding='utf-8') if i.startswith('EB1')][0]
+              for v in ('F1', 'M1'):
+                  a = time.time(); w, d = t.synthesize(x[3:], voice_style=t.get_voice_style(voice_name=v), lang=l); w = np.array(w).reshape(-1); sf.write('a.wav', w, 44100); c = time.time() - a
+                  print('SUPER', l, v, round(len(w) / 44100, 1), 's, calcul', round(c, 1), '|', x[3:160], '|', ' '.join(s.text for s in W.transcribe('a.wav', language=l)[0])[:160], flush=True)
+          P
+          python3 v.py
