@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           pip -q install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cpu
-          pip -q install 'torch==2.9.1' 'torchaudio==2.9.1' voxcpm soundfile faster-whisper; pip list 2>/dev/null | grep -i torch
+          pip -q install 'torch==2.9.1' 'torchaudio==2.9.1' voxcpm soundfile faster-whisper 'av<14'; pip list 2>/dev/null | grep -i torch
           cat > v.py <<'P'
           import time, soundfile as sf
           from voxcpm import VoxCPM
