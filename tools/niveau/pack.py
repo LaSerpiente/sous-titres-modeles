@@ -14,9 +14,9 @@ K = {'en': ('a', 'af_heart', 'am_michael'), 'fr': ('f', 'ff_siwis', None), 'es':
 # Coqui (Apache 2.0 et BSD), apprises sur des données libres : Thorsten (CC0), CSS10 (domaine public)
 P = {'fr': (None, 'tts_models/fr/css10/vits'), 'de': ('tts_models/de/css10/vits-neon', 'tts_models/de/thorsten/vits')}
 NOS = {'F': 'proxectonos/Nos_TTS-celtia-vits-graphemes', 'M': 'proxectonos/Nos_TTS-brais-vits-graphemes'}  # Proxecto Nós (Apache 2.0)
-# Piper : Festcat (CC BY-SA 3.0), Amir (CC0). Un nombre : le demi-ton dont la voix est montée, faute de voix de femme libre
-PIPER = {'ca': ('ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium', 'ca/ca_ES/upc_pau/x_low/ca_ES-upc_pau-x_low'), 'fa': (5, 'fa/fa_IR/amir/medium/fa_IR-amir-medium')}
-VOX = ('he', 'th', 'no')  # VoxCPM2 (Apache 2.0). Les autres langues : Supertonic 3 (OpenRAIL-M)
+# Piper : Festcat (CC BY-SA 3.0), Ganji (CC0). Un nombre : le demi-ton dont la voix est montée, faute de voix de femme libre
+PIPER = {'ca': ('ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium', 'ca/ca_ES/upc_pau/x_low/ca_ES-upc_pau-x_low'), 'fa': (5, 'fa/fa_IR/ganji/medium/fa_IR-ganji-medium')}
+VOX = ('he', 'th', 'no', 'vi')  # VoxCPM2 (Apache 2.0). Les autres langues : Supertonic 3 (OpenRAIL-M)
 NIV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']; LENT = {0: .86, 1: .92, 2: 1.0, 5: 1.0}
 os.makedirs('w', exist_ok=True); SR = 24000
 def rs(x, sr):
@@ -33,16 +33,16 @@ def piper(n, t, v):
     c = list(_p[n].synthesize(t, SynthesisConfig(length_scale=1 / v)))
     return rs(np.concatenate([a.audio_float_array for a in c]).astype('float32'), c[0].sample_rate)
 def dire(t, g, v):
-    """Le texte sans guillemets ni tirets longs, que toutes les voix ne savent pas lire. Galicien et norvégien : l'essai le mieux compris."""
+    """Le texte sans guillemets ni tirets longs, que toutes les voix ne savent pas lire. Une reconnaissance vocale écoute chaque essai : le mieux compris reste."""
     t = re.sub(r'\s*[–—]\s*', ', ', re.sub('[„“”«»‚‘"\u200f]', '', t)).strip()
-    if L not in ('gl', 'no'): return voix(t, g, v)
+    if L in BASE: return voix(t, g, v)
     best = None
-    for u in ([t, ', ' + t, '. ' + t] if L == 'gl' else [t] * 3):
-        x = voix(u, g, v); r = wer(mots(t), mots(ecoute(x)))
-        if best is None or r < best[0]: best = (r, x)
-        if r < .08: break
+    for n in range(3):
+        x = voix((', ', '', '. ')[n] + t if L == 'gl' else t, g, v, n); r = wer(mots(t), mots(ecoute(x)))
+        if best is None or r < best[0] - .02: best = (r, x)
+        if r < .1: break
     return best[1]
-def voix(t, g, v):
+def voix(t, g, v, essai=0):
     k = K.get(L); nom = k and k[1 if g == 'F' else 2]
     if nom:
         from kokoro import KPipeline
@@ -73,7 +73,7 @@ def voix(t, g, v):
         return rs(np.array(_p[n].tts(t), 'float32'), _p[n].synthesizer.output_sample_rate)
     from supertonic import TTS
     m = _k.get(2) or _k.setdefault(2, TTS(auto_download=True))
-    w, _ = m.synthesize(t, voice_style=m.get_voice_style(voice_name=g + '1'), lang=L, speed=1.0 * v)
+    w, _ = m.synthesize(t, voice_style=m.get_voice_style(voice_name=f'{g}{essai + 1}'), lang=L, speed=1.0 * v)
     return rs(np.array(w, 'float32').reshape(-1), m.sample_rate if hasattr(m, 'sample_rate') else 44100)
 def ecrit(i, morceaux, pause):
     s = []
