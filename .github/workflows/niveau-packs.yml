@@ -14,7 +14,7 @@ jobs:
       - run: |
           sudo apt-get -qq update; sudo apt-get -qq install -y espeak-ng ffmpeg
           pip -q install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          case ${{ matrix.l }} in fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';; de) pip -q install 'coqui-tts<0.26' 'transformers<4.50';; *) pip -q install kokoro 'transformers<4.50';; esac; pip -q install soundfile huggingface_hub 'pyarrow<20' faster-whisper 'av<14'
+          case ${{ matrix.l }} in fr) pip -q install kokoro 'coqui-tts<0.26' 'transformers<4.50';; de) pip -q install 'coqui-tts<0.26' 'transformers<4.50';; *) pip -q install kokoro 'transformers<4.50';; esac; pip -q install soundfile huggingface_hub 'pyarrow<20' click faster-whisper 'av<14'
           python3 -u tools/niveau/pack.py ${{ matrix.l }}
       - if: ${{ inputs.publier == 'oui' }}
         run: |

@@ -64,3 +64,5 @@ T = [('en', "Hello Tom. I am at home on Saturday. Come to my house at four. I li
      ('fr', "Bonjour Paul. Viens chez moi samedi à trois heures. J'habite rue du Parc. On va jouer au foot et manger une pizza. À samedi !"),
      ('fr', "Certes, interdire la voiture dans les centres-villes améliorerait la qualité de l'air ; encore faudrait-il que les transports publics soient suffisamment développés pour que les habitants des quartiers périphériques ne se sentent pas exclus. À défaut, une telle mesure risquerait d'accentuer des inégalités territoriales déjà préoccupantes.")]
 for l, t in T: print('TEMOIN', l, round(float(np.r_[np.array(traits(t, freq(l))) - np.array(RR[l]), 1] @ k), 3), np.round(traits(t, freq(l)), 4).tolist())
+p = ap(k, X, list(range(9)))
+print('PRED', {l: [(q, int(((L==l)&(np.floor(Y)==q)).sum()), round(float(p[(L==l)&(np.floor(Y)==q)].mean()), 2), round(float(p[(L==l)&(np.floor(Y)==q)].std()), 2)) for q in range(6) if ((L==l)&(np.floor(Y)==q)).sum() > 10] for l in SETS})
