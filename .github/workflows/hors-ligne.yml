@@ -3,6 +3,7 @@ on: workflow_dispatch
 jobs:
   essai:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
@@ -22,8 +23,7 @@ jobs:
           Set-Content s\tools\asr_helper\bin\sous_titres_asr.dart 'void main() => print(1);'
           Compress-Archive s\* 'D:\res\Sources du logiciel 0.0.1.zip'
           # Plus d'internet pour les programmes de construction
-          New-NetFirewallRule -DisplayName coupe -Direction Outbound -Action Block -RemotePort 80,443 -Protocol TCP | Out-Null
-          Set-NetFirewallProfile -All -Enabled True
+          foreach ($h in 'pub.dev', 'pub.dartlang.org', 'storage.googleapis.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'api.nuget.org', 'www.nuget.org', 'flutter-io.cn', 'maven.google.com', 'dl.google.com') { Add-Content C:\Windows\System32\drivers\etc\hosts "127.0.0.1 $h" }
+          ipconfig /flushdns | Out-Null
           curl.exe -sS -m 10 https://pub.dev -o NUL; Write-Host "INTERNET code $LASTEXITCODE (0 = encore ouvert)"
           try { & D:\res\construire.ps1 -Travail D:\cartouche; Get-ChildItem D:\cartouche\logiciel-0.0.1\build\windows\x64\runner\Release | Format-Table Name, Length; Write-Host 'RESULTAT juste' } catch { Write-Host "RESULTAT echec : $_" }
-          Remove-NetFirewallRule -DisplayName coupe
