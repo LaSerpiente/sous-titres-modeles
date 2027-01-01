@@ -1,0 +1,30 @@
+name: Adresses des originaux du test de niveau
+on: workflow_dispatch
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip -q install huggingface_hub
+          cat > l.py <<'P'
+          from huggingface_hub import HfApi
+          import urllib.request, json
+          api = HfApi(); U = 'https://huggingface.co/'
+          def rep(r, t, ok=lambda p: True):
+              for x in api.list_repo_tree(r, repo_type=t, recursive=True):
+                  if getattr(x, 'size', None) is not None and ok(x.path): print('ORI', r, x.path, x.size, U + ('datasets/' if t == 'dataset' else '') + r + '/resolve/main/' + x.path, sep='\t')
+          rep('facebook/belebele', 'dataset')
+          L = ['eng_Latn', 'fra_Latn', 'spa_Latn', 'ita_Latn', 'deu_Latn', 'por_Latn']
+          rep('facebook/2M-Belebele', 'dataset', lambda p: '/' not in p or any(l in p for l in L))
+          rep('hexgrad/Kokoro-82M', 'model', lambda p: not p.endswith(('.wav', '.png', '.jpg')))
+          for d in api.list_datasets(author='UniversalCEFR'):
+              if any(k in d.id.lower() for k in ('merlin', 'elle', 'zaebuc', 'icle')):
+                  print('SET', d.id, [t for t in d.tags if t.startswith('license')]); rep(d.id, 'dataset')
+          m = json.load(urllib.request.urlopen('https://raw.githubusercontent.com/idiap/coqui-ai-TTS/dev/TTS/.models.json'))['tts_models']
+          for l, d, k in (('fr', 'css10', 'vits'), ('de', 'css10', 'vits-neon'), ('de', 'thorsten', 'vits')):
+              u = m[l][d][k].get('github_rls_url') or m[l][d][k].get('hf_url'); u = u[0] if isinstance(u, list) else u
+              try: s = urllib.request.urlopen(u).headers.get('Content-Length')
+              except Exception as e: s = repr(e)
+              print('ORI', 'coqui', f'{l}-{d}-{k}', s, u, m[l][d][k].get('license'), sep='\t')
+          P
+          python3 l.py
