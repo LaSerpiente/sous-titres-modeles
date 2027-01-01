@@ -1,0 +1,45 @@
+name: Voix libres pour le test de niveau
+on: workflow_dispatch
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip -q install huggingface_hub
+          cat > l.py <<'P'
+          from huggingface_hub import HfApi, hf_hub_download
+          import urllib.request, json, re
+          api = HfApi()
+          b = {x.path for x in api.list_repo_tree('facebook/belebele', repo_type='dataset', recursive=True)}; m = [x.path for x in api.list_repo_tree('facebook/2M-Belebele', repo_type='dataset', recursive=True)]
+          for c in 'bul hrv dan est fin glg hun ind lvs lit nob slk slv vie nld swe cat ron pol ces ell rus ukr tur arb pes heb hin jpn kor zho tha'.split():
+              print('BEL', c, [p for p in b if f'{c}_' in p], sorted({p.split('/')[1] for p in m if f'{c}_' in p}))
+          T = json.load(urllib.request.urlopen('https://raw.githubusercontent.com/idiap/coqui-ai-TTS/dev/TTS/.models.json'))['tts_models']
+          for l in 'bg hr da et fi gl hu id lv lt no sk sl vi nl sv ca ro pl cs el ru uk tr ar fa he hi ja ko zh th'.split():
+              for k in T:
+                  if k.split('-')[0] == l:
+                      for d in T[k]:
+                          for a, x in T[k][d].items(): print('COQ', k, d, a, '|', x.get('license'), '|', x.get('author'), '|', str(x.get('description'))[:120])
+          for r in ('openbmb/VoxCPM2', 'proxectonos/Nos_TTS-sabela-vits-phonemes', 'proxectonos/Nos_TTS-celtia-vits-graphemes', 'k2-fsa/OmniVoice', 'ResembleAI/chatterbox', 'projecte-aina/matxa-tts-cat-multiaccent'):
+              try:
+                  i = api.model_info(r); print('MOD', r, [t for t in i.tags if 'license' in t], [(s.rfilename) for s in i.siblings][:25])
+                  t = open(hf_hub_download(r, 'README.md')).read(); print('\n'.join('  README ' + x[:400] for x in t.split('\n') if re.search('licen|commercial|language', x, re.I))[:2500])
+              except Exception as e: print('MOD', r, repr(e)[:200])
+          P
+          python3 l.py
+  voxcpm:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip -q install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip -q install voxcpm soundfile faster-whisper
+          cat > v.py <<'P'
+          import time, soundfile as sf
+          from voxcpm import VoxCPM
+          m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False)
+          from faster_whisper import WhisperModel
+          W = WhisperModel('large-v3-turbo', compute_type='int8')
+          for l, t in {'th': '(A young woman, clear and calm voice)สวัสดีค่ะ ฉันชื่อจูเลีย ฉันมาจากเบอร์ลิน แต่ฉันอยู่ที่โรม ฉันเป็นพยาบาล', 'ru': '(A man, clear and calm voice)Здравствуйте, меня зовут Марк. Я сегодня болею и не приду в школу.', 'hu': '(A man, clear and calm voice)Szia, Márk vagyok. Ma beteg vagyok, nem megyek iskolába. Holnap találkozunk!', 'fa': '(A woman, clear voice)سلام، اسم من جولیا است. من اهل برلین هستم ولی در رم زندگی می‌کنم.', 'uk': '(A woman, clear voice)Привіт, мене звати Юлія. Я з Берліна, але живу в Римі.'}.items():
+              a = time.time(); w = m.generate(text=t, cfg_value=2.0, inference_timesteps=10); sr = m.tts_model.sample_rate; sf.write('a.wav', w, sr)
+              print('VOX', l, 'son', round(len(w) / sr, 1), 's, calcul', round(time.time() - a), 's |', t, '|', ' '.join(x.text for x in W.transcribe('a.wav', language=l)[0]), flush=True)
+          P
+          python3 v.py
