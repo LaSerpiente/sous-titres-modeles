@@ -1,0 +1,29 @@
+name: Construire sans internet, essai
+on: workflow_dispatch
+jobs:
+  essai:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force D:\res\outils | Out-Null; Copy-Item tools\dossier\hors-ligne\construire.ps1 D:\res
+          foreach ($r in Import-Csv tools\dossier\hors-ligne\outils.csv -Delimiter ';') {
+            $v = @($r.PSObject.Properties.Value); $d = "D:\res\$($v[1])"; New-Item -ItemType Directory -Force $d | Out-Null
+            curl.exe -sSL --fail --retry 4 -o "$d\$($v[2])" $v[5]; if ($LASTEXITCODE) { throw $v[2] }
+            $n = (Get-Item "$d\$($v[2])").Length; if ($n -ne [long]$v[4]) { Write-Host "TAILLE $($v[2]) $n au lieu de $($v[4])" }
+          }
+          # Un petit projet avec les memes paquets que le logiciel
+          New-Item -ItemType Directory -Force s\lib, s\tools\asr_helper\bin | Out-Null
+          $deps = "environment: {sdk: ^3.5.0}`ndependencies:`n"
+          Set-Content s\pubspec.yaml ("name: sous_titres_interactifs`npublish_to: none`nversion: 0.0.1+1`n" + $deps + "  flutter: {sdk: flutter}`n  media_kit: ^1.2.6`n  media_kit_video: ^2.0.1`n  media_kit_libs_video: ^1.0.7`n  http: ^1.2.0`n  path_provider: ^2.1.0`n  file_selector: ^1.0.3`n  desktop_drop: '>=0.4.4 <1.0.0'`n  url_launcher: ^6.2.0`n  flutter_tts: '>=4.0.0 <5.0.0'`n  sherpa_onnx: 2.0.1`n  ffi: ^2.1.0`n  pdf: ^3.11.0`n  barcode: ^2.2.6`ndev_dependencies:`n  flutter_test: {sdk: flutter}`n")
+          Set-Content s\lib\main.dart "import 'package:flutter/widgets.dart'; void main() => runApp(const SizedBox());"
+          Set-Content s\tools\asr_helper\pubspec.yaml ("name: sous_titres_asr`npublish_to: none`n" + $deps + "  sherpa_onnx: 2.0.1`n  ffi: ^2.1.0`n  http: ^1.2.0`n")
+          Set-Content s\tools\asr_helper\bin\sous_titres_asr.dart 'void main() => print(1);'
+          Compress-Archive s\* 'D:\res\Sources du logiciel 0.0.1.zip'
+          # Plus d'internet pour les programmes de construction
+          New-NetFirewallRule -DisplayName coupe -Direction Outbound -Action Block -RemotePort 80,443 -Protocol TCP | Out-Null
+          Set-NetFirewallProfile -All -Enabled True
+          curl.exe -sS -m 10 https://pub.dev -o NUL; Write-Host "INTERNET code $LASTEXITCODE (0 = encore ouvert)"
+          try { & D:\res\construire.ps1 -Travail D:\cartouche; Get-ChildItem D:\cartouche\logiciel-0.0.1\build\windows\x64\runner\Release | Format-Table Name, Length; Write-Host 'RESULTAT juste' } catch { Write-Host "RESULTAT echec : $_" }
+          Remove-NetFirewallRule -DisplayName coupe
